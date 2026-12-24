@@ -13,6 +13,10 @@ var ICONS = {
   subir: '<path d="M4 9v6h4l5 4V5L8 9zM17 12h5M19.500 9.500v5"/>',
   web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
   anterior: '<path d="M19 5v14L8 12zM5 5v14"/>',
+  atras: '<path d="M20 12H4M11 5l-7 7 7 7"/>',
+  adelante: '<path d="M4 12h16M13 5l7 7-7 7"/>',
+  raton: '<rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 6v4"/>',
+  reloj: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
   musica: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   juego: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.500 12.500h5M15 14h.01M18 11h.01"/>',
   cubo: '<path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',
@@ -34,4 +38,13 @@ var ICONS = {
   descargar: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
   calcular: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 12h.01M12 12h.01M16 12h.01M8 17h.01M12 17h.01M16 17h.01"/>',
   app: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>'
+};
+// Temas del panel. "mono" pinta todos los iconos del mismo color.
+var THEMES = {
+  clasico: { nombre: 'Clásico', fondo: '#000000', boton: '#111317', borde: '#2a2e35', texto: '#f2f3f5', suave: '#a3a8b0', detalle: '#3ecf8e' },
+  medianoche: { nombre: 'Medianoche', fondo: '#040a18', boton: '#0d1933', borde: '#26395f', texto: '#eaf1ff', suave: '#9fb2d6', detalle: '#4da3ff' },
+  bosque: { nombre: 'Bosque', fondo: '#04100b', boton: '#0c2018', borde: '#24463a', texto: '#ecf7f0', suave: '#9dbbad', detalle: '#3ecf8e' },
+  violeta: { nombre: 'Violeta', fondo: '#0c0616', boton: '#1a1030', borde: '#3c2a63', texto: '#f4eeff', suave: '#b6a6d6', detalle: '#a78bfa' },
+  grafito: { nombre: 'Grafito', fondo: '#1b1d21', boton: '#2a2d33', borde: '#434851', texto: '#f5f6f8', suave: '#b4b9c2', detalle: '#ff9f43' },
+  noche: { nombre: 'Noche roja', fondo: '#000000', boton: '#120404', borde: '#3d1512', texto: '#ff9a8c', suave: '#b8655a', detalle: '#ff5a48', mono: '#ff5a48' }
 };

@@ -25,19 +25,22 @@ main { flex: 1; display: grid; grid-template-columns: minmax(380px, 1fr) minmax(
 #stage { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 #side { background: var(--panel); border-left: 1px solid var(--line); padding: 24px; }
 @media (max-width: 860px) { main { grid-template-columns: 1fr; } #side { border-left: 0; border-top: 1px solid var(--line); } }
-#phone { width: 360px; max-width: 100%; height: 540px; background: #000; border: 1px solid var(--line); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; }
+#phone { width: 360px; max-width: 100%; height: 540px; background: var(--pbg, #000); color: var(--ptext, #f2f3f5); border: 1px solid var(--line); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; }
 #deck { flex: 1; display: grid; gap: 8px; min-height: 0; }
-#deck button { min-width: 0; min-height: 0; padding: 0; border: 2px solid #2a2e35; border-radius: 14px; background: #111317; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; }
+#deck button { min-width: 0; min-height: 0; padding: 0; border: 2px solid var(--pline, #2a2e35); border-radius: 14px; background: var(--pbtn, #111317); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; }
 #deck button span { max-width: 100%; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #deck button.sel { border-color: #fff; }
 #deck button.over { border: 2px dashed var(--ok); }
 #deck p { color: var(--soft); align-self: center; text-align: center; }
 svg { width: 34px; height: 34px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#deck button { position: relative; }
+#deck .more { position: absolute; right: 8px; top: 2px; padding: 0; color: var(--soft); letter-spacing: 1px; }
+.second { border: 1px solid var(--line); border-radius: 8px; padding: 14px 14px 0; margin-top: 12px; }
 #deck img { width: 40px; height: 40px; pointer-events: none; }
 #icons img { width: 24px; height: 24px; }
 #tabs { display: flex; margin-top: 10px; }
-#tabs button { flex: 1 1 0; min-width: 0; height: 44px; padding: 0; background: none; border: 0; border-top: 3px solid #2a2e35; border-radius: 0; color: var(--soft); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
-#tabs button.on { color: #fff; border-top-color: #fff; font-weight: 600; }
+#tabs button { flex: 1 1 0; min-width: 0; height: 44px; padding: 0; background: none; border: 0; border-top: 3px solid var(--pline, #2a2e35); border-radius: 0; color: var(--psoft, #a9aeb8); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+#tabs button.on { color: var(--ptext, #fff); border-top-color: var(--ptext, #fff); font-weight: 600; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .row > input, .row > select { flex: 1; width: auto; min-width: 90px; }
 .hint { color: var(--soft); font-size: 13px; }
@@ -53,10 +56,10 @@ h2 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
 .sw.on { border-color: #fff; box-shadow: inset 0 0 0 3px var(--panel); }
 input[type=color] { width: 44px; height: 34px; padding: 2px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; }
 .mods button.on { background: #fff; color: #111; border-color: #fff; }
-#apps { max-height: 190px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
-#apps button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 7px 10px; }
-#apps button:hover { background: #2a2e36; }
-#apps p { padding: 8px 10px; }
+.apps { max-height: 190px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
+.apps button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 7px 10px; }
+.apps button:hover { background: #2a2e36; }
+.apps p { padding: 8px 10px; }
 .step { display: flex; gap: 6px; margin-bottom: 6px; }
 .step select { width: 118px; flex: none; }
 .step button { padding: 7px 10px; }
@@ -66,6 +69,10 @@ input[type=color] { width: 44px; height: 34px; padding: 2px; background: var(--f
 .check input { width: 18px; height: 18px; }
 .danger { color: var(--bad); }
 .end { border-top: 1px solid var(--line); padding-top: 18px; }
+#themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+#themes button { padding: 8px; border-width: 2px; font-size: 13px; text-align: left; }
+#themes button.on { border-color: #fff; }
+#themes i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin: 6px 4px 0 0; }
 details { width: 360px; max-width: 100%; }
 summary { cursor: pointer; padding: 6px 0; }
 </style>
@@ -86,15 +93,31 @@ summary { cursor: pointer; padding: 6px 0; }
       <div class="row" style="margin-top:6px"><input id="pname" aria-label="Nombre de la página" maxlength="20">
         <button id="pleft" aria-label="Mover la página a la izquierda">←</button><button id="pright" aria-label="Mover la página a la derecha">→</button></div>
       <div class="row" style="margin-top:8px"><button id="padd">Página nueva</button><button id="pdel" class="danger">Eliminar página</button></div>
+      <div class="f" style="margin-top:16px"><label for="ptpl">Plantillas</label>
+        <div class="row"><select id="ptpl"></select><button id="ptadd">Añadir página</button></div>
+        <p class="hint">Crea una página con los atajos habituales del programa. Si los has cambiado en él, corrígelos aquí.</p></div>
       <div class="f" style="margin-top:16px"><label for="pexe">Mostrarla al usar estos programas</label>
         <div id="pexes" class="chips"></div>
         <div class="row"><input id="pexe" list="exes" placeholder="Por ejemplo, FL64.exe"><button id="pexeadd">Añadir</button></div>
         <p class="hint">Si el programa está abierto, aparece en la lista. Las apps de la Tienda de Windows no se pueden detectar.</p></div>
     </details>
     <details>
+      <summary>Tema de color</summary>
+      <div id="themes"></div>
+    </details>
+    <details>
       <summary>Modo reposo</summary>
-      <div class="f" style="margin-top:6px"><label for="rest">Mostrar el reloj y la música</label>
+      <div class="f" style="margin-top:6px"><label for="rest">Cuándo empieza</label>
         <select id="rest"><option value="0">Solo al tocar la hora</option><option value="1">Tras 1 minuto sin uso</option><option value="2">Tras 2 minutos sin uso</option><option value="5">Tras 5 minutos sin uso</option><option value="10">Tras 10 minutos sin uso</option><option value="30">Tras 30 minutos sin uso</option></select></div>
+      <div class="f"><label for="restshow">Qué se ve</label>
+        <select id="restshow"><option value="reloj">Reloj y música</option><option value="ndi">Vídeo NDI</option></select></div>
+      <div class="f" id="restndibox"><label for="restndi">Señal NDI</label><input id="restndi" list="ndis" placeholder="La primera que haya">
+        <p class="hint">Mientras no llegue vídeo, se ve el reloj. En FL Studio, abre ZGameEditor Visualizer y activa «Enable NDI output».</p></div>
+    </details>
+    <details>
+      <summary>Copia de seguridad</summary>
+      <div class="row" style="margin-top:6px"><button id="bsave">Guardar copia</button><button id="bload">Cargar copia…</button><input id="bfile" type="file" accept=".json,application/json" hidden></div>
+      <p class="hint" style="margin-top:6px">Guarda todos tus botones en un archivo, sin la contraseña de OBS ni el PIN. También puedes cargar el <code>config.json</code> de otra copia de MiDeck.</p>
     </details>
     <details>
       <summary>Conexión con OBS</summary>
@@ -105,13 +128,25 @@ summary { cursor: pointer; padding: 6px 0; }
   </section>
   <section id="side" aria-label="Propiedades del botón"></section>
 </main>
-<datalist id="scenes"></datalist><datalist id="inputs"></datalist><datalist id="exes"></datalist>
+<datalist id="scenes"></datalist><datalist id="inputs"></datalist><datalist id="exes"></datalist><datalist id="ndis"></datalist><datalist id="midis"></datalist>
 <script src="/iconos.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff4d5e', '#ff9f43', '#f5b83d', '#3ecf8e', '#4da3ff', '#8b93ff', '#f2f3f5'];
-const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS' };
+const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS', visor: 'Ver vídeo NDI en el teléfono', tiempo: 'Temporizador', raton: 'Ratón y teclado táctil', pantalla: 'Ver y tocar la pantalla del PC', midi: 'Mando MIDI (FL Studio)' };
+// Plantillas: programas que las activan y botones "Nombre|icono|color|atajo".
+const TEMPLATES = {
+  'Blender': [['blender.exe'], ['Mover|mover|4|G', 'Rotar|girar|4|R', 'Escalar|escala|4|S', 'Editar|cubo|1|Tab', 'Extruir|subir|1|E', 'Duplicar|copiar|1|Shift+D', 'Frente|ojo|3|Num1', 'Lado|ojo|3|Num3', 'Arriba|ojo|3|Num7', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S', 'Render|vivo|0|F12']],
+  'DaVinci Resolve': [['Resolve.exe'], ['Play|play|3|Espacio', 'Selección|mover|4|A', 'Cuchilla|recorte|4|B', 'Cortar|recorte|0|Ctrl+B', 'Entrada|anterior|1|I', 'Salida|siguiente|1|O', 'Marcador|chat|2|M', 'Edición|lista|5|Shift+4', 'Color|ojo|5|Shift+6', 'Entrega|descargar|5|Shift+8', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S']],
+  'Discord': [['Discord.exe'], ['Micrófono|micro|0|Ctrl+Shift+M', 'Ensordecer|bajar|0|Ctrl+Shift+D', 'Ir a un chat|chat|4|Ctrl+K']],
+  'FL Studio': [['FL64.exe'], ['Play|play|3|Espacio', 'Grabar|grabar|0|R', 'Pat/Song|girar|2|L', 'Playlist|lista|1|F5', 'Canales|teclado|1|F6', 'Piano roll|piano|1|F7', 'Mixer|mezcla|1|F9', 'Plugins|app|5|F8', 'Metrónomo|musica|5|Ctrl+M', 'Deshacer|deshacer|4|Ctrl+Z', 'Guardar|guardar|4|Ctrl+S', 'Exportar|descargar|4|Ctrl+R']],
+  'Navegador': [['chrome.exe', 'msedge.exe', 'firefox.exe'], ['Nueva|app|3|Ctrl+T', 'Cerrar|bajar|0|Ctrl+W', 'Reabrir|deshacer|2|Ctrl+Shift+T', 'Pestaña ant.|anterior|4|Ctrl+Shift+Tab', 'Pestaña sig.|siguiente|4|Ctrl+Tab', 'Recargar|girar|4|F5', 'Atrás|atras|5|Alt+Izquierda', 'Adelante|adelante|5|Alt+Derecha', 'Buscar|ojo|5|Ctrl+F', 'Descargas|descargar|1|Ctrl+J', 'Historial|reloj|1|Ctrl+H', 'Completa|escala|1|F11']],
+  'Photoshop': [['Photoshop.exe'], ['Mover|mover|4|V', 'Pincel|girar|4|B', 'Borrador|carpeta|4|E', 'Recortar|recorte|4|C', 'Texto|teclado|4|T', 'Capa nueva|app|1|Ctrl+Shift+N', 'Duplicar capa|copiar|1|Ctrl+J', 'Transformar|escala|1|Ctrl+T', 'Deseleccionar|ojo|1|Ctrl+D', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S', 'Para web|web|2|Ctrl+Shift+Alt+S']],
+  'Premiere Pro': [['Adobe Premiere Pro.exe'], ['Play|play|3|Espacio', 'Selección|mover|4|V', 'Cuchilla|recorte|4|C', 'Cortar|recorte|0|Ctrl+K', 'Entrada|anterior|1|I', 'Salida|siguiente|1|O', 'Marcador|chat|2|M', 'Quitar hueco|lista|0|Shift+Supr', 'Importar|carpeta|5|Ctrl+I', 'Exportar|descargar|5|Ctrl+M', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S']],
+  'Visual Studio Code': [['Code.exe'], ['Comandos|teclado|5|Ctrl+Shift+P', 'Ir a archivo|carpeta|5|Ctrl+P', 'Explorador|lista|5|Ctrl+Shift+E', 'Buscar todo|ojo|4|Ctrl+Shift+F', 'Git|girar|4|Ctrl+Shift+G', 'Extensiones|app|4|Ctrl+Shift+X', 'Ejecutar|play|3|F5', 'Punto parada|grabar|0|F9', 'Paso|siguiente|1|F10', 'Barra lateral|escritorio|2|Ctrl+B', 'Formatear|mezcla|2|Shift+Alt+F', 'Guardar|guardar|2|Ctrl+S']],
+  'Zoom': [['Zoom.exe'], ['Micrófono|micro|0|Alt+A', 'Cámara|ojo|4|Alt+V', 'Compartir|escena|3|Alt+S', 'Mano|subir|2|Alt+Y', 'Grabar|grabar|0|Alt+R', 'Salir|candado|0|Alt+Q']]
+};
 const MODS = ['Ctrl', 'Shift', 'Alt', 'Win'];
 const KEYS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)),
   'Enter', 'Esc', 'Tab', 'Espacio', 'Backspace', 'Supr', 'Insert', 'Inicio', 'Fin', 'RePag', 'AvPag', 'Izquierda', 'Arriba', 'Derecha', 'Abajo',
@@ -179,7 +214,24 @@ async function save() {
   catch (e) { $('save').disabled = false; status(e.message, true); }
 }
 
-function drawAll() { drawPhone(); drawSide(); $('oaddr').value = cfg.obs.direccion || ''; $('okey').value = cfg.obs.clave || ''; $('rest').value = String(cfg.reposo ?? 5); }
+const themeOf = () => THEMES[Object.hasOwn(THEMES, cfg.tema || '') ? cfg.tema : 'clasico'];
+function drawTheme() {
+  const t = themeOf(), p = $('phone').style;
+  for (const [k, v] of [['--pbg', t.fondo], ['--pbtn', t.boton], ['--pline', t.borde], ['--ptext', t.texto], ['--psoft', t.suave]]) p.setProperty(k, v);
+  $('themes').replaceChildren(...Object.entries(THEMES).map(([k, x]) => {
+    const e = el('button', { type: 'button', className: x === t ? 'on' : '', onclick: () => { change(() => { if (k === 'clasico') delete cfg.tema; else cfg.tema = k; }); drawTheme(); $('themes').querySelector('.on').focus(); } }, x.nombre, el('br'));
+    for (const c of [x.boton, x.borde, x.texto, x.detalle]) { const d = el('i'); d.style.background = c; e.append(d); }
+    e.style.background = x.fondo; e.style.color = x.texto; if (x !== t) e.style.borderColor = x.borde;
+    e.setAttribute('aria-pressed', x === t);
+    return e;
+  }));
+}
+function drawAll() { drawTheme(); drawPhone(); drawSide(); $('oaddr').value = cfg.obs.direccion || ''; $('okey').value = cfg.obs.clave || ''; $('rest').value = String(cfg.reposo ?? 5); drawRest(); }
+function drawRest() {
+  const on = typeof cfg.reposoVisor === 'string';
+  $('restshow').value = on ? 'ndi' : 'reloj'; $('restndibox').hidden = !on; $('restndi').value = cfg.reposoVisor || '';
+}
+const loadNdi = () => api('ndi').then(d => { $('ndis').replaceChildren(...d.fuentes.map(v => el('option', { value: v }))); return d; });
 function drawPhone() {
   const list = buttons(), n = list.length, deck = $('deck');
   let best = 1, score = 0;
@@ -188,8 +240,8 @@ function drawPhone() {
   deck.style.gridTemplateRows = `repeat(${Math.ceil(n / best) || 1}, minmax(0, 1fr))`;
   const focus = document.activeElement && document.activeElement.dataset.i;
   deck.replaceChildren(...list.map((b, i) => {
-    const ic = iconFor(b); ic.style.color = b.color || '#f2f3f5';
-    const e = el('button', { type: 'button', draggable: true, className: i === sel ? 'sel' : '' }, ic, el('span', {}, b.texto || ' '));
+    const ic = iconFor(b); ic.style.color = themeOf().mono || b.color || '#f2f3f5';
+    const e = el('button', { type: 'button', draggable: true, className: i === sel ? 'sel' : '' }, ic, el('span', {}, b.texto || ' '), b.largo ? el('span', { className: 'more', title: 'Tiene otra función al mantenerlo pulsado' }, '•••') : null);
     e.dataset.i = i; e.setAttribute('aria-pressed', i === sel);
     e.onclick = () => { sel = i; lastEdit = ''; drawPhone(); drawSide(); };
     e.ondragstart = ev => { ev.dataTransfer.setData('text/plain', 'boton:' + i); ev.dataTransfer.effectAllowed = 'move'; };
@@ -222,12 +274,28 @@ function select(options, value, onchange) {
   s.value = value; s.onchange = () => onchange(s.value); return s;
 }
 
+function typeSelect(b) {
+  return select(TYPES, b.tipo, v => { change(() => { b.tipo = v; if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; }); drawSide(); });
+}
+// Segunda función: se guarda en b.largo con su propio nombre, tipo y valor.
+function second(b, i) {
+  const on = el('input', { type: 'checkbox', checked: !!b.largo, onchange: () => { change(() => { if (on.checked) b.largo = { texto: '', tipo: 'teclas', valor: '' }; else delete b.largo; }); drawSide(); } });
+  const f = el('div', { className: 'f' }, el('label', { className: 'check' }, on, 'Otra función al mantenerlo pulsado'));
+  const l = b.largo;
+  if (l) {
+    const name = el('input', { value: l.texto || '', maxLength: 24, placeholder: 'Por ejemplo, Guardar como', oninput: () => change(() => l.texto = name.value, 'texto' + i + 'L') });
+    const test = el('button', { type: 'button', onclick: () => tryOut(l, test) }, 'Probar en 3 segundos');
+    f.append(el('div', { className: 'second' }, field('Nombre de la segunda función', name, 'Aparece en el teléfono al usarla.'), field('Acción al mantener pulsado', typeSelect(l)), ...action(l, i + 'L'), el('div', { className: 'f' }, test)));
+  }
+  return f;
+}
+
 function drawSide() {
   const side = $('side'), b = buttons()[sel], i = sel;
   stopRecording();
   if (!b) { side.replaceChildren(el('h2', {}, 'Elige un botón'), el('p', { className: 'hint' }, 'Haz clic en un botón de la vista previa para cambiar su nombre, icono, color y acción.')); return; }
   const name = el('input', { value: b.texto || '', maxLength: 24, oninput: () => change(() => b.texto = name.value, 'texto' + i) });
-  const type = select(TYPES, b.tipo, v => { change(() => { b.tipo = v; if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; }); drawSide(); });
+  const type = typeSelect(b);
   const icons = el('div', { id: 'icons' }, ...(b.tipo === 'abrir' ? ['auto'] : []).concat(Object.keys(ICONS)).map(k => {
     const e = el('button', { type: 'button', title: k === 'auto' ? 'Icono del programa' : k, className: k === b.icono ? 'on' : '' }, k === 'auto' ? autoIcon(b.valor || '') : icon(k)); e.setAttribute('aria-label', k === 'auto' ? 'Icono del programa' : 'Icono ' + k); e.setAttribute('aria-pressed', k === b.icono);
     e.onclick = () => { change(() => b.icono = k); icons.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === e); x.setAttribute('aria-pressed', x === e); }); };
@@ -243,7 +311,7 @@ function drawSide() {
     change(() => { const x = buttons().splice(sel, 1)[0]; page = +v; buttons().push(x); sel = buttons().length - 1; }); drawSide();
   });
   const test = el('button', { type: 'button', onclick: () => tryOut(b, test) }, 'Probar en 3 segundos');
-  side.replaceChildren(el('h2', {}, 'Botón'), field('Nombre', name), field('Acción', type), ...action(b, i),
+  side.replaceChildren(el('h2', {}, 'Botón'), field('Nombre', name), field('Acción', type), ...action(b, i), second(b, i),
     field('Icono', icons), field('Color', el('div', { className: 'row' }, ...sws, custom)),
     el('div', { className: 'f' }, el('label', { className: 'check' }, conf, 'Pedir un segundo toque para confirmar')),
     field('Página', pages),
@@ -263,13 +331,13 @@ function action(b, i) {
   if (b.tipo === 'abrir') {
     const val = input({ p: { placeholder: 'youtube.com o C:\\ruta\\programa.exe' } }, 'val');
     val.onchange = () => { const v = val.value.trim(); if (/^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(v) && !/\.(exe|lnk|bat|cmd|url|msc)$/i.test(v)) { change(() => b.valor = 'https://' + v, 'val' + i); val.value = b.valor; } };
-    const find = el('input', { type: 'search', placeholder: 'Buscar entre tus programas y juegos' }), list = el('div', { id: 'apps' });
+    const find = el('input', { type: 'search', placeholder: 'Buscar entre tus programas y juegos' }), list = el('div', { className: 'apps' });
     const draw = () => {
       const q = find.value.trim().toLowerCase();
       if (!apps) return list.replaceChildren(el('p', { className: 'hint' }, 'Buscando programas…'));
       const hit = apps.filter(a => a.nombre.toLowerCase().includes(q));
       list.replaceChildren(...hit.map(a => el('button', { type: 'button', title: a.valor, onclick: () => {
-        change(() => { b.valor = a.valor; b.icono = 'auto'; if (!b.texto || b.texto === 'Nuevo') b.texto = a.nombre.slice(0, 24); }); drawSide();
+        change(() => { b.valor = a.valor; if (b !== buttons()[sel].largo) b.icono = 'auto'; if (!b.texto || b.texto === 'Nuevo') b.texto = a.nombre.slice(0, 24); }); drawSide();
       } }, a.nombre)));
       if (!hit.length) list.append(el('p', { className: 'hint' }, 'No hay ningún programa con ese nombre.'));
     };
@@ -287,6 +355,21 @@ function action(b, i) {
       out.push(field(k === 'escena' ? 'Nombre de la escena' : 'Nombre de la fuente', a, 'Debe ser igual que en OBS. Con OBS abierto, aquí salen tus nombres.'));
     }
     loadObs(); return out;
+  }
+  if (b.tipo === 'tiempo') return [field('Tiempo', input({ p: { placeholder: '5 o 1:30', maxLength: 7 } }, 'val'), 'En minutos, o minutos:segundos. Un toque lo inicia y otro lo cancela. Al terminar, avisa en el PC y en el teléfono.')];
+  if (b.tipo === 'pantalla') return [field('Pantalla', select({ '': 'Principal', 2: 'Segunda', 3: 'Tercera' }, b.valor || '', v => change(() => b.valor = v)), 'Muestra la pantalla en el teléfono y la maneja al tocarla. Mientras exista este botón, quien tenga tu PIN y esté en tu red puede ver y manejar el PC entero.')];
+  if (b.tipo === 'midi') {
+    const a = input({ p: { placeholder: 'El primero que haya' } }, 'val'); a.setAttribute('list', 'midis');
+    api('midi').then(l => $('midis').replaceChildren(...l.map(v => el('option', { value: v })))).catch(() => {});
+    return [field('Puerto MIDI', a, 'Necesita un puerto virtual en el PC, como el del programa gratuito loopMIDI. Actívalo en FL Studio como entrada MIDI.')];
+  }
+  if (b.tipo === 'raton') return [el('div', { className: 'f' }, el('p', { className: 'hint' }, 'Usa el teléfono para mover el puntero, hacer clic y escribir en el PC. Mientras exista este botón, quien tenga tu PIN y esté en tu red puede manejar el PC entero.'))];
+  if (b.tipo === 'visor') {
+    const a = input({ p: { placeholder: 'Elegir en el teléfono' } }, 'val'); a.setAttribute('list', 'ndis');
+    const f = field('Señal NDI', a, 'Déjalo vacío para elegir la señal en el teléfono. En FL Studio, abre ZGameEditor Visualizer y activa «Enable NDI output».');
+    const note = f.lastChild;
+    loadNdi().then(d => { if (!d.disponible) note.textContent = 'En este PC falta el componente NDI. Viene con FL Studio y con las herramientas gratuitas de ndi.video.'; }).catch(() => {});
+    return [f];
   }
   if (b.tipo === 'macro') {
     const box = el('div', {}), steps = b.valor = Array.isArray(b.valor) ? b.valor : [];
@@ -347,6 +430,19 @@ async function tryOut(b, btn) {
 
 $('add').onclick = () => { change(() => { buttons().push({ texto: 'Nuevo', icono: 'app', color: '#4da3ff', tipo: 'abrir', valor: '' }); sel = buttons().length - 1; }); drawSide(); };
 $('padd').onclick = () => { change(() => { cfg.paginas.push({ nombre: 'Nueva', botones: [] }); page = cfg.paginas.length - 1; sel = -1; }); drawSide(); $('pname').focus(); $('pname').select(); };
+$('ptpl').append(...Object.keys(TEMPLATES).map(k => el('option', { value: k }, k)));
+$('ptadd').onclick = () => {
+  const name = $('ptpl').value, [exes, list] = TEMPLATES[name];
+  // Un programa solo puede abrir una página: se respeta la que ya lo tenga.
+  const used = new Set(cfg.paginas.flatMap(p => p.programas || []).map(x => x.toLowerCase())), free = exes.filter(x => !used.has(x.toLowerCase()));
+  change(() => {
+    const p = { nombre: name.slice(0, 20), botones: list.map(s => { const [texto, icono, c, valor] = s.split('|'); return { texto, icono, color: COLORS[c], tipo: 'teclas', valor }; }) };
+    if (free.length) p.programas = free;
+    cfg.paginas.push(p); page = cfg.paginas.length - 1; sel = -1;
+  });
+  drawSide();
+  status(`Página «${name}» añadida.` + (free.length < exes.length ? ' No se abrirá sola con los programas que ya usa otra página.' : '') + ' Pulsa Guardar para usarla, o Deshacer.');
+};
 $('pdel').onclick = () => { change(() => { cfg.paginas.splice(page, 1); page = Math.max(0, page - 1); sel = -1; }); drawSide(); status('Página eliminada. Puedes deshacerlo.'); };
 $('pname').oninput = () => change(() => cfg.paginas[page].nombre = $('pname').value, 'pagina' + page);
 $('pexe').onfocus = async () => { try { $('exes').replaceChildren(...(await api('ventanas')).map(v => el('option', { value: v }))); } catch {} };
@@ -365,7 +461,40 @@ const shift = d => { change(() => { cfg.paginas.splice(page + d, 0, cfg.paginas.
 $('pleft').onclick = () => shift(-1); $('pright').onclick = () => shift(1);
 $('oaddr').oninput = () => change(() => cfg.obs.direccion = $('oaddr').value.trim(), 'oaddr');
 $('rest').onchange = () => change(() => cfg.reposo = +$('rest').value);
+$('restshow').onchange = () => { change(() => { if ($('restshow').value === 'ndi') cfg.reposoVisor = ''; else delete cfg.reposoVisor; }); drawRest(); };
+$('restndi').onfocus = () => loadNdi().catch(() => {});
+$('restndi').oninput = () => change(() => cfg.reposoVisor = $('restndi').value.trim(), 'restndi');
 $('okey').oninput = () => change(() => cfg.obs.clave = $('okey').value, 'okey');
+// Acepta también el formato antiguo, con los botones sueltos.
+function normal(c) {
+  if (c && !c.paginas && Array.isArray(c.botones)) { c.paginas = [{ nombre: 'General', botones: c.botones }]; delete c.botones; }
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  if (!obj(c) || !Array.isArray(c.paginas) || !c.paginas.length || !c.paginas.every(p => obj(p) && (p.botones === undefined || Array.isArray(p.botones) && p.botones.every(obj)))) throw new Error('Ese archivo no es una copia de MiDeck');
+  c.paginas.forEach(p => { p.botones = p.botones || []; }); c.obs = obj(c.obs) ? c.obs : {};
+  return c;
+}
+$('bsave').onclick = () => {
+  const c = JSON.parse(text()); delete c.obs.clave;
+  const d = new Date(), url = URL.createObjectURL(new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' }));
+  el('a', { href: url, download: `MiDeck ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  status('Copia guardada en tus descargas');
+};
+$('bload').onclick = () => $('bfile').click();
+$('bfile').onchange = async () => {
+  const f = $('bfile').files[0]; $('bfile').value = '';
+  if (!f) return;
+  try {
+    let c; try { c = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); } catch { throw new Error('Ese archivo no es una copia de MiDeck'); }
+    normal(c);
+    // El puerto y la contraseña de OBS son de este PC: se conservan.
+    if (cfg.puerto === undefined) delete c.puerto; else c.puerto = cfg.puerto;
+    if (cfg.obs.clave !== undefined) c.obs.clave = cfg.obs.clave; else delete c.obs.clave;
+    change(() => { cfg = c; page = 0; sel = -1; }); drawAll();
+    const n = c.paginas.reduce((s, p) => s + p.botones.length, 0);
+    status(`Copia cargada: ${n} ${n === 1 ? 'botón' : 'botones'} en ${c.paginas.length} ${c.paginas.length === 1 ? 'página' : 'páginas'}. Pulsa Guardar para usarla, o Deshacer.`);
+  } catch (e) { status(e.message, true); }
+};
 $('save').onclick = save; $('undo').onclick = undo;
 window.addEventListener('keydown', e => {
   if (recording) {
@@ -384,8 +513,7 @@ window.addEventListener('beforeunload', e => { if (cfg && text() !== saved) e.pr
 (async () => {
   try {
     const d = await api('config'); cfg = d.config; version = d.version;
-    if (!cfg.paginas) { cfg.paginas = [{ nombre: 'General', botones: cfg.botones }]; delete cfg.botones; }
-    cfg.paginas.forEach(p => { p.botones = p.botones || []; }); cfg.obs = cfg.obs || {};
+    normal(cfg);
     saved = text(); drawAll(); marks();
   } catch (e) { status(e.message, true); }
 })();

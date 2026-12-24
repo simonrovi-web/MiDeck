@@ -11,7 +11,7 @@
 html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
   font-family: "Segoe UI", Roboto, sans-serif; -ms-user-select: none; -webkit-user-select: none; user-select: none;
   -ms-touch-action: manipulation; touch-action: manipulation; }
-#deck { position: absolute; top: 28px; left: 4px; right: 4px; bottom: 104px; transition: opacity .6s; }
+#deck { -ms-touch-action: none; touch-action: none; position: absolute; top: 28px; left: 4px; right: 4px; bottom: 104px; transition: opacity .6s; }
 .dim #deck, .dim #mix, .dim #now, .dim #bar, .dim #vol, .dim #tabs { opacity: .4; }
 #stats { position: absolute; right: 0; top: 0; }
 #stats { padding-right: 52px; }
@@ -53,7 +53,10 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #bar .on i { background: #3ecf8e; }
 .cell { position: absolute; padding: 4px; }
 .cell button { display: block; width: 100%; height: 100%; border: 2px solid #2a2e35; border-radius: 14px;
-  background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; cursor: pointer; }
+  background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; cursor: pointer; -ms-touch-action: none; touch-action: none; }
+/* Tres puntos: el botón tiene otra función al mantenerlo pulsado. */
+.cell .more { position: absolute; right: 14px; top: 12px; width: 16px; height: 4px; pointer-events: none; }
+.cell .more i { float: left; width: 4px; height: 4px; margin-left: 1px; border-radius: 50%; background: #a3a8b0; }
 .cell button:focus { border-color: #8a909a; }
 .cell button.off { opacity: .45; }
 .cell button.down { background: #2a2e35; }
@@ -101,6 +104,12 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #rctl { margin-top: 8px; }
 #rctl .ctl { width: 64px; height: 64px; margin: 0 8px; }
 #rctl .ctl svg { width: 34px; height: 34px; }
+/* Vídeo NDI en reposo: tapa el reloj grande solo cuando hay imagen. */
+#rvid { position: absolute; left: 20px; right: 20px; top: 20px; bottom: 20px; overflow: hidden; display: none; }
+#rvid canvas { position: absolute; }
+#rvid span { position: absolute; right: 16px; bottom: 12px; font-size: 20px; color: #f2f3f5; opacity: .7; text-shadow: 0 0 4px #000, 0 0 2px #000; transition: transform 2s; }
+.video #rvid { display: block; }
+.video #restin { visibility: hidden; }
 @media (max-height: 420px) {
   .media #now { display: none; }
   .media #deck, .media #mix { bottom: 52px; }
@@ -113,6 +122,54 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
   #rline { margin-top: 10px; }
   #rctl { margin-top: 0; }
 }
+/* Visor de vídeo NDI */
+#view { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; overflow: hidden; }
+#vimg { position: absolute; display: none; }
+#vwait { position: absolute; left: 24px; right: 24px; top: 40%; text-align: center; color: #a3a8b0; font-size: 16px; line-height: 24px; }
+#vlist { position: absolute; left: 12px; right: 12px; top: 64px; bottom: 12px; overflow-y: auto; display: none; }
+#vlist button { display: block; width: 100%; min-height: 60px; margin-bottom: 8px; padding: 10px 16px; border: 2px solid #2a2e35; border-radius: 14px; background: #111317; color: #f2f3f5; font: inherit; font-size: 16px; text-align: left; outline: none; }
+#vlist p { padding: 24px 12px; text-align: center; color: #a3a8b0; font-size: 15px; line-height: 22px; }
+#vbar { position: absolute; left: 0; right: 0; top: 0; height: 52px; background: #111317; }
+#vbar b { position: absolute; left: 96px; right: 96px; line-height: 52px; font-size: 15px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vbar button { position: absolute; top: 0; width: 92px; height: 52px; border: 0; background: none; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; }
+#vother { left: 0; } #vclose { right: 0; }
+/* Ratón táctil */
+#touch { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; }
+#tbar { position: absolute; left: 0; right: 0; top: 0; height: 52px; background: #111317; text-align: center; line-height: 52px; font-size: 15px; font-weight: 600; }
+#tbar button { position: absolute; top: 0; width: 92px; height: 52px; border: 0; background: none; color: #f2f3f5; font: inherit; font-weight: 400; outline: none; }
+#tkb { left: 0; } #tclose { right: 0; }
+#tkeys { position: absolute; left: 8px; right: 8px; top: 60px; height: 104px; display: none; }
+#tform { position: relative; height: 48px; }
+#ttext { position: absolute; left: 0; top: 0; width: 100%; height: 48px; padding: 0 96px 0 12px; border: 2px solid #555b64; border-radius: 10px; background: #111317; color: #fff; font: inherit; font-size: 16px; outline: none; }
+#tform button { position: absolute; right: 0; top: 0; width: 88px; height: 48px; border: 0; border-radius: 10px; background: #3ecf8e; color: #04150d; font: inherit; font-size: 15px; }
+#tspecial { margin-top: 8px; display: -webkit-flex; display: flex; }
+#tspecial button, #tclicks button { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; padding: 0; border: 2px solid #2a2e35; background: #111317; color: #f2f3f5; font: inherit; font-size: 14px; outline: none; }
+#tspecial button { height: 48px; font-size: 13px; border-radius: 10px; margin: 0 1px; }
+#tpad { position: absolute; left: 8px; right: 8px; top: 60px; bottom: 80px; border: 2px solid #2a2e35; border-radius: 14px; background: #0a0b0d; -ms-touch-action: none; touch-action: none; }
+.keys #tkeys { display: block; } .keys #tpad { top: 172px; }
+#tpad p { position: absolute; left: 20px; right: 20px; top: 50%; margin-top: -44px; text-align: center; color: #7d838d; font-size: 15px; line-height: 22px; pointer-events: none; }
+.keys #tpad p { display: none; }
+#tclicks { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 64px; display: -webkit-flex; display: flex; }
+#tclicks .nav { -webkit-flex: none; flex: none; width: 60px; } #tclicks svg { display: block; width: 26px; height: 26px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#tclicks button { border-radius: 14px; margin: 0 3px; -ms-touch-action: none; touch-action: none; }
+#touch button.down { background: #2a2e35; }
+/* Pantalla del PC: se toca directamente sobre la imagen. */
+.screen { -ms-touch-action: none; touch-action: none; }
+#vmore { position: absolute; right: 0; bottom: 0; width: 52px; height: 52px; border: 0; border-radius: 14px 0 0 0; background: #111317; opacity: .75; color: #f2f3f5; font-size: 22px; outline: none; display: none; }
+.screen #vmore { display: block; }
+/* Mando MIDI */
+#midi { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; }
+.head { position: absolute; left: 0; right: 0; top: 0; height: 52px; background: #111317; text-align: center; line-height: 52px; font-size: 15px; font-weight: 600; }
+.head button { position: absolute; right: 0; top: 0; width: 92px; height: 52px; border: 0; background: none; color: #f2f3f5; font: inherit; font-weight: 400; outline: none; }
+#faders { position: absolute; left: 4px; right: 4px; top: 60px; bottom: 148px; }
+.fader { position: absolute; top: 0; bottom: 0; width: 12.5%; -ms-touch-action: none; touch-action: none; }
+.fader div { position: absolute; left: 4px; right: 4px; top: 24px; bottom: 26px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; overflow: hidden; }
+.fader i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #3ecf8e; }
+.fader b, .fader span { position: absolute; left: 0; right: 0; text-align: center; font-size: 13px; line-height: 22px; font-weight: 400; color: #a3a8b0; } .fader b { top: 0; color: #f2f3f5; } .fader span { bottom: 0; }
+#pads { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 136px; }
+#pads button { float: left; width: 24%; margin: 2px .5%; height: 64px; border: 2px solid #2a2e35; border-radius: 12px; background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; -ms-touch-action: none; touch-action: none; }
+#pads button.on { background: #4da3ff; border-color: #4da3ff; color: #000; }
+@media (max-height: 420px) { #faders { bottom: 76px; } #pads { height: 68px; } #pads button { width: 11.5%; } }
 #msg { position: absolute; z-index: 9; left: 12px; right: 12px; bottom: 16px; padding: 12px; border-radius: 10px; text-align: center;
   background: #f2f3f5; color: #111317; font-size: 15px; display: none; }
 #login { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; padding: 15% 24px 0; text-align: center; }
@@ -137,12 +194,22 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
   <button id="mixer" type="button" aria-label="Volumen de cada programa" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3v7M6 14v7M12 3v3M12 10v11M18 3v10M18 17v4M4 12h4M10 8h4M16 15h4"/></svg></button>
 </div>
 <div id="tabs" style="display:none"></div>
-<div id="rest"><div id="restin">
+<div id="rest"><div id="rvid"><canvas id="rimg"></canvas><span></span></div><div id="restin">
   <div class="half"><div id="rtime"></div><div id="rdate"></div><div id="rstats"></div></div>
   <div class="half" id="rmedia"><div class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
     <div id="rtitle"></div><div id="rartist"></div><div id="rline"><div></div></div><div id="rpos"></div>
     <div id="rctl"><button class="ctl" data-do="anterior" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24"><path class="fillin" d="M19 5v14L8 12zM5 5v14"/></svg></button><button class="ctl" data-do="alternar" type="button"></button><button class="ctl" data-do="siguiente" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path class="fillin" d="M5 5v14l11-7zM19 5v14"/></svg></button></div></div>
 </div></div>
+<div id="view"><canvas id="vimg" role="img" aria-label="Señal NDI"></canvas><div id="vwait"></div><div id="vlist"></div>
+  <div id="vbar"><button id="vother" type="button">Señales</button><b></b><button id="vclose" type="button">Cerrar</button></div><button id="vmore" type="button" aria-label="Mostrar los controles">⋯</button></div>
+<div id="midi"><div class="head"><span></span><button id="mclose" type="button">Cerrar</button></div><div id="faders"></div><div id="pads"></div></div>
+<div id="touch">
+  <div id="tbar"><button id="tkb" type="button" aria-pressed="false">Teclado</button><span></span><button id="tclose" type="button">Cerrar</button></div>
+  <div id="tkeys"><form id="tform"><input id="ttext" type="text" maxlength="500" autocomplete="off" placeholder="Escribe en el PC" aria-label="Texto para el PC"><button type="submit">Enviar</button></form>
+    <div id="tspecial"></div></div>
+  <div id="tpad"><p>Un dedo mueve el puntero. Toca para hacer clic y con dos dedos para el clic derecho. Desliza dos dedos para desplazarte.</p></div>
+  <div id="tclicks"><button id="tback" class="nav" type="button" aria-label="Atrás"></button><button id="tleft" type="button">Izquierdo</button><button id="tright" type="button">Derecho</button><button id="tnext" class="nav" type="button" aria-label="Adelante"></button></div>
+</div>
 <div id="msg" role="alert"></div>
 <form id="login">
   <label for="pin">PIN que muestra tu PC</label>
@@ -158,10 +225,25 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
-  var pin = '', version = '', pages = [], page = 0, last = null, armed = -1, armTimer, autoPage = -1, restAfter = 0, restTimer, resting = false, coverId = '', playing = null, buttons = [], cells = [], polling = false, msgTimer, dimTimer;
+  var pin = '', version = '', pages = [], page = 0, last = null, armed = -1, armTimer, autoPage = -1, restAfter = 0, restTimer, resting = false, viewing = false, coverId = '', playing = null, buttons = [], cells = [], polling = false, msgTimer, dimTimer;
   try { pin = localStorage.getItem('pin') || ''; } catch (e) {}
 
-  function call(method, path, done) {
+  // El tema se aplica con una hoja de estilo aparte; el modo reposo y el visor siguen en negro.
+  var mono = '';
+  function theme(name) {
+    var t = THEMES.hasOwnProperty(name) ? THEMES[name] : THEMES.clasico, s = $('theme');
+    if (!s) { s = document.createElement('style'); s.id = 'theme'; document.head.appendChild(s); }
+    mono = t.mono || '';
+    s.textContent = 'html, body, #mix { background: ' + t.fondo + '; } body, #clock, #open, #now .ctl { color: ' + t.texto + '; }' +
+      '.cell button { background: ' + t.boton + '; border-color: ' + t.borde + '; color: ' + t.texto + '; } .cell button.down { background: ' + t.borde + '; }' +
+      '.track, #open .cover { background-color: ' + t.borde + '; } .fill { background: ' + t.detalle + '; } #mute { color: ' + t.detalle + '; }' +
+      '.app { border-color: ' + t.borde + '; } #bar, #mixer, #mix p, .app button, #open span { color: ' + t.suave + '; } .cell .more i { background: ' + t.suave + '; }' +
+      '#mixer.on { background: ' + t.borde + '; color: ' + t.texto + '; }' +
+      '#tabs button { border-top-color: ' + t.borde + '; color: ' + t.suave + '; } #tabs button.on { border-top-color: ' + t.texto + '; color: ' + t.texto + '; }' +
+      (mono ? '#bar .on i { background: ' + mono + '; }' : '');
+  }
+
+  function call(method, path, done, body) {
     var x = new XMLHttpRequest(), ended = false;
     function end(status, data) { if (!ended) { ended = true; done(status, data); } }
     x.open(method, path, true);
@@ -169,19 +251,20 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     x.setRequestHeader('X-Pin', pin); if (version) x.setRequestHeader('X-Version', version);
     x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} end(x.status, d); };
     x.onerror = x.ontimeout = function () { end(0, null); };
-    x.send();
+    x.send(body || null);
   }
   function say(t) {
     $('msg').textContent = t; $('msg').style.display = 'block';
     clearTimeout(msgTimer); msgTimer = setTimeout(function () { $('msg').style.display = 'none'; }, 3000);
   }
   function wake() {
-    document.body.className = '';
-    clearTimeout(dimTimer); dimTimer = setTimeout(function () { document.body.className = 'dim'; }, 60000);
+    document.body.className = ''; clearTimeout(dimTimer); clearTimeout(restTimer);
+    if (viewing) return; // mirando el visor no se atenúa ni entra en reposo
+    dimTimer = setTimeout(function () { document.body.className = 'dim'; }, 60000);
     clearTimeout(restTimer); if (restAfter > 0) restTimer = setTimeout(function () { rest(true); }, restAfter * 60000);
   }
   function askPin(err) {
-    polling = false; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
+    polling = false; closeView(); closeTouch(); closeMidi(); rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
   }
 
   function layout() {
@@ -196,10 +279,12 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     }
   }
   function paint(i, active, off) {
-    var b = cells[i], color = buttons[i].color || '#f2f3f5';
+    var b = cells[i], color = mono || buttons[i].color || '#f2f3f5';
     b.style.background = active ? color : ''; b.style.borderColor = active ? color : '';
     b.style.color = active ? '#000' : '';
     b.firstChild.style.color = active ? '#000' : color;
+    var left = last && last.tiempos ? last.tiempos[buttons[i].id] : undefined, t = left === undefined ? buttons[i].texto : left > 0 ? clockOf(left) : '¡Tiempo!';
+    if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
     b.className = off ? 'off' : '';
     if (buttons[i].obs) b.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
@@ -222,8 +307,9 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       cell.className = 'cell'; b.type = 'button';
       b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[d.icono] || ICONS.app) + '</svg><span></span>';
       b.lastChild.textContent = d.texto;
-      b.onclick = function () { press(i); };
-      cell.appendChild(b); $('deck').appendChild(cell); cells.push(b);
+      if (d.largo !== null) hold(b, d); else b.onclick = function () { press(i); };
+      if (d.largo !== null) { var more = document.createElement('div'); more.className = 'more'; more.innerHTML = '<i></i><i></i><i></i>'; cell.appendChild(more); b.setAttribute('aria-label', d.texto + '. Al mantener pulsado: ' + (d.largo || 'segunda función')); }
+      cell.insertBefore(b, cell.firstChild); $('deck').appendChild(cell); cells.push(b);
       paint(i, false, d.obs);
       if (d.icono === 'auto') realIcon(b, d.id);
     });
@@ -253,7 +339,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     $('pc').className = ok ? 'on' : ''; $('obs').className = ok && d.obs ? 'on' : '';
     for (var i = 0; i < cells.length; i++)
       if (i !== armed) paint(i, !!(ok && d.activos[buttons[i].id]), !ok || (buttons[i].obs && !d.obs));
-    $('rtime').textContent = ok ? d.hora : '--:--'; $('rdate').textContent = ok ? d.fecha : 'Sin conexión con el PC';
+    $('rtime').textContent = $('rvid').lastChild.textContent = ok ? d.hora : '--:--'; $('rdate').textContent = ok ? d.fecha : 'Sin conexión con el PC';
     $('rstats').textContent = ok ? 'CPU ' + d.cpu + ' %   RAM ' + d.ram + ' %' : '';
     if (!ok) return;
     $('stats').innerHTML = 'CPU ' + d.cpu + '%&nbsp;&nbsp;RAM ' + d.ram + '%'; $('clock').textContent = d.hora;
@@ -333,7 +419,64 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   for (var ci = 0; ci < ctls.length; ci++) ctls[ci].onclick = control;
 
   // Modo reposo: reloj y música. Un toque fuera de los controles vuelve a los botones.
-  function rest(on) { resting = on; $('rest').style.display = on ? 'block' : 'none'; if (on) { closeMix(); drift(); } }
+  // Con una señal NDI elegida, el vídeo sustituye al reloj mientras llegue imagen.
+  var restSignal = null, picked = '', rturn = 0, rstop = null, misses = 0;
+  function video(on) { $('rest').className = on ? 'video' : ''; }
+  // Recibe una señal NDI por una única conexión. Devuelve la función que la detiene.
+  function stream(what, on) {
+    var dead = false, ws = null;
+    function go() {
+      if (dead) return;
+      if (document.hidden) return setTimeout(go, 500);
+      var quiet = false, seq = 0, shown = 0, w = ws = new WebSocket('ws://' + location.host + '/api/ndi/vivo');
+      function next() { if (w.readyState === 1) w.send('k'); }
+      w.binaryType = 'blob';
+      w.onopen = function () { what.pin = pin; w.send(JSON.stringify(what)); };
+      w.onmessage = function (e) {
+        if (dead) return;
+        if (document.hidden) { quiet = true; return w.close(); }
+        if (typeof e.data === 'string') {
+          var d = JSON.parse(e.data);
+          if (d.error) { quiet = true; return on.fail(d.error, d.code); }
+          if (d.pantallas) return on.count(d.pantallas);
+          next(); return on.empty();
+        }
+        var url = URL.createObjectURL(e.data), i = new Image(), n = ++seq;
+        i.onload = function () { URL.revokeObjectURL(url); if (dead) return; if (n > shown) { shown = n; on.frame(i); } next(); };
+        i.onerror = function () { URL.revokeObjectURL(url); next(); };
+        i.src = url;
+      };
+      w.onclose = function () { if (dead) return; if (!quiet) on.fail('Sin conexión con el PC', 0); setTimeout(go, 2000); };
+    }
+    go();
+    return function () { dead = true; if (ws) ws.close(); };
+  }
+  function plot(c, i, box) {
+    if (c.width !== i.width || c.height !== i.height) { c.width = i.width; c.height = i.height; fitIn(c, box); }
+    c.getContext('2d').drawImage(i, 0, 0);
+  }
+  function restVideo(turn) {
+    if (turn !== rturn || restSignal === null) return;
+    if (document.hidden) return setTimeout(function () { restVideo(turn); }, 1000);
+    var name = restSignal || picked;
+    if (!name) return call('GET', '/api/ndi', function (s, d) {
+      if (turn !== rturn) return;
+      picked = s === 200 && d && d.fuentes[0] || ''; misses = 0;
+      if (picked) restVideo(turn); else setTimeout(function () { restVideo(turn); }, 5000);
+    });
+    rstop = stream({ fuente: name }, {
+      frame: function (i) { misses = 0; plot($('rimg'), i, $('rvid')); if ($('rest').className !== 'video') { video(true); fitIn($('rimg'), $('rvid')); } },
+      empty: function () {
+        if (++misses > 1) video(false); // un corte breve no hace parpadear la pantalla
+        if (misses > 3 && !restSignal) { picked = ''; rstop(); restVideo(turn); } // puede haber otra señal
+      },
+      fail: function () { video(false); }
+    });
+  }
+  function rest(on) {
+    resting = on; $('rest').style.display = on ? 'block' : 'none'; rturn++; misses = 0; if (rstop) rstop(); rstop = null; video(false);
+    if (on) { closeMix(); drift(); restVideo(rturn); }
+  }
   $('open').onclick = $('clock').onclick = function () { wake(); rest(true); };
   $('rest').onclick = function () { wake(); rest(false); };
 
@@ -377,7 +520,298 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     mixing = true; $('mix').innerHTML = ''; $('mix').style.display = 'block'; $('mixer').className = 'on'; $('mixer').setAttribute('aria-pressed', 'true');
     readMix();
   };
+  // Visor NDI: pide un cuadro, lo muestra y entonces pide el siguiente, al ritmo que aguante el teléfono.
+  var vstop = null, vturn = 0, vbarTimer;
+  function bar(keep) {
+    $('vbar').style.display = 'block'; clearTimeout(vbarTimer);
+    if (!keep) vbarTimer = setTimeout(function () { $('vbar').style.display = 'none'; }, 4000);
+  }
+  function fit() { fitIn($('vimg'), $('view')); fitIn($('rimg'), $('rvid')); }
+  function fitIn(i, box) {
+    var w = box.clientWidth, h = box.clientHeight, k;
+    if (!i.width) return;
+    k = Math.min(w / i.width, h / i.height);
+    i.style.width = Math.round(i.width * k) + 'px'; i.style.height = Math.round(i.height * k) + 'px';
+    i.style.left = Math.round((w - i.width * k) / 2) + 'px'; i.style.top = Math.round((h - i.height * k) / 2) + 'px';
+  }
+  function openView(name) {
+    viewing = true; wake(); closeMix(); rest(false); $('view').style.display = 'block';
+    if (name) watch(name); else sources(true);
+  }
+  function closeView() { viewing = false; vturn++; clearTimeout(vbarTimer); if (vstop) vstop(); vstop = null; $('view').style.display = 'none'; if (screen) { screen = 0; $('view').className = ''; closeTouch(); } }
+  function sources(auto) {
+    var turn = ++vturn; if (vstop) vstop(); vstop = null;
+    bar(true); $('vbar').children[1].textContent = 'Señales NDI'; $('vother').style.display = $('vimg').style.display = 'none';
+    $('vlist').style.display = 'none'; $('vother').textContent = 'Señales'; $('vwait').textContent = 'Buscando señales…';
+    call('GET', '/api/ndi', function (s, d) {
+      if (turn !== vturn) return;
+      if (s !== 200) { closeView(); wake(); return fail(s, d); }
+      if (auto && d.fuentes.length === 1) return watch(d.fuentes[0]);
+      $('vwait').textContent = ''; $('vlist').innerHTML = ''; $('vlist').style.display = 'block';
+      d.fuentes.forEach(function (n) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+        b.onclick = function (e) { e.stopPropagation(); watch(n); }; $('vlist').appendChild(b);
+      });
+      if (!d.fuentes.length) {
+        var p = document.createElement('p');
+        p.textContent = d.disponible ? 'No hay ninguna señal NDI. Actívala en el programa que la emite y vuelve a buscar.' : 'En el PC falta el componente NDI. Viene con FL Studio y con las herramientas gratuitas de ndi.video.';
+        $('vlist').appendChild(p);
+        if (d.disponible) { var again = document.createElement('button'); again.type = 'button'; again.textContent = 'Buscar otra vez'; again.onclick = function (e) { e.stopPropagation(); sources(false); }; $('vlist').appendChild(again); }
+      }
+    });
+  }
+  function watch(name) {
+    vturn++; if (vstop) vstop();
+    $('vlist').style.display = $('vimg').style.display = 'none'; $('vother').textContent = 'Señales'; $('vother').style.display = 'block';
+    $('vbar').children[1].textContent = name; $('vwait').textContent = 'Conectando…'; bar(false);
+    function wait(t) { $('vwait').textContent = t; $('vimg').style.display = 'none'; }
+    vstop = stream({ fuente: name }, {
+      frame: function (i) { plot($('vimg'), i, $('view')); if ($('vimg').style.display !== 'block') { $('vwait').textContent = ''; $('vimg').style.display = 'block'; fit(); } },
+      empty: function () { wait('Sin imagen de «' + name + '». Esperando…'); },
+      fail: function (t, code) { if (code === 401) askPin(t); else wait(t); }
+    });
+  }
+  $('vclose').onclick = function (e) { e.stopPropagation(); closeView(); wake(); };
+  $('vother').onclick = function (e) { e.stopPropagation(); if (screen) showScreen(screen % screens + 1); else sources(false); };
+  $('vmore').onclick = function (e) { e.stopPropagation(); bar(false); };
+  $('view').onclick = function () { if (!screen && $('vlist').style.display === 'none') bar(false); };
+
+  // Conexión continua para mandar órdenes al PC. Se recupera sola si se corta.
+  function pipe(path, hello, on) {
+    var dead = false, w = null, ping;
+    function go() {
+      if (dead) return;
+      if (document.hidden) return setTimeout(go, 500);
+      on.state('Conectando…');
+      var me = w = new WebSocket('ws://' + location.host + path);
+      me.onopen = function () {
+        hello.pin = pin; me.send(JSON.stringify(hello)); on.state('');
+        clearInterval(ping); ping = setInterval(function () { if (document.hidden) me.close(); else if (me.readyState === 1) me.send('p'); }, 2000);
+      };
+      me.onmessage = function (e) {
+        var d = JSON.parse(e.data); if (dead) return;
+        if (d.code === 401) askPin(d.error); else if (d.error) on.error(d.error);
+      };
+      me.onclose = function () { clearInterval(ping); if (dead) return; on.state('Sin conexión'); setTimeout(go, 1500); };
+    }
+    go();
+    return {
+      send: function (t) { if (!w || w.readyState !== 1) return false; w.send(t); return true; },
+      close: function () { dead = true; clearInterval(ping); if (w) w.close(); }
+    };
+  }
+
+  // Pantalla del PC: el vídeo y las pulsaciones van por dos conexiones.
+  var screen = 0, screens = 1;
+  function openScreen(n) { viewing = true; wake(); closeMix(); rest(false); screen = n; $('view').className = 'screen'; $('view').style.display = 'block'; ton = true; linkTouch(); showScreen(n); }
+  function showScreen(n) {
+    screen = n; vturn++; if (vstop) vstop();
+    $('vlist').style.display = $('vimg').style.display = 'none'; $('vwait').textContent = 'Conectando…';
+    function title() { $('vbar').children[1].textContent = 'Pantalla ' + screen; $('vother').textContent = 'Cambiar'; $('vother').style.display = screens > 1 ? 'block' : 'none'; }
+    function wait(t) { $('vwait').textContent = t; $('vimg').style.display = 'none'; }
+    title(); bar(false);
+    vstop = stream({ pantalla: n }, {
+      count: function (c) { screens = c; if (screen > c) screen = 1; title(); },
+      frame: function (i) { plot($('vimg'), i, $('view')); if ($('vimg').style.display !== 'block') { $('vwait').textContent = ''; $('vimg').style.display = 'block'; fit(); } },
+      empty: function () { wait('No se ve la pantalla. Puede que el PC esté bloqueado.'); },
+      fail: function (t, code) { if (code === 401) askPin(t); else wait(t); }
+    });
+  }
+  (function () {
+    var v = $('view'), pts = {}, count = 0, mode = '', x0 = 0, y0 = 0, held, tap = { t: 0, x: 0, y: 0 };
+    function at(x, y) {
+      var r = $('vimg').getBoundingClientRect(), c = function (n) { return Math.round(Math.max(0, Math.min(1, n)) * 10000); };
+      return 'a' + screen + ',' + c((x - r.left) / r.width) + ',' + c((y - r.top) / r.height);
+    }
+    v.addEventListener('pointerdown', function (e) {
+      if (!screen || $('vimg').style.display !== 'block' || (e.target !== v && e.target !== $('vimg')) || pts[e.pointerId]) return;
+      e.preventDefault(); if (v.setPointerCapture) try { v.setPointerCapture(e.pointerId); } catch (x) {}
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY }; count++; clearTimeout(held);
+      if (count === 1) {
+        mode = 'tap'; x0 = e.clientX; y0 = e.clientY;
+        held = setTimeout(function () { mode = 'done'; now(at(x0, y0)); emit('c2'); if (navigator.vibrate) navigator.vibrate(30); }, 600);
+      } else if (count === 2) { if (mode === 'drag') now('u'); if (mode !== 'done') { mode = 'scroll'; now(at(x0, y0)); } }
+    });
+    v.addEventListener('pointermove', function (e) {
+      var p = pts[e.pointerId]; if (!p) return;
+      var dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (mode === 'tap' && Math.abs(p.x - x0) + Math.abs(p.y - y0) > 12) { clearTimeout(held); mode = 'drag'; now(at(x0, y0)); emit('d'); }
+      if (mode === 'drag') { ta = at(p.x, p.y); soon(); }
+      if (mode === 'scroll' && count === 2) { tw += dy * 1.5; soon(); }
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId]; if (--count) return;
+      clearTimeout(held);
+      if (mode === 'drag') now('u');
+      if (mode === 'tap' && e.type === 'pointerup') {
+        // El segundo toque de un doble clic va al mismo punto que el primero.
+        var near = Date.now() - tap.t < 450 && Math.abs(x0 - tap.x) + Math.abs(y0 - tap.y) < 30;
+        if (!near) { tap.x = x0; tap.y = y0; }
+        tap.t = Date.now(); now(at(tap.x, tap.y)); emit('c1');
+      }
+      mode = '';
+    }
+    v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
+  })();
+
+  // Mando MIDI: ocho controles (CC 20 a 27) y ocho pads (notas 36 a 43).
+  var mid = null, levels = [0, 0, 0, 0, 0, 0, 0, 0];
+  function openMidi(port) {
+    closeMidi(); viewing = true; wake(); closeMix(); rest(false); $('midi').style.display = 'block';
+    mid = pipe('/api/midi', { puerto: port }, {
+      state: function (t) { $('midi').firstChild.firstChild.textContent = t || 'Mando MIDI'; },
+      error: function (t) { closeMidi(); wake(); say(t); }
+    });
+  }
+  function closeMidi() { if (!mid) return; mid.close(); mid = null; viewing = false; $('midi').style.display = 'none'; }
+  levels.forEach(function (_, n) {
+    var f = document.createElement('div'), id = null, y = 0, v = 0, b = document.createElement('button'), on = false;
+    f.className = 'fader'; f.style.left = n * 12.5 + '%'; f.innerHTML = '<b>0</b><div><i></i></div><span>' + (n + 1) + '</span>';
+    // Se arrastra desde donde está, sin saltar al punto que se toca.
+    f.addEventListener('pointerdown', function (e) { if (id !== null) return; e.preventDefault(); id = e.pointerId; y = e.clientY; v = levels[n]; if (f.setPointerCapture) try { f.setPointerCapture(id); } catch (x) {} });
+    f.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== id) return;
+      v = Math.max(0, Math.min(127, v + (y - e.clientY) / f.children[1].clientHeight * 127)); y = e.clientY;
+      var r = Math.round(v); if (r === levels[n]) return;
+      levels[n] = r; f.firstChild.textContent = r; f.children[1].firstChild.style.height = r / 1.27 + '%'; if (mid) mid.send('c' + (20 + n) + ',' + r);
+    });
+    function end(e) { if (e.pointerId === id) id = null; }
+    f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end);
+    $('faders').appendChild(f);
+    b.type = 'button'; b.textContent = 'Pad ' + (n + 1);
+    function off() { if (on) { on = false; b.className = ''; if (mid) mid.send('n' + (36 + n) + ',0'); } }
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); if (on) return; on = true; b.className = 'on'; if (mid) mid.send('n' + (36 + n) + ',110'); });
+    b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
+    $('pads').appendChild(b);
+  });
+  $('mclose').onclick = function () { closeMidi(); wake(); };
+
+  // Ratón táctil: junta los movimientos y los manda por una única conexión.
+  var tws = null, ton = false, tx = 0, ty = 0, tw = 0, ta = '', ttimer;
+  function emit(t) { return !!tws && tws.send(t); }
+  function flush() {
+    ttimer = 0;
+    // Solo se manda la parte entera; el resto queda para el siguiente envío.
+    var x = tx < 0 ? Math.ceil(tx) : Math.floor(tx), y = ty < 0 ? Math.ceil(ty) : Math.floor(ty), v = tw < 0 ? Math.ceil(tw) : Math.floor(tw);
+    if (ta) { emit(ta); ta = ''; }
+    if (x || y) { tx -= x; ty -= y; emit('m' + x + ',' + y); }
+    if (v) { tw -= v; emit('w' + v); }
+  }
+  function soon() { if (!ttimer) ttimer = setTimeout(flush, 12); }
+  function now(t) { clearTimeout(ttimer); flush(); emit(t); } // un clic va siempre después del movimiento pendiente
+  function openTouch() { viewing = ton = true; wake(); closeMix(); rest(false); $('touch').style.display = 'block'; linkTouch(); }
+  function closeTouch() {
+    if (!ton) return;
+    viewing = ton = false; clearTimeout(ttimer); ttimer = tx = ty = tw = 0; ta = '';
+    if (tws) tws.close(); tws = null; $('ttext').blur(); $('touch').style.display = 'none';
+  }
+  function linkTouch() {
+    if (tws) tws.close();
+    tws = pipe('/api/raton', {}, {
+      state: function (t) { $('tbar').children[1].textContent = t || 'Ratón táctil'; },
+      error: function (t) { closeView(); closeTouch(); wake(); say(t); }
+    });
+  }
+  (function () {
+    var pad = $('tpad'), pts = {}, count = 0, most = 0, moved = 0, t0 = 0, tapAt = 0, drag = false, last = 0;
+    function down(e) {
+      e.preventDefault(); if (document.activeElement === $('ttext')) $('ttext').blur();
+      if (pts[e.pointerId]) return;
+      if (pad.setPointerCapture) try { pad.setPointerCapture(e.pointerId); } catch (x) {}
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY }; count++;
+      if (count === 1) {
+        most = 1; moved = 0; t0 = last = Date.now();
+        // Tocar y volver a tocar enseguida: doble clic, o arrastrar si no se suelta.
+        if (t0 - tapAt < 250) { drag = true; now('d'); }
+      } else most = Math.max(most, count);
+    }
+    function move(e) {
+      var p = pts[e.pointerId]; if (!p) return;
+      var dx = e.clientX - p.x, dy = e.clientY - p.y, t = Date.now(), d = Math.sqrt(dx * dx + dy * dy), g;
+      p.x = e.clientX; p.y = e.clientY; moved += d;
+      if (most === 1) {
+        if (moved < 4) return; // el temblor de un toque no mueve el puntero
+        g = 1.4 + Math.min(2.6, d / Math.max(4, t - last) * 1.6); last = t; // más rápido, más lejos
+        tx += dx * g; ty += dy * g; soon();
+      } else if (most === 2 && count === 2 && moved > 8) { tw += dy * 1.5; soon(); } // cada dedo aporta la mitad
+    }
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId]; if (--count) return;
+      var tap = e.type === 'pointerup' && moved < 12 && Date.now() - t0 < 300;
+      if (drag) { drag = false; tapAt = 0; now('u'); }
+      else if (tap && most === 1) { tapAt = Date.now(); now('c1'); }
+      else if (tap && most === 2) now('c2');
+    }
+    pad.addEventListener('pointerdown', down); pad.addEventListener('pointermove', move);
+    pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+    // Mantener "Izquierdo" y mover otro dedo en el panel también arrastra.
+    var l = $('tleft'), r = $('tright'), held = false;
+    function free() { if (held) { held = false; l.className = ''; now('u'); } }
+    l.addEventListener('pointerdown', function (e) { e.preventDefault(); held = true; l.className = 'down'; now('d'); });
+    l.addEventListener('pointerup', free); l.addEventListener('pointercancel', free); l.addEventListener('pointerleave', free);
+    r.addEventListener('pointerdown', function (e) { e.preventDefault(); flash(r); now('c2'); });
+    [['tback', 'atras', 'c4'], ['tnext', 'adelante', 'c5']].forEach(function (k) {
+      var b = $(k[0]); b.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[k[1]] + '</svg>'; b.onclick = function () { flash(b); now(k[2]); };
+    });
+    [['Esc', 'Esc'], ['Tab', 'Tab'], ['←', 'Izquierda'], ['↑', 'Arriba'], ['↓', 'Abajo'], ['→', 'Derecha'], ['Borrar', 'Backspace'], ['Intro', 'Enter']].forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = k[0]; b.setAttribute('aria-label', k[1]);
+      b.onclick = function () { flash(b); now('k' + k[1]); }; $('tspecial').appendChild(b);
+    });
+    $('tkb').onclick = function () {
+      var on = $('touch').className !== 'keys'; $('touch').className = on ? 'keys' : ''; $('tkb').setAttribute('aria-pressed', on);
+      if (on) $('ttext').focus(); else $('ttext').blur();
+    };
+    $('tclose').onclick = function () { closeTouch(); wake(); };
+    $('tform').onsubmit = function (e) {
+      e.preventDefault(); var t = $('ttext').value;
+      if (emit(t ? 't' + t : 'kEnter')) $('ttext').value = ''; else say('Sin conexión con el PC');
+    };
+  })();
+
+  function flash(b) { b.className += ' down'; setTimeout(function () { b.className = b.className.replace(' down', ''); }, 150); }
+  function send(path) {
+    call('POST', '/api/pulsar/' + path, function (s, d) {
+      if (s === 401) askPin(d && d.error);
+      else if (s === 409) { say('El panel se ha actualizado'); start(); }
+      else if (s !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC');
+      else if (d && typeof d.visor === 'string') openView(d.visor);
+      else if (d && d.raton) openTouch();
+      else if (d && d.pantalla) openScreen(d.pantalla);
+      else if (d && typeof d.midi === 'string') openMidi(d.midi);
+    });
+  }
+  // Botón con dos funciones: un toque hace la primera; mantenerlo medio segundo, la segunda.
+  function hold(b, d) {
+    var timer = 0, used = false, x0 = 0, y0 = 0;
+    function down(x, y) {
+      wake(); clearTimeout(timer); used = false; x0 = x; y0 = y;
+      timer = setTimeout(function () {
+        timer = 0;
+        if (cells.indexOf(b) < 0) return; // el panel cambió de página mientras tanto
+        used = true; armed = -1; flash(b);
+        if (navigator.vibrate) navigator.vibrate(30);
+        if (d.largo) say(d.largo);
+        send(d.id + '/largo');
+      }, 500);
+    }
+    function move(x, y) { if (timer && Math.abs(x - x0) + Math.abs(y - y0) > 24) stop(); }
+    function stop() { clearTimeout(timer); timer = 0; setTimeout(function () { used = false; }, 400); }
+    if (window.PointerEvent) {
+      b.addEventListener('pointerdown', function (e) { if (e.button > 0) return; down(e.clientX, e.clientY); });
+      b.addEventListener('pointermove', function (e) { move(e.clientX, e.clientY); });
+      b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('pointerleave', stop);
+    } else {
+      b.addEventListener('touchstart', function (e) { down(e.touches[0].clientX, e.touches[0].clientY); });
+      b.addEventListener('touchmove', function (e) { move(e.touches[0].clientX, e.touches[0].clientY); });
+      b.addEventListener('touchend', stop); b.addEventListener('touchcancel', stop);
+    }
+    b.onclick = function () { if (used) used = false; else press(cells.indexOf(b)); };
+  }
+  var swiped = 0;
   function press(i) {
+    if (Date.now() - swiped < 400) return; // el clic que llega al terminar de deslizar
     var b = cells[i];
     wake();
     if (buttons[i].confirmar && armed !== i) {
@@ -386,12 +820,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       return;
     }
     armed = -1;
-    b.className += ' down'; setTimeout(function () { b.className = b.className.replace(' down', ''); }, 150);
-    call('POST', '/api/pulsar/' + buttons[i].id, function (s, d) {
-      if (s === 401) askPin(d && d.error);
-      else if (s === 409) { say('El panel se ha actualizado'); start(); }
-      else if (s !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC');
-    });
+    flash(b); send(buttons[i].id);
   }
   function read(done) {
     if (!polling) return;
@@ -400,7 +829,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       var ok = s === 200 && d;
       if (ok && d.version !== version) start(); // se guardaron cambios en el editor
       else {
-        last = ok ? d : null;
+        last = ok ? d : null; if (ok) timers(d);
         // Cambia de página solo cuando cambia el programa activo: así se puede elegir otra a mano.
         if (ok && d.pagina !== autoPage) {
           autoPage = d.pagina;
@@ -411,13 +840,27 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       if (done) done(ok);
     });
   }
+  // Al terminar un temporizador, el teléfono lo dice una vez aunque esté en reposo o en otra página.
+  var ended = {};
+  function timers(d) {
+    var now = {}, id;
+    for (id in d.tiempos) if (d.tiempos[id] === 0) {
+      now[id] = true;
+      if (ended[id]) continue;
+      var name = 'Temporizador';
+      pages.forEach(function (p) { p.botones.forEach(function (b) { if (String(b.id) === id) name = b.texto || name; }); });
+      wake(); if (resting) rest(false);
+      say(name + ': se acabó el tiempo'); if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    }
+    ended = now;
+  }
   function poll() { read(function (ok) { setTimeout(poll, ok ? 1000 : 3000); }); }
   function start() {
     call('GET', '/api/botones', function (s, d) {
       if (s === 200 && !d.paginas) { $('login').style.display = 'block'; $('loginErr').textContent = 'Cierra MiDeck en el PC y ábrelo otra vez.'; }
       else if (s === 200) {
         try { localStorage.setItem('pin', pin); } catch (e) {}
-        $('login').style.display = 'none'; $('bar').style.display = $('vol').style.display = 'block'; $('tabs').style.display = ''; version = d.version; restAfter = d.reposo; last = null; setup(d.paginas); wake();
+        $('login').style.display = 'none'; $('bar').style.display = $('vol').style.display = 'block'; $('tabs').style.display = ''; version = d.version; restAfter = d.reposo; var sig = typeof d.reposoVisor === 'string' ? d.reposoVisor : null, moved = sig !== restSignal; restSignal = sig; if (moved && resting) rest(true); last = null; theme(d.tema); setup(d.paginas); wake();
         if (!polling) { polling = true; poll(); }
       } else if (s === 401 || s === 429) askPin(pin ? d && d.error : '');
       else { say(d && d.error ? d.error : 'Sin conexión con el PC'); setTimeout(start, 3000); }
@@ -430,16 +873,42 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     $('loginErr').textContent = 'Conectando…';
     start();
   };
-  window.onresize = layout;
+  // Deslizar a los lados cambia de página. Si el dedo se ha movido, el botón no se pulsa.
+  (function () {
+    var deck = $('deck'), x0 = 0, y0 = 0, t0 = 0;
+    function down(x, y) { x0 = x; y0 = y; t0 = Date.now(); }
+    function up(x, y) {
+      var dx = x - x0, dy = y - y0, to = page + (dx < 0 ? 1 : -1);
+      if (!t0) return;
+      t0 = 0;
+      if (Math.abs(dx) + Math.abs(dy) < 30) return; // un toque normal
+      swiped = Date.now(); wake();
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (to >= 0 && to < pages.length) show(to);
+    }
+    if (window.PointerEvent) {
+      deck.addEventListener('pointerdown', function (e) { if (e.isPrimary !== false) down(e.clientX, e.clientY); });
+      deck.addEventListener('pointerup', function (e) { up(e.clientX, e.clientY); });
+      deck.addEventListener('pointercancel', function () { t0 = 0; });
+    } else {
+      deck.addEventListener('touchstart', function (e) { down(e.touches[0].clientX, e.touches[0].clientY); });
+      deck.addEventListener('touchend', function (e) { up(e.changedTouches[0].clientX, e.changedTouches[0].clientY); });
+    }
+  })();
+  window.onresize = function () { layout(); fit(); };
   document.oncontextmenu = function () { return false; };
   // Mueve la imagen unos píxeles cada minuto para no marcar la pantalla AMOLED.
   var step = 0;
-  function drift() { var x = [0, 14, -14, 8, -8, 0][step % 6], y = [0, -12, 10, 12, -8, 6][step % 6]; $('restin').style.transform = 'translate(' + x + 'px,' + y + 'px)'; }
+  function drift() { var x = [0, 14, -14, 8, -8, 0][step % 6], y = [0, -12, 10, 12, -8, 6][step % 6]; $('restin').style.transform = 'translate(' + x + 'px,' + y + 'px)'; $('rvid').lastChild.style.transform = 'translate(' + (x - 14) + 'px,' + (y - 12) + 'px)'; }
   setInterval(function () {
     step = (step + 1) % 12;
     document.body.style.transform = 'translate(' + [0, 3, 3, 0][step % 4] + 'px,' + [0, 0, 3, 3][step % 4] + 'px)';
     if (resting) drift();
   }, 60000);
+  // El código QR trae el PIN detrás de #. Se borra de la barra para que no quede a la vista.
+  var fromQr = /^#(\d{6})$/.exec(location.hash);
+  if (fromQr) { pin = fromQr[1]; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  window.onhashchange = function () { location.reload(); };
   if (pin) start();
 })();
 </script>

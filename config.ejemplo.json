@@ -33,7 +33,7 @@
           "icono": "copiar",
           "color": "#4da3ff",
           "tipo": "teclas",
-          "valor": "Ctrl+C"
+          "valor": "Ctrl+C", "largo": { "texto": "Cortar", "tipo": "teclas", "valor": "Ctrl+X" }
         },
         {
           "texto": "Pegar",
@@ -47,7 +47,7 @@
           "icono": "deshacer",
           "color": "#4da3ff",
           "tipo": "teclas",
-          "valor": "Ctrl+Z"
+          "valor": "Ctrl+Z", "largo": { "texto": "Rehacer", "tipo": "teclas", "valor": "Ctrl+Y" }
         },
         {
           "texto": "Anterior",
@@ -199,6 +199,13 @@
           "color": "#4da3ff",
           "tipo": "obs",
           "valor": "escena:Escena 2"
+        },
+        {
+          "texto": "Visor NDI",
+          "icono": "ojo",
+          "color": "#4da3ff",
+          "tipo": "visor",
+          "valor": ""
         }
       ],
       "programas": [

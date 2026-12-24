@@ -21,6 +21,9 @@ using WS = Windows.Storage.Streams;
 using WFn = Windows.Foundation;
 using WF = System.Windows.Forms;
 
+[assembly: System.Reflection.AssemblyVersion(Updates.Version + ".0")]
+[assembly: System.Reflection.AssemblyFileVersion(Updates.Version + ".0")]
+
 class DeckException : Exception { public DeckException(string m) : base(m) { } }
 
 static class Json
@@ -831,6 +834,514 @@ static class Icons
 }
 
 // Ventana con la dirección y el PIN. Al cerrarla, MiDeck sigue junto al reloj.
+// Recibe vídeo NDI y lo pasa a JPEG para el teléfono. Solo trabaja mientras alguien mira.
+// Usa el componente NDI que ya esté en el PC: el oficial o el que incluye FL Studio.
+static class Ndi
+{
+    const string Lib = "Processing.NDI.Lib.x64.dll";
+    [StructLayout(LayoutKind.Sequential)] struct Source { public IntPtr Name, Url; }
+    [StructLayout(LayoutKind.Sequential)] struct FindOptions { [MarshalAs(UnmanagedType.U1)] public bool Local; public IntPtr Groups, Ips; }
+    [StructLayout(LayoutKind.Sequential)] struct RecvOptions { public Source From; public int Color, Bandwidth; [MarshalAs(UnmanagedType.U1)] public bool Fields; public IntPtr Name; }
+    [StructLayout(LayoutKind.Sequential)] struct Video
+    {
+        public int W, H, FourCC, RateN, RateD; public float Aspect; public int Format;
+        public long Timecode; public IntPtr Data; public int Stride; public IntPtr Meta; public long Stamp;
+    }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibrary(string path);
+    [DllImport(Lib)] [return: MarshalAs(UnmanagedType.U1)] static extern bool NDIlib_initialize();
+    [DllImport(Lib)] static extern IntPtr NDIlib_find_create_v2(ref FindOptions o);
+    [DllImport(Lib)] static extern IntPtr NDIlib_find_get_current_sources(IntPtr f, out uint n);
+    [DllImport(Lib)] static extern IntPtr NDIlib_recv_create_v3(ref RecvOptions o);
+    [DllImport(Lib)] static extern int NDIlib_recv_capture_v2(IntPtr r, ref Video v, IntPtr audio, IntPtr meta, uint ms);
+    [DllImport(Lib)] static extern void NDIlib_recv_free_video_v2(IntPtr r, ref Video v);
+    [DllImport(Lib)] static extern void NDIlib_recv_destroy(IntPtr r);
+
+    static readonly object gate = new object();
+    static readonly Dictionary<string, Receiver> open = new Dictionary<string, Receiver>();
+    static bool loaded;
+    static IntPtr finder;
+    static int counter;
+
+    static IEnumerable<string> Folders()
+    {
+        foreach (string v in new[] { "NDI_RUNTIME_DIR_V6", "NDI_RUNTIME_DIR_V5", "NDI_RUNTIME_DIR_V4" })
+        {
+            string d = Environment.GetEnvironmentVariable(v);
+            if (!string.IsNullOrEmpty(d)) yield return d;
+        }
+        string fl = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Image-Line");
+        if (!Directory.Exists(fl)) yield break;
+        foreach (string d in Directory.GetDirectories(fl, "FL Studio*"))
+            yield return Path.Combine(d, "Plugins\\Fruity\\Effects\\ZGameEditor Visualizer");
+    }
+
+    static bool Ready()
+    {
+        if (loaded) return true;
+        if (!Environment.Is64BitProcess) return false;
+        foreach (string d in Folders())
+        {
+            string f = Path.Combine(d, Lib);
+            // Una vez cargada por su ruta, las funciones de arriba usan esa misma copia.
+            if (File.Exists(f) && LoadLibrary(f) != IntPtr.Zero) return loaded = NDIlib_initialize();
+        }
+        return false;
+    }
+
+    static string Utf8(IntPtr p)
+    {
+        if (p == IntPtr.Zero) return "";
+        int n = 0;
+        while (Marshal.ReadByte(p, n) != 0) n++;
+        var b = new byte[n];
+        Marshal.Copy(p, b, 0, n);
+        return Encoding.UTF8.GetString(b);
+    }
+
+    // Hay que llamarla con "gate" tomado: los textos valen hasta la siguiente consulta.
+    static List<Source> Sources()
+    {
+        var list = new List<Source>();
+        if (finder == IntPtr.Zero)
+        {
+            var o = new FindOptions { Local = true };
+            finder = NDIlib_find_create_v2(ref o);
+            if (finder == IntPtr.Zero) return list;
+            Thread.Sleep(1500); // las señales tardan un momento en anunciarse
+        }
+        uint n;
+        IntPtr p = NDIlib_find_get_current_sources(finder, out n);
+        int size = Marshal.SizeOf(typeof(Source));
+        for (int i = 0; i < n; i++) list.Add((Source)Marshal.PtrToStructure(IntPtr.Add(p, i * size), typeof(Source)));
+        return list;
+    }
+
+    public static Dictionary<string, object> State()
+    {
+        lock (gate)
+        {
+            var names = new List<string>();
+            bool ok = Ready();
+            if (ok) foreach (var s in Sources()) names.Add(Utf8(s.Name));
+            // Primero las de este PC, que NDI nombra como "EQUIPO (señal)".
+            string own = Environment.MachineName + " (";
+            names.Sort((a, b) =>
+            {
+                bool x = a.StartsWith(own, StringComparison.OrdinalIgnoreCase), y = b.StartsWith(own, StringComparison.OrdinalIgnoreCase);
+                return x != y ? (x ? -1 : 1) : StringComparer.CurrentCultureIgnoreCase.Compare(a, b);
+            });
+            return new Dictionary<string, object> { { "disponible", ok }, { "fuentes", names } };
+        }
+    }
+
+    // Espera un cuadro JPEG distinto del número "n" y lo actualiza; sin señal, devuelve null.
+    public static byte[] Frame(string name, ref int n)
+    {
+        Receiver r;
+        lock (gate)
+        {
+            if (!Ready()) throw new DeckException("No hay ningún componente NDI en el PC");
+            if (string.IsNullOrEmpty(name) || name.Length > 250) throw new DeckException("Falta la señal NDI");
+            if (!open.TryGetValue(name, out r))
+            {
+                if (open.Count >= 4) throw new DeckException("Ya hay cuatro señales NDI abiertas");
+                open[name] = r = new Receiver(name);
+                new Thread(r.Loop) { IsBackground = true }.Start();
+            }
+            r.Asked = DateTime.UtcNow;
+        }
+        return r.Wait(ref n);
+    }
+
+    class Receiver
+    {
+        const int MaxWidth = 960;
+        readonly string name;
+        public DateTime Asked;
+        byte[] image;
+        int number;
+        static readonly Dr.Imaging.ImageCodecInfo Jpeg = Array.Find(Dr.Imaging.ImageCodecInfo.GetImageEncoders(), c => c.MimeType == "image/jpeg");
+
+        public Receiver(string name) { this.name = name; }
+
+        public byte[] Wait(ref int n)
+        {
+            lock (this)
+            {
+                var end = DateTime.UtcNow.AddMilliseconds(1500);
+                while (image == null || number == n)
+                {
+                    int left = (int)(end - DateTime.UtcNow).TotalMilliseconds;
+                    if (left <= 0) return null;
+                    Monitor.Wait(this, left);
+                }
+                n = number;
+                return image;
+            }
+        }
+
+        public void Loop()
+        {
+            IntPtr text = IntPtr.Zero, r = IntPtr.Zero;
+            try
+            {
+                var b = Encoding.UTF8.GetBytes(name + "\0");
+                text = Marshal.AllocHGlobal(b.Length);
+                Marshal.Copy(b, 0, text, b.Length);
+                // Color 0: BGRX/BGRA. Ancho de banda 0: la versión reducida que NDI ofrece para vistas previas.
+                var o = new RecvOptions { From = new Source { Name = text }, Color = 0, Bandwidth = 0, Fields = false };
+                lock (gate)
+                {
+                    // Con la dirección ya conocida conecta antes; sin ella, NDI la busca por el nombre.
+                    foreach (var s in Sources()) if (Utf8(s.Name) == name) o.From.Url = s.Url;
+                    r = NDIlib_recv_create_v3(ref o);
+                }
+                var last = DateTime.MinValue;
+                while (true)
+                {
+                    lock (gate)
+                        if (r == IntPtr.Zero || DateTime.UtcNow - Asked > TimeSpan.FromSeconds(5)) { open.Remove(name); return; }
+                    var v = new Video();
+                    if (NDIlib_recv_capture_v2(r, ref v, IntPtr.Zero, IntPtr.Zero, 500) != 1) continue;
+                    try
+                    {
+                        // Deja pasar todas las de una señal a 30 por segundo y la mitad de una a 60.
+                        if ((DateTime.UtcNow - last).TotalMilliseconds < 25 || v.Data == IntPtr.Zero) continue;
+                        last = DateTime.UtcNow;
+                        var img = Encode(v);
+                        lock (this) { image = img; number = Interlocked.Increment(ref counter); Monitor.PulseAll(this); }
+                    }
+                    finally { NDIlib_recv_free_video_v2(r, ref v); }
+                }
+            }
+            catch (Exception e)
+            {
+                Program.Log("NDI: " + e.Message);
+                lock (gate) open.Remove(name);
+            }
+            finally
+            {
+                if (r != IntPtr.Zero) NDIlib_recv_destroy(r);
+                if (text != IntPtr.Zero) Marshal.FreeHGlobal(text);
+            }
+        }
+
+        static byte[] Encode(Video v)
+        {
+            using (var ms = new MemoryStream())
+            using (var ps = new Dr.Imaging.EncoderParameters(1))
+            using (var full = new Dr.Bitmap(v.W, v.H, v.Stride, Dr.Imaging.PixelFormat.Format32bppRgb, v.Data))
+            {
+                ps.Param[0] = new Dr.Imaging.EncoderParameter(Dr.Imaging.Encoder.Quality, 70L);
+                if (v.W <= MaxWidth) full.Save(ms, Jpeg, ps);
+                else using (var small = new Dr.Bitmap(full, MaxWidth, Math.Max(1, v.H * MaxWidth / v.W))) small.Save(ms, Jpeg, ps);
+                return ms.ToArray();
+            }
+        }
+    }
+}
+
+// Pantalla del PC para verla y tocarla desde el teléfono. Solo captura mientras alguien la mira.
+static class Screens
+{
+    static readonly Dictionary<int, Shot> open = new Dictionary<int, Shot>();
+    static int counter;
+
+    public static WF.Screen[] All()
+    {
+        var a = WF.Screen.AllScreens;
+        Array.Sort(a, (x, y) => x.Primary != y.Primary ? (x.Primary ? -1 : 1) : x.Bounds.X.CompareTo(y.Bounds.X));
+        return a;
+    }
+
+    public static byte[] Frame(int screen, ref int n)
+    {
+        Shot s;
+        lock (open)
+        {
+            if (!open.TryGetValue(screen, out s))
+            {
+                open[screen] = s = new Shot { Screen = screen };
+                new Thread(s.Loop) { IsBackground = true }.Start();
+            }
+            s.Asked = DateTime.UtcNow;
+        }
+        lock (s)
+        {
+            // Si nada cambia, repite la última imagen cada segundo y medio para mantener la conexión.
+            if (s.Image == null || s.Number == n) Monitor.Wait(s, 1500);
+            n = s.Number;
+            return s.Image;
+        }
+    }
+
+    class Shot
+    {
+        public int Screen, Number;
+        public DateTime Asked;
+        public byte[] Image;
+
+        public void Loop()
+        {
+            byte[] before = null;
+            Dr.Bitmap full = null, small = null;
+            try
+            {
+                while (true)
+                {
+                    lock (open) if (DateTime.UtcNow - Asked > TimeSpan.FromSeconds(5)) { open.Remove(Screen); return; }
+                    var start = DateTime.UtcNow;
+                    byte[] img = null;
+                    bool same = false;
+                    try
+                    {
+                        var all = All();
+                        var b = all[Math.Min(Screen, all.Length) - 1].Bounds;
+                        if (full == null || full.Width != b.Width || full.Height != b.Height)
+                        {
+                            if (full != null) { full.Dispose(); small.Dispose(); }
+                            int w = Math.Min(1280, b.Width);
+                            full = new Dr.Bitmap(b.Width, b.Height, Dr.Imaging.PixelFormat.Format32bppRgb);
+                            small = new Dr.Bitmap(w, Math.Max(1, b.Height * w / b.Width), Dr.Imaging.PixelFormat.Format32bppRgb);
+                        }
+                        using (var g = Dr.Graphics.FromImage(full)) g.CopyFromScreen(b.Location, Dr.Point.Empty, b.Size);
+                        using (var g = Dr.Graphics.FromImage(small))
+                        {
+                            g.InterpolationMode = Dr.Drawing2D.InterpolationMode.Bilinear;
+                            g.CompositingMode = Dr.Drawing2D.CompositingMode.SourceCopy;
+                            g.DrawImage(full, 0, 0, small.Width, small.Height);
+                            g.CompositingMode = Dr.Drawing2D.CompositingMode.SourceOver;
+                            // La captura no incluye el puntero: se dibuja encima.
+                            var p = WF.Cursor.Position;
+                            if (b.Contains(p))
+                            {
+                                float x = (p.X - b.X) * (float)small.Width / b.Width, y = (p.Y - b.Y) * (float)small.Height / b.Height;
+                                var arrow = new[] { new Dr.PointF(x, y), new Dr.PointF(x, y + 20), new Dr.PointF(x + 5, y + 15), new Dr.PointF(x + 14, y + 14) };
+                                g.FillPolygon(Dr.Brushes.White, arrow);
+                                g.DrawPolygon(Dr.Pens.Black, arrow);
+                            }
+                        }
+                        var raw = Bytes(small);
+                        same = before != null && Same(raw, before);
+                        before = raw;
+                        if (!same) img = Jpeg(small);
+                    }
+                    catch (Exception) { before = null; } // con el PC bloqueado Windows no deja capturar
+                    if (!same) lock (this) { Image = img; Number = Interlocked.Increment(ref counter); Monitor.PulseAll(this); }
+                    int left = (img == null && !same ? 500 : 50) - (int)(DateTime.UtcNow - start).TotalMilliseconds;
+                    if (left > 0) Thread.Sleep(left);
+                }
+            }
+            finally { if (full != null) { full.Dispose(); small.Dispose(); } }
+        }
+
+        static byte[] Bytes(Dr.Bitmap b)
+        {
+            var d = b.LockBits(new Dr.Rectangle(0, 0, b.Width, b.Height), Dr.Imaging.ImageLockMode.ReadOnly, b.PixelFormat);
+            try { var r = new byte[d.Stride * d.Height]; Marshal.Copy(d.Scan0, r, 0, r.Length); return r; }
+            finally { b.UnlockBits(d); }
+        }
+
+        [DllImport("msvcrt.dll", CallingConvention = CallingConvention.Cdecl)] static extern int memcmp(byte[] a, byte[] b, UIntPtr n);
+        static bool Same(byte[] a, byte[] b) { return a.Length == b.Length && memcmp(a, b, (UIntPtr)a.Length) == 0; }
+
+        static readonly Dr.Imaging.ImageCodecInfo Codec = Array.Find(Dr.Imaging.ImageCodecInfo.GetImageEncoders(), c => c.MimeType == "image/jpeg");
+        static byte[] Jpeg(Dr.Bitmap b)
+        {
+            using (var ms = new MemoryStream())
+            using (var ps = new Dr.Imaging.EncoderParameters(1))
+            {
+                ps.Param[0] = new Dr.Imaging.EncoderParameter(Dr.Imaging.Encoder.Quality, 60L);
+                b.Save(ms, Codec, ps);
+                return ms.ToArray();
+            }
+        }
+    }
+}
+
+// Salida MIDI, para manejar FL Studio y otros programas a través de un puerto virtual como loopMIDI.
+class MidiPort : IDisposable
+{
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct Caps { public ushort Mid, Pid; public uint Ver; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name; public ushort Tech, Voices, Notes, Mask; public uint Support; }
+    [DllImport("winmm.dll")] static extern int midiOutGetNumDevs();
+    [DllImport("winmm.dll", CharSet = CharSet.Unicode)] static extern int midiOutGetDevCapsW(UIntPtr id, out Caps c, int size);
+    [DllImport("winmm.dll")] static extern int midiOutOpen(out IntPtr h, int id, IntPtr cb, IntPtr inst, int flags);
+    [DllImport("winmm.dll")] static extern int midiOutShortMsg(IntPtr h, int msg);
+    [DllImport("winmm.dll")] static extern int midiOutClose(IntPtr h);
+
+    IntPtr handle;
+    readonly HashSet<int> held = new HashSet<int>();
+
+    public static List<string> Names()
+    {
+        var res = new List<string>();
+        for (int i = 0, n = midiOutGetNumDevs(); i < n; i++)
+        {
+            Caps c;
+            res.Add(midiOutGetDevCapsW((UIntPtr)(uint)i, out c, Marshal.SizeOf(typeof(Caps))) == 0 ? c.Name : "");
+        }
+        return res;
+    }
+
+    // Sin nombre, usa el primer puerto que no sea el sintetizador de Windows.
+    public MidiPort(string name)
+    {
+        var all = Names();
+        int id = name == "" ? all.FindIndex(x => x != "" && !x.StartsWith("Microsoft GS")) : all.IndexOf(name);
+        if (id < 0) throw new DeckException(name == "" ? "No hay ningún puerto MIDI. Instala loopMIDI en el PC y crea un puerto." : "No encuentro el puerto MIDI «" + name + "»");
+        if (midiOutOpen(out handle, id, IntPtr.Zero, IntPtr.Zero, 0) != 0) throw new DeckException("El puerto MIDI «" + all[id] + "» está ocupado");
+    }
+
+    public void Control(int cc, int v) { midiOutShortMsg(handle, 0xB0 | cc << 8 | v << 16); }
+    public void Note(int n, int v)
+    {
+        if (v > 0) held.Add(n); else held.Remove(n);
+        midiOutShortMsg(handle, (v > 0 ? 0x90 : 0x80) | n << 8 | v << 16);
+    }
+    public void Dispose()
+    {
+        foreach (int n in new List<int>(held)) Note(n, 0); // si se corta, no deja notas sonando
+        midiOutClose(handle);
+    }
+}
+
+// Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
+static class Updates
+{
+    public const string Version = "2.0.0";
+#if PRUEBA
+    const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
+#else
+    const string Feed = "https://api.github.com/repos/simonrovi-web/MiDeck/releases/latest", Files = "https://github.com/simonrovi-web/MiDeck/releases/download/";
+#endif
+    public const string Page = "https://github.com/simonrovi-web/MiDeck/releases/latest";
+    static string url, sum;
+    public static string Found = "";
+
+    static WebClient Client()
+    {
+        ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
+        var c = new WebClient { Encoding = Encoding.UTF8 };
+        c.Headers["User-Agent"] = "MiDeck";
+        return c;
+    }
+
+    // Una consulta al abrir y otra cada día. "avisarVersiones": false en config.json las desactiva.
+    public static void Loop()
+    {
+        string told = "";
+#if !PRUEBA
+        Thread.Sleep(30000);
+#endif
+        while (true)
+        {
+            try
+            {
+                if (Json.Str(Program.Config, "avisarVersiones") != "False" && Check() && Found != told)
+                {
+                    told = Found;
+                    Window.Notify("MiDeck " + Found + " disponible", "Abre MiDeck y pulsa Instalar.");
+                }
+            }
+            catch (Exception e) { Program.Log("Versiones: " + e.Message); }
+            Thread.Sleep(TimeSpan.FromHours(24));
+        }
+    }
+
+    public static bool Check()
+    {
+        Dictionary<string, object> d;
+        using (var c = Client()) d = Json.Parse(c.DownloadString(Feed));
+        Version there;
+        string tag = Json.Str(d, "tag_name").TrimStart('v');
+        if (!System.Version.TryParse(tag, out there) || there <= new Version(Version)) { Found = ""; Window.Refresh2(); return false; }
+        url = sum = null;
+        object list;
+        if (d.TryGetValue("assets", out list) && list is System.Collections.IEnumerable)
+            foreach (var o in (System.Collections.IEnumerable)list)
+            {
+                var a = o as Dictionary<string, object>;
+                string u = Json.Str(a, "browser_download_url"), h = Json.Str(a, "digest");
+                if (Json.Str(a, "name") == "Instalar-MiDeck.exe" && u.StartsWith(Files) && h.StartsWith("sha256:")) { url = u; sum = h.Substring(7); }
+            }
+        Found = tag;
+        Window.Refresh2();
+        return true;
+    }
+
+    // Descarga el instalador, comprueba que es el publicado y lo abre.
+    public static void Install()
+    {
+        if (url == null) { Program.Open(Page); return; }
+        byte[] data;
+        using (var c = Client()) data = c.DownloadData(url);
+        string got;
+        using (var h = SHA256.Create()) got = BitConverter.ToString(h.ComputeHash(data)).Replace("-", "");
+        if (!got.Equals(sum, StringComparison.OrdinalIgnoreCase)) throw new DeckException("La descarga no coincide con la publicada. No se ha instalado nada.");
+        string dir = Path.Combine(Path.GetTempPath(), "MiDeck-" + Guid.NewGuid().ToString("N").Substring(0, 8)), file = Path.Combine(dir, "Instalar-MiDeck.exe");
+        Directory.CreateDirectory(dir);
+        File.WriteAllBytes(file, data);
+        using (Process.Start(new ProcessStartInfo(file) { UseShellExecute = true })) { }
+    }
+}
+
+// Botones temporizador. La cuenta la lleva el PC: sigue aunque el teléfono se apague.
+static class Timers
+{
+    class Item { public DateTime End; public bool Told; }
+    static readonly Dictionary<string, Item> items = new Dictionary<string, Item>();
+    static Timer clock;
+
+    // "5" son minutos; "1:30", minutos y segundos.
+    public static int Parse(string s)
+    {
+        var p = (s ?? "").Trim().Split(':');
+        int m, sec = 0;
+        if (p.Length > 2 || !int.TryParse(p[0], out m) || (p.Length == 2 && (!int.TryParse(p[1], out sec) || sec > 59)) || m < 0 || sec < 0 || m > 1440 || m * 60 + sec < 1)
+            throw new DeckException("el tiempo debe ser como 5 o 1:30");
+        return m * 60 + sec;
+    }
+
+    static string Key(string name, string value) { return name + "\n" + value; }
+
+    // Un toque lo inicia; otro lo cancela, o quita el aviso si ya terminó.
+    public static void Toggle(string name, string value)
+    {
+        int s = Parse(value);
+        lock (items)
+        {
+            if (!items.Remove(Key(name, value))) items[Key(name, value)] = new Item { End = DateTime.UtcNow.AddSeconds(s) };
+            if (clock == null) clock = new Timer(delegate { Tick(); }, null, 250, 250);
+        }
+    }
+
+    // Segundos que quedan, 0 si acaba de terminar o -1 si está parado.
+    public static int Left(string name, string value)
+    {
+        Item i;
+        lock (items) return items.TryGetValue(Key(name, value), out i) ? Math.Max(0, (int)Math.Ceiling((i.End - DateTime.UtcNow).TotalSeconds)) : -1;
+    }
+
+    static void Tick()
+    {
+        var done = new List<string>();
+        lock (items)
+        {
+            var old = new List<string>();
+            foreach (var p in items)
+            {
+                if (p.Value.End > DateTime.UtcNow) continue;
+                if (!p.Value.Told) { p.Value.Told = true; done.Add(p.Key.Split('\n')[0]); }
+                if (DateTime.UtcNow - p.Value.End > TimeSpan.FromSeconds(15)) old.Add(p.Key);
+            }
+            foreach (string k in old) items.Remove(k);
+            if (items.Count == 0 && clock != null) { clock.Dispose(); clock = null; }
+        }
+        foreach (string n in done) Window.Notify(n == "" ? "Temporizador" : n, "Se acabó el tiempo.");
+    }
+}
+
 class Window : WF.Form
 {
     const string RunKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
@@ -839,12 +1350,18 @@ class Window : WF.Form
     readonly WF.Label address = new WF.Label();
     readonly WF.CheckBox auto = new WF.CheckBox();
     readonly WF.ToolStripMenuItem autoItem = new WF.ToolStripMenuItem("Iniciar con Windows");
+    readonly WF.PictureBox code = new WF.PictureBox();
     readonly Func<string> getAddress;
+    readonly string pin;
+    readonly WF.FlowLayoutPanel news = new WF.FlowLayoutPanel();
+    readonly WF.Label newsText = new WF.Label();
+    WF.Button newsGo;
     bool quitting, told, startHidden;
 
     public Window(Func<string> getAddress, string pin, string editor, bool hidden)
     {
         this.getAddress = getAddress;
+        this.pin = pin;
         startHidden = hidden;
         Text = "MiDeck";
         Icon = Dr.Icon.ExtractAssociatedIcon(WF.Application.ExecutablePath);
@@ -861,13 +1378,24 @@ class Window : WF.Form
         var box = new WF.FlowLayoutPanel { FlowDirection = WF.FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new WF.Padding(24, 20, 24, 20) };
         Controls.Add(box);
         var soft = Dr.Color.FromArgb(169, 174, 184);
-        box.Controls.Add(Text1("En el navegador del teléfono, abre:", soft));
+        news.AutoSize = true; news.WrapContents = false; news.Visible = false; news.Margin = new WF.Padding(0, 0, 0, 14);
+        newsText.AutoSize = true; newsText.Margin = new WF.Padding(0, 9, 12, 0);
+        newsGo = Btn("Instalar", true, delegate { InstallNew(); });
+        news.Controls.Add(newsText); news.Controls.Add(newsGo);
+        box.Controls.Add(news);
+        var top = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 0, 0, 14) };
+        var how = new WF.FlowLayoutPanel { FlowDirection = WF.FlowDirection.TopDown, WrapContents = false, AutoSize = true, Margin = new WF.Padding(16, 0, 0, 0) };
+        code.SizeMode = WF.PictureBoxSizeMode.AutoSize; code.Margin = new WF.Padding(0); code.AccessibleName = "Código QR para conectar el teléfono";
+        top.Controls.Add(code);
+        top.Controls.Add(how);
+        box.Controls.Add(top);
+        how.Controls.Add(Text1("Escanea el código con el teléfono\no abre en su navegador:", soft));
         address.AutoSize = true; address.UseMnemonic = false;
         address.Font = new Dr.Font("Segoe UI Semibold", 15f);
         address.Margin = new WF.Padding(0, 2, 0, 14);
-        box.Controls.Add(address);
-        box.Controls.Add(Text1("Y escribe este PIN:", soft));
-        box.Controls.Add(new WF.Label { Text = pin, AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 24f), Margin = new WF.Padding(0, 0, 0, 14) });
+        how.Controls.Add(address);
+        how.Controls.Add(Text1("Y escribe este PIN:", soft));
+        how.Controls.Add(new WF.Label { Text = pin, AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 24f), Margin = new WF.Padding(0) });
 
         var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 0, 0, 14) };
         row.Controls.Add(Btn("Cambiar los botones", true, delegate { Program.Open(editor); }));
@@ -884,13 +1412,72 @@ class Window : WF.Form
         menu.Items.Add("Cambiar los botones", null, delegate { Program.Open(editor); });
         autoItem.Click += delegate { SetAuto(!autoItem.Checked); };
         menu.Items.Add(autoItem);
+        menu.Items.Add("Buscar versión nueva", null, delegate { LookNew(); });
         menu.Items.Add(new WF.ToolStripSeparator());
         menu.Items.Add("Salir", null, delegate { quitting = true; Close(); });
         menu.Opening += delegate { ReadAuto(); };
         tray.Icon = Icon; tray.Text = "MiDeck"; tray.ContextMenuStrip = menu; tray.Visible = true;
         tray.DoubleClick += delegate { Reveal(); };
+        tray.BalloonTipClicked += delegate { if (Updates.Found != "") Reveal(); };
         ReadAuto();
-        address.Text = getAddress();
+        ShowAddress();
+        current = this;
+    }
+
+    // Muestra u oculta la línea de versión nueva.
+    public static void Refresh2()
+    {
+        var w = current;
+        if (w == null) return;
+        try
+        {
+            w.BeginInvoke((Action)delegate
+            {
+                w.newsText.Text = "MiDeck " + Updates.Found + " disponible. Tienes la " + Updates.Version + ".";
+                w.newsGo.Text = "Instalar"; w.newsGo.Enabled = true;
+                w.news.Visible = Updates.Found != "";
+            });
+        }
+        catch (InvalidOperationException) { }
+    }
+
+    void InstallNew()
+    {
+        newsGo.Enabled = false; newsGo.Text = "Descargando…";
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            string error = null;
+            try { Updates.Install(); }
+            catch (DeckException e) { error = e.Message; }
+            catch (Exception) { error = "No se pudo descargar. Comprueba tu conexión e inténtalo otra vez."; }
+            Refresh2();
+            if (error != null) try { BeginInvoke((Action)delegate { WF.MessageBox.Show(this, error, "MiDeck", WF.MessageBoxButtons.OK, WF.MessageBoxIcon.Warning); }); } catch (InvalidOperationException) { }
+        });
+    }
+
+    void LookNew()
+    {
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            try
+            {
+                if (Updates.Check()) BeginInvoke((Action)Reveal);
+                else Notify("MiDeck " + Updates.Version, "Ya tienes la última versión.");
+            }
+            catch (Exception) { Notify("MiDeck", "No se pudo consultar si hay una versión nueva."); }
+        });
+    }
+
+    // El PIN va detrás de #, que el navegador no envía por la red; la página lo borra de la barra al leerlo.
+    void ShowAddress()
+    {
+        string a = getAddress();
+        if (a == address.Text) return;
+        address.Text = a;
+        var old = code.Image;
+        bool ok = a.StartsWith("http"); // code.Visible da false hasta que se muestra la ventana
+        code.Image = ok ? Qr.Draw(a.Split('\n')[0] + "/#" + pin, Math.Max(4, Font.Height / 4)) : null;
+        code.Visible = ok;
     }
 
     static WF.Label Text1(string t, Dr.Color c) { return new WF.Label { Text = t, AutoSize = true, ForeColor = c, Margin = new WF.Padding(0) }; }
@@ -921,10 +1508,19 @@ class Window : WF.Form
         ReadAuto();
     }
 
+    static Window current;
+    public static void Notify(string title, string text)
+    {
+        var w = current;
+        if (w == null) return;
+        try { w.BeginInvoke((Action)delegate { System.Media.SystemSounds.Exclamation.Play(); w.tray.ShowBalloonTip(8000, title, text, WF.ToolTipIcon.None); }); }
+        catch (InvalidOperationException) { }
+    }
+
     public void Reveal()
     {
         startHidden = false;
-        address.Text = getAddress(); // la dirección puede haber cambiado
+        ShowAddress(); // la dirección puede haber cambiado
         ReadAuto();
         Show();
         WindowState = WF.FormWindowState.Normal;
@@ -952,6 +1548,136 @@ class Window : WF.Form
     }
 
     protected override void OnFormClosed(WF.FormClosedEventArgs e) { base.OnFormClosed(e); WF.Application.Exit(); }
+}
+
+// Código QR de versión 3 con corrección M: 29x29 módulos y hasta 42 bytes, de sobra para la dirección y el PIN.
+static class Qr
+{
+    const int N = 29, DataLen = 44, EccLen = 26;
+
+    static int Mul(int a, int b)
+    {
+        int z = 0;
+        for (int i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >> 7) * 0x11D); z ^= ((b >> i) & 1) * a; }
+        return z;
+    }
+
+    static byte[] Codewords(string text)
+    {
+        var s = Encoding.UTF8.GetBytes(text);
+        if (s.Length > DataLen - 2) throw new ArgumentException("texto demasiado largo");
+        var all = new byte[DataLen + EccLen];
+        // Modo byte (0100), longitud de 8 bits, datos y cierre 0000: todo queda desplazado medio byte.
+        all[0] = (byte)(0x40 | s.Length >> 4);
+        all[1] = (byte)(s.Length << 4);
+        for (int i = 0; i < s.Length; i++) { all[i + 1] |= (byte)(s[i] >> 4); all[i + 2] = (byte)(s[i] << 4); }
+        for (int i = s.Length + 2, k = 0; i < DataLen; i++, k++) all[i] = (byte)(k % 2 == 0 ? 0xEC : 0x11);
+
+        var div = new int[EccLen]; div[EccLen - 1] = 1;
+        for (int i = 0, root = 1; i < EccLen; i++, root = Mul(root, 2))
+            for (int j = 0; j < EccLen; j++) { div[j] = Mul(div[j], root); if (j + 1 < EccLen) div[j] ^= div[j + 1]; }
+        var rem = new int[EccLen];
+        for (int i = 0; i < DataLen; i++)
+        {
+            int f = all[i] ^ rem[0];
+            for (int j = 0; j < EccLen; j++) rem[j] = (j + 1 < EccLen ? rem[j + 1] : 0) ^ Mul(div[j], f);
+        }
+        for (int i = 0; i < EccLen; i++) all[DataLen + i] = (byte)rem[i];
+        return all;
+    }
+
+    static bool Mask(int m, int x, int y)
+    {
+        switch (m)
+        {
+            case 0: return (x + y) % 2 == 0;
+            case 1: return y % 2 == 0;
+            case 2: return x % 3 == 0;
+            case 3: return (x + y) % 3 == 0;
+            case 4: return (x / 3 + y / 2) % 2 == 0;
+            case 5: return x * y % 2 + x * y % 3 == 0;
+            case 6: return (x * y % 2 + x * y % 3) % 2 == 0;
+            default: return ((x + y) % 2 + x * y % 3) % 2 == 0;
+        }
+    }
+
+    // [columna, fila]; true es oscuro.
+    public static bool[,] Encode(string text)
+    {
+        var data = Codewords(text);
+        bool[,] best = null;
+        int low = int.MaxValue;
+        for (int m = 0; m < 8; m++)
+        {
+            bool[,] g = new bool[N, N], fix = new bool[N, N];
+            Action<int, int, bool> set = delegate(int x, int y, bool on) { g[x, y] = on; fix[x, y] = true; };
+            for (int i = 0; i < N; i++) { set(6, i, i % 2 == 0); set(i, 6, i % 2 == 0); }
+            foreach (var c in new[] { new[] { 3, 3 }, new[] { N - 4, 3 }, new[] { 3, N - 4 } })
+                for (int dy = -4; dy <= 4; dy++)
+                    for (int dx = -4; dx <= 4; dx++)
+                    {
+                        int d = Math.Max(Math.Abs(dx), Math.Abs(dy)), x = c[0] + dx, y = c[1] + dy;
+                        if (x >= 0 && x < N && y >= 0 && y < N) set(x, y, d != 2 && d != 4);
+                    }
+            for (int dy = -2; dy <= 2; dy++)
+                for (int dx = -2; dx <= 2; dx++) set(22 + dx, 22 + dy, Math.Max(Math.Abs(dx), Math.Abs(dy)) != 1);
+
+            int bch = m; // corrección M = 00
+            for (int i = 0; i < 10; i++) bch = (bch << 1) ^ ((bch >> 9) * 0x537);
+            int f = (m << 10 | bch) ^ 0x5412;
+            for (int i = 0; i < 15; i++)
+            {
+                bool on = (f >> i & 1) == 1;
+                if (i < 8) { set(8, i < 6 ? i : i + 1, on); set(N - 1 - i, 8, on); }
+                else { set(i == 8 ? 7 : 14 - i, 8, on); set(8, N - 15 + i, on); }
+            }
+            set(8, N - 8, true);
+
+            int n = 0;
+            for (int right = N - 1; right >= 1; right -= 2)
+            {
+                if (right == 6) right = 5;
+                for (int v = 0; v < N; v++)
+                    for (int j = 0; j < 2; j++)
+                    {
+                        int x = right - j, y = ((right + 1) & 2) == 0 ? N - 1 - v : v;
+                        if (fix[x, y]) continue;
+                        bool on = n < data.Length * 8 && (data[n / 8] >> (7 - n % 8) & 1) == 1;
+                        g[x, y] = on ^ Mask(m, x, y);
+                        n++;
+                    }
+            }
+
+            // Se elige la máscara con menos zonas lisas, que son las que confunden a la cámara.
+            int bad = 0;
+            for (int a = 0; a < N; a++)
+                for (int b = 0, rx = 0, ry = 0; b < N; b++)
+                {
+                    rx = b > 0 && g[b, a] == g[b - 1, a] ? rx + 1 : 1;
+                    ry = b > 0 && g[a, b] == g[a, b - 1] ? ry + 1 : 1;
+                    bad += (rx == 5 ? 3 : rx > 5 ? 1 : 0) + (ry == 5 ? 3 : ry > 5 ? 1 : 0);
+                    if (a > 0 && b > 0 && g[a, b] == g[a - 1, b] && g[a, b] == g[a, b - 1] && g[a, b] == g[a - 1, b - 1]) bad += 3;
+                }
+            if (bad < low) { low = bad; best = g; }
+        }
+        return best;
+    }
+
+    public static Dr.Bitmap Draw(string text, int scale)
+    {
+        const int quiet = 4;
+        var g = Encode(text);
+        int size = (N + quiet * 2) * scale;
+        var b = new Dr.Bitmap(size, size);
+        using (var d = Dr.Graphics.FromImage(b))
+        {
+            d.Clear(Dr.Color.White);
+            for (int x = 0; x < N; x++)
+                for (int y = 0; y < N; y++)
+                    if (g[x, y]) d.FillRectangle(Dr.Brushes.Black, (x + quiet) * scale, (y + quiet) * scale, scale, scale);
+        }
+        return b;
+    }
 }
 
 // Lista de programas del menú Inicio, para el editor.
@@ -1035,7 +1761,7 @@ static class Program
     static void CheckAction(string t, object value)
     {
         string v = value as string ?? "";
-        if (t == "microfono" || t == "bloquear") return;
+        if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi") return;
         if (t == "macro")
         {
             var steps = value as System.Collections.IEnumerable;
@@ -1048,17 +1774,26 @@ static class Program
                 int k = s.IndexOf(':');
                 string kind = k < 0 ? s : s.Substring(0, k), arg = k < 0 ? "" : s.Substring(k + 1);
                 if (kind == "macro") throw new DeckException("una macro no puede contener otra");
+                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono ni temporizadores");
                 if (kind != "esperar") { CheckAction(kind, arg); continue; }
                 if (!int.TryParse(arg, out ms) || ms < 0 || (wait += ms) > 6000) throw new DeckException("las esperas deben sumar como mucho 6000 ms");
             }
             if (n == 0) throw new DeckException("la macro no tiene pasos");
             return;
         }
+        if (t == "tiempo") { Timers.Parse(v); return; }
         if (t != "teclas" && t != "texto" && t != "abrir" && t != "obs") throw new DeckException("acción desconocida");
         if (v.Trim() == "") throw new DeckException(t == "teclas" ? "falta el atajo" : t == "texto" ? "falta el texto" : t == "abrir" ? "falta el programa o la web" : "falta la acción de OBS");
         if (t == "teclas") Keys.Parse(v);
         if (t == "obs" && v != "stream" && v != "grabar" && !(v.StartsWith("escena:") && v.Length > 7) && !(v.StartsWith("silenciar:") && v.Length > 10))
             throw new DeckException("falta el nombre de la escena o fuente de OBS");
+    }
+
+    // Segunda función de un botón, al mantenerlo pulsado, o null.
+    static Dictionary<string, object> Hold(Dictionary<string, object> b)
+    {
+        object v;
+        return b.TryGetValue("largo", out v) ? v as Dictionary<string, object> : null;
     }
 
     static void Validate(Dictionary<string, object> c)
@@ -1069,8 +1804,17 @@ static class Program
             foreach (var b in Items(p, "botones"))
             {
                 object v; b.TryGetValue("valor", out v);
-                try { CheckAction(Json.Str(b, "tipo"), v); }
-                catch (DeckException e) { throw new DeckException("«" + Json.Str(b, "texto") + "» en " + Json.Str(p, "nombre") + ": " + e.Message); }
+                bool second = false;
+                try
+                {
+                    CheckAction(Json.Str(b, "tipo"), v);
+                    var hold = Hold(b);
+                    if (hold == null) continue;
+                    second = true;
+                    hold.TryGetValue("valor", out v);
+                    CheckAction(Json.Str(hold, "tipo"), v);
+                }
+                catch (DeckException e) { throw new DeckException("«" + Json.Str(b, "texto") + "» en " + Json.Str(p, "nombre") + (second ? ", al mantener pulsado: " : ": ") + e.Message); }
             }
     }
 
@@ -1115,10 +1859,12 @@ static class Program
             Save(r.Body, r.Version);
             return Json.Write(new Dictionary<string, object> { { "version", version } });
         }
+        if (r.Method == "GET" && r.Path == "/api/editor/midi") return Json.Write(MidiPort.Names());
         if (r.Method == "GET" && r.Path == "/api/editor/apps") return Json.Write(Apps.List());
         if (r.Method == "GET" && r.Path == "/api/editor/ventanas") return Json.Write(Front.Open());
         if (r.Method == "POST" && r.Path == "/api/editor/icono")
             return Json.Write(new Dictionary<string, object> { { "png", Icons.Get(r.Body) } });
+        if (r.Method == "GET" && r.Path == "/api/editor/ndi") return Json.Write(Ndi.State());
         if (r.Method == "GET" && r.Path == "/api/editor/obs") return Json.Write(Obs.Names());
         if (r.Method == "POST" && r.Path == "/api/editor/probar")
         {
@@ -1154,6 +1900,13 @@ static class Program
     {
         int n;
         return int.TryParse(Json.Str(Config, "reposo"), out n) && n >= 0 && n <= 240 ? n : 5;
+    }
+
+    // Señal NDI del modo reposo: null si se muestra el reloj, "" para usar la primera que haya.
+    static string RestSignal()
+    {
+        object v;
+        return Config.TryGetValue("reposoVisor", out v) ? v as string : null;
     }
 
     // Página asociada al programa en primer plano, o -1.
@@ -1210,6 +1963,9 @@ static class Program
                 Thread.Sleep(ms);
             }
         }
+        else if (t == "tiempo") throw new DeckException("El temporizador se inicia desde el teléfono");
+        else if (t == "raton" || t == "pantalla" || t == "midi") throw new DeckException("Esta función se abre desde el teléfono");
+        else if (t == "visor") throw new DeckException("El visor se abre desde el teléfono");
         else throw new DeckException("Tipo de botón desconocido: " + t);
     }
 
@@ -1259,6 +2015,10 @@ static class Program
         new Thread(Obs.Loop) { IsBackground = true }.Start();
         new Thread(Sys.Loop) { IsBackground = true }.Start();
         new Thread(Media.Loop) { IsBackground = true }.Start();
+#if !PRUEBA
+        if (!local)
+#endif
+        new Thread(Updates.Loop) { IsBackground = true }.Start();
         new Thread(delegate()
         {
             while (true)
@@ -1335,6 +2095,7 @@ static class Program
                 if (first.Length < 2) return;
                 var r = new Req { Method = first[0], Path = first[1].Split('?')[0], Ip = ip.ToString(), Local = IPAddress.IsLoopback(ip) };
                 int len = 0;
+                string key = "", origin = "";
                 for (int i = 0; i < 100; i++)
                 {
                     string h = ReadLine(s);
@@ -1343,11 +2104,14 @@ static class Program
                     if (k < 0) continue;
                     string name = h.Substring(0, k).Trim().ToLowerInvariant(), val = h.Substring(k + 1).Trim();
                     if (name == "x-pin") r.Pin = val;
+                    if (name == "sec-websocket-key") key = val;
+                    if (name == "origin") origin = val.ToLowerInvariant();
                     if (name == "host") r.Host = val.ToLowerInvariant();
                     if (name == "x-version") r.Version = val;
                     if (name == "x-editor") r.Editor = val;
                     if (name == "content-length") int.TryParse(val, out len);
                 }
+                if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/midi")) { Live(client, s, r, key, origin); return; }
                 int max = r.Local ? 1 << 20 : 4096;
                 using (var ms = new MemoryStream())
                 {
@@ -1377,6 +2141,192 @@ static class Program
         catch (SocketException) { }
         catch (ObjectDisposedException) { }
         catch (Exception e) { Program.Log("Error: " + e.Message); }
+    }
+
+    // Vídeo NDI y ratón táctil por WebSocket: una sola conexión continua. El teléfono manda primero su PIN.
+    // Con el vídeo, después manda un aviso por cada imagen mostrada.
+    static void Live(TcpClient client, Stream s, Req r, string key, string origin)
+    {
+        if (origin != "" && origin != "http://" + r.Host) return; // otra web no puede usarlo
+        client.NoDelay = true;
+        var net = client.GetStream();
+        string accept;
+        using (var sha = SHA1.Create()) accept = Convert.ToBase64String(sha.ComputeHash(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+        var head = Encoding.ASCII.GetBytes("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+        net.Write(head, 0, head.Length);
+        int code = 200, op;
+        try
+        {
+            Dictionary<string, object> q;
+            var hello = ReadFrame(s, out op);
+            try { q = Json.Parse(Encoding.UTF8.GetString(hello)); } catch (Exception) { q = null; }
+            if (q == null) throw new DeckException("Los datos no son válidos");
+            CheckPin(Json.Str(q, "pin") ?? "", r.Ip, ref code);
+            if (r.Path == "/api/raton") { Touch(s); return; }
+            if (r.Path == "/api/midi") { Midi(s, Json.Str(q, "puerto")); return; }
+            string name = Json.Str(q, "fuente");
+            int screen = 0;
+            if (Json.Str(q, "pantalla") != "")
+            {
+                if (!Has("pantalla")) throw new DeckException("Añade antes un botón de pantalla del PC en el editor");
+                screen = ScreenNumber(Json.Str(q, "pantalla"));
+                SendFrame(net, 1, Encoding.ASCII.GetBytes("{\"pantallas\":" + Screens.All().Length + "}"));
+            }
+
+            var acks = new object();
+            int pending = 0, n = 0;
+            bool end = false;
+            new Thread(delegate()
+            {
+                try
+                {
+                    int o;
+                    while (true)
+                    {
+                        ReadFrame(s, out o);
+                        if (o == 8) break;
+                        if (o == 1) lock (acks) { pending--; Monitor.Pulse(acks); }
+                    }
+                }
+                catch (Exception) { }
+                lock (acks) { end = true; Monitor.Pulse(acks); }
+            }) { IsBackground = true }.Start();
+            while (true)
+            {
+                // Como mucho dos imágenes en camino: si la red se atasca se saltan cuadros en vez de acumular retraso.
+                lock (acks)
+                {
+                    while (pending >= 2 && !end) Monitor.Wait(acks);
+                    if (end) return;
+                    pending++;
+                }
+                var img = screen > 0 ? Screens.Frame(screen, ref n) : Ndi.Frame(name, ref n);
+                if (img == null) SendFrame(net, 1, Encoding.ASCII.GetBytes("{}"));
+                else SendFrame(net, 2, img);
+            }
+        }
+        catch (DeckException e)
+        {
+            SendFrame(net, 1, Encoding.UTF8.GetBytes(Json.Write(new Dictionary<string, object> { { "error", e.Message }, { "code", code } })));
+            SendFrame(net, 8, new byte[0]);
+        }
+    }
+
+    [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, int data, UIntPtr extra);
+    static readonly string[] TouchKeys = { "Esc", "Tab", "Izquierda", "Arriba", "Abajo", "Derecha", "Backspace", "Enter" };
+
+    // El ratón y la pantalla dan acceso a todo el PC: solo funcionan si el dueño añadió su botón en el editor.
+    static bool Has(string type)
+    {
+        foreach (var b in Buttons())
+            if (Json.Str(b, "tipo") == type || Json.Str(Hold(b), "tipo") == type) return true;
+        return false;
+    }
+    static bool HasMouse() { return Has("raton") || Has("pantalla"); }
+
+    static int ScreenNumber(string s)
+    {
+        int n;
+        return int.TryParse(s, out n) && n > 0 && n <= 8 ? n : 1;
+    }
+
+    // Órdenes: c control,valor; n nota,fuerza (0 la suelta); p sigo aquí.
+    static void Midi(Stream s, string name)
+    {
+        using (var port = new MidiPort(name))
+            while (true)
+            {
+                int op, a, b;
+                string t = Encoding.UTF8.GetString(ReadFrame(s, out op));
+                if (op == 8) return;
+                if (op != 1 || t == "") continue;
+                var p = t.Substring(1).Split(',');
+                if (p.Length != 2 || !int.TryParse(p[0], out a) || !int.TryParse(p[1], out b) || a < 0 || a > 127 || b < 0 || b > 127) continue;
+                if (t[0] == 'c') port.Control(a, b);
+                else if (t[0] == 'n') port.Note(a, b);
+            }
+    }
+
+    // Lleva el puntero a un punto de una pantalla: número y posición de 0 a 10000.
+    static void PointAt(string[] p)
+    {
+        int n, x, y;
+        if (p.Length != 3 || !int.TryParse(p[0], out n) || !int.TryParse(p[1], out x) || !int.TryParse(p[2], out y)) return;
+        var all = Screens.All();
+        var b = all[Math.Max(1, Math.Min(n, all.Length)) - 1].Bounds;
+        var v = WF.SystemInformation.VirtualScreen;
+        double px = b.X + Math.Max(0, Math.Min(10000, x)) / 10000.0 * (b.Width - 1), py = b.Y + Math.Max(0, Math.Min(10000, y)) / 10000.0 * (b.Height - 1);
+        // Mover, posición absoluta, sobre todas las pantallas.
+        mouse_event(0x8000 | 0x4000 | 1, (int)Math.Ceiling((Math.Round(px) - v.X) * 65536 / v.Width), (int)Math.Ceiling((Math.Round(py) - v.Y) * 65536 / v.Height), 0, UIntPtr.Zero);
+    }
+
+    // Órdenes: m mover, w rueda, a ir a un punto, c clic (1 izquierdo, 2 derecho, 4 atrás, 5 adelante), d pulsar, u soltar, t texto, k tecla, p sigo aquí.
+    static void Touch(Stream s)
+    {
+        if (!HasMouse()) throw new DeckException("Añade antes un botón de ratón táctil en el editor");
+        var cfg = Config;
+        bool held = false;
+        try
+        {
+            while (true)
+            {
+                int op;
+                string t = Encoding.UTF8.GetString(ReadFrame(s, out op));
+                if (op == 8) return;
+                if (op != 1 || t == "") continue;
+                if (cfg != Config) { cfg = Config; if (!HasMouse()) return; }
+                string a = t.Substring(1);
+                int x = 0, y = 0;
+                if (t[0] == 'm' || t[0] == 'w' || t[0] == 'c')
+                {
+                    var p = a.Split(',');
+                    if (!int.TryParse(p[0], out x) || (p.Length > 1 && !int.TryParse(p[1], out y))) continue;
+                    x = Math.Max(-2000, Math.Min(2000, x)); y = Math.Max(-2000, Math.Min(2000, y));
+                }
+                if (t[0] == 'a') PointAt(a.Split(','));
+                else if (t[0] == 'c' && (x == 4 || x == 5)) mouse_event(0x80 | 0x100, 0, 0, x - 3, UIntPtr.Zero);
+                else if (t[0] == 'm') mouse_event(1, x, y, 0, UIntPtr.Zero);
+                else if (t[0] == 'w') mouse_event(0x800, 0, 0, x, UIntPtr.Zero);
+                else if (t[0] == 'c' && x == 1) mouse_event(2 | 4, 0, 0, 0, UIntPtr.Zero);
+                else if (t[0] == 'c' && x == 2) mouse_event(8 | 16, 0, 0, 0, UIntPtr.Zero);
+                else if (t[0] == 'd' && !held) { held = true; mouse_event(2, 0, 0, 0, UIntPtr.Zero); }
+                else if (t[0] == 'u' && held) { held = false; mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
+                else if (t[0] == 't') Keys.Type(a);
+                else if (t[0] == 'k' && Array.IndexOf(TouchKeys, a) >= 0) Keys.Press(a);
+            }
+        }
+        finally { if (held) mouse_event(4, 0, 0, 0, UIntPtr.Zero); } // si se corta, no deja el botón pulsado
+    }
+
+    static void SendFrame(Stream net, int op, byte[] d)
+    {
+        int h = d.Length < 126 ? 2 : d.Length < 65536 ? 4 : 10;
+        var b = new byte[h + d.Length];
+        b[0] = (byte)(0x80 | op);
+        b[1] = (byte)(h == 2 ? d.Length : h == 4 ? 126 : 127);
+        for (int i = h - 1, v = d.Length; i > 1; i--, v >>= 8) b[i] = (byte)v;
+        Buffer.BlockCopy(d, 0, b, h, d.Length);
+        net.Write(b, 0, b.Length);
+    }
+
+    static byte[] ReadFrame(Stream s, out int op)
+    {
+        op = Next(s) & 15;
+        int len = Next(s) & 127;
+        if (len == 126) len = Next(s) << 8 | Next(s);
+        if (len > 4096) throw new IOException();
+        var mask = new byte[4];
+        for (int i = 0; i < 4; i++) mask[i] = (byte)Next(s);
+        var d = new byte[len];
+        for (int i = 0; i < len; i++) d[i] = (byte)(Next(s) ^ mask[i & 3]);
+        return d;
+    }
+
+    static int Next(Stream s)
+    {
+        int b = s.ReadByte();
+        if (b < 0) throw new IOException();
+        return b;
     }
 
     static void CheckPin(string given, string ip, ref int code)
@@ -1419,12 +2369,16 @@ static class Program
             {
                 var res = new List<object>();
                 foreach (var b in Items(p, "botones"))
+                {
+                    var hold = Hold(b);
                     res.Add(new Dictionary<string, object> {
+                        {"largo",hold == null ? null : Json.Str(hold,"texto")},
                         {"id",id++},{"texto",Json.Str(b,"texto")},{"icono",Json.Str(b,"icono")},{"color",Json.Str(b,"color")},
                         {"obs",Json.Str(b,"tipo")=="obs"},{"confirmar",Json.Str(b,"confirmar")=="True"} });
+                }
                 pages.Add(new Dictionary<string, object> { { "nombre", Json.Str(p, "nombre") }, { "botones", res } });
             }
-            return Json.Write(new Dictionary<string, object> { { "paginas", pages }, { "version", version }, { "reposo", RestMinutes() } });
+            return Json.Write(new Dictionary<string, object> { { "paginas", pages }, { "version", version }, { "reposo", RestMinutes() }, { "reposoVisor", RestSignal() }, { "tema", Json.Str(Config, "tema") } });
         }
         if (method == "GET" && path == "/api/estado")
         {
@@ -1432,12 +2386,17 @@ static class Program
             try { vol = Audio.Volume(); mute = Audio.Muted(false); } catch (DeckException) { }
             try { mic = Audio.Muted(true); } catch (DeckException) { }
             var act = new List<bool>();
+            var left = new Dictionary<string, object>();
             foreach (var b in Buttons())
             {
                 string t = Json.Str(b, "tipo");
-                act.Add(t == "microfono" ? mic : t == "obs" && Obs.IsActive(Json.Str(b, "valor")));
+                int rest = t == "tiempo" ? Timers.Left(Json.Str(b, "texto"), Json.Str(b, "valor")) : -1;
+                var hold = Hold(b);
+                if (rest < 0 && hold != null && Json.Str(hold, "tipo") == "tiempo") rest = Timers.Left(Json.Str(hold, "texto"), Json.Str(hold, "valor"));
+                if (rest >= 0) left[act.Count.ToString()] = rest;
+                act.Add(t == "microfono" ? mic : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : rest >= 0);
             }
-            return Json.Write(new Dictionary<string, object> { { "version", version }, { "obs", Obs.Connected }, { "activos", act }, { "pagina", AutoPage() },
+            return Json.Write(new Dictionary<string, object> { { "version", version }, { "obs", Obs.Connected }, { "activos", act }, { "tiempos", left }, { "pagina", AutoPage() },
                 { "volumen", vol }, { "silencio", mute }, { "cpu", Sys.Cpu }, { "ram", Sys.Ram() },
                 { "hora", DateTime.Now.ToString("HH:mm") }, { "fecha", DateTime.Now.ToString("dddd, d 'de' MMMM", Spanish) }, { "media", Media.State() } });
         }
@@ -1448,6 +2407,7 @@ static class Program
             Media.Do(path.Substring(11));
             return "{\"ok\":true}";
         }
+        if (method == "GET" && path == "/api/ndi") return Json.Write(Ndi.State());
         if (method == "GET" && path == "/api/mezcla") return Json.Write(Audio.Mixer());
         if (path.StartsWith("/api/mezcla/"))
         {
@@ -1466,15 +2426,23 @@ static class Program
             return "{\"ok\":true}";
         }
         if (method == "POST" && path == "/api/silencio") { Audio.ToggleMute(false); return "{\"ok\":true}"; }
-        if (method == "POST" && path.StartsWith("/api/pulsar/") && int.TryParse(path.Substring(12), out n))
+        bool held = path.EndsWith("/largo");
+        if (method == "POST" && path.StartsWith("/api/pulsar/") && int.TryParse(path.Substring(12, path.Length - 12 - (held ? 6 : 0)), out n))
         {
             // Si el panel cambió, el número podría ser ya el de otro botón.
             if (r.Version != "" && r.Version != version) { code = 409; throw new DeckException("El panel acaba de cambiar"); }
             var list = Buttons();
             if (n < 0 || n >= list.Count) throw new DeckException("Ese botón ya no existe. Recarga la página.");
+            var act = held ? Hold(list[n]) : list[n];
+            if (act == null) throw new DeckException("Ese botón no tiene segunda función. Recarga la página.");
             object v;
-            list[n].TryGetValue("valor", out v);
-            Run(Json.Str(list[n], "tipo"), v);
+            act.TryGetValue("valor", out v);
+            if (Json.Str(act, "tipo") == "tiempo") { Timers.Toggle(Json.Str(act, "texto"), v as string); return "{\"ok\":true}"; }
+            if (Json.Str(act, "tipo") == "pantalla") return Json.Write(new Dictionary<string, object> { { "pantalla", ScreenNumber(v as string) } });
+            if (Json.Str(act, "tipo") == "midi") return Json.Write(new Dictionary<string, object> { { "midi", v as string ?? "" } });
+            if (Json.Str(act, "tipo") == "raton") return "{\"raton\":true}";
+            if (Json.Str(act, "tipo") == "visor") return Json.Write(new Dictionary<string, object> { { "visor", v as string ?? "" } });
+            Run(Json.Str(act, "tipo"), v);
             return "{\"ok\":true}";
         }
         if (method == "GET" && path.StartsWith("/api/icono/") && int.TryParse(path.Substring(11), out n))
