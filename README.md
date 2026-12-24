@@ -2,20 +2,27 @@
 
 Convierte un teléfono que ya no usas en un panel de botones para tu PC con Windows, al estilo de un Stream Deck. El teléfono solo necesita un navegador: no hay que instalarle ninguna app.
 
-<img src="docs/panel.png" alt="Panel de MiDeck en el teléfono" width="300">
+<img src="docs/panel.png" alt="Panel de MiDeck en el teléfono" width="300"> <img src="docs/reposo.png" alt="Modo reposo con reloj y música" width="300">
 
 ## Qué hace
 
 - Envía atajos de teclado, escribe textos y ejecuta macros.
 - Abre programas, juegos y webs.
 - Controla el volumen, la música y el micrófono del PC.
+- Muestra la canción que suena, con su carátula y sus controles.
+- En reposo se convierte en un reloj con la música.
+- Tiene un mezclador con el volumen de cada programa.
+- Cambia de página según el programa que estés usando.
 - Controla OBS: grabación, stream, escenas y fuentes de audio.
 - Muestra la hora y el uso de CPU y RAM.
 - Incluye un editor visual para cambiar los botones desde el PC.
+- Muestra el icono real de cada programa.
+- Funciona en segundo plano, con un icono junto al reloj, y puede iniciarse con Windows.
 
 ## Requisitos
 
 - Windows 10 u 11. No hay que instalar nada más: se compila con el compilador de C# que ya trae Windows.
+- Windows 10 versión 1809 o posterior para ver la canción que suena.
 - Un teléfono o tablet con navegador, en la misma red que el PC.
 - OBS 28 o posterior, solo si quieres controlarlo.
 
@@ -24,6 +31,10 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 1. Descarga `MiDeck.zip` desde [Releases](https://github.com/simonrovi-web/MiDeck/releases/latest) y extráelo.
 2. Abre `MiDeck.exe`. Si el firewall pregunta, permite solo **redes privadas**.
 3. En el teléfono, abre la dirección que aparece en la ventana y escribe el PIN.
+
+<img src="docs/ventana.png" alt="Ventana de MiDeck con la dirección y el PIN" width="367">
+
+Puedes cerrar la ventana: MiDeck sigue funcionando. Para salir, haz clic derecho en su icono junto al reloj.
 
 El programa no tiene firma digital, así que Windows puede avisar de que no lo reconoce. Si lo prefieres, compílalo tú mismo.
 
@@ -35,7 +46,7 @@ Descarga o clona el repositorio y ejecuta `Compilar.cmd`. Crea `MiDeck.exe` y un
 
 ## Cambiar los botones
 
-Pulsa **E** en la ventana de MiDeck o abre `http://127.0.0.1:8765/editor` en el PC.
+Pulsa **Cambiar los botones** en la ventana de MiDeck o abre `http://127.0.0.1:8765/editor` en el PC.
 
 ![Editor de MiDeck](docs/editor.png)
 
@@ -54,7 +65,8 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 
 | Archivo | Contenido |
 | --- | --- |
-| `MiDeck.cs` | Programa del PC: servidor, teclado, audio y conexión con OBS |
+| `MiDeck.cs` | Programa del PC: ventana, servidor, teclado, audio y conexión con OBS |
+| `MiDeck.ico` | Icono del programa |
 | `index.html` | Panel del teléfono, compatible con navegadores antiguos |
 | `editor.html` | Editor visual |
 | `iconos.js` | Iconos que comparten el panel y el editor |

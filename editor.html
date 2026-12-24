@@ -33,6 +33,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(380px, 1fr) minmax(
 #deck button.over { border: 2px dashed var(--ok); }
 #deck p { color: var(--soft); align-self: center; text-align: center; }
 svg { width: 34px; height: 34px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#deck img { width: 40px; height: 40px; pointer-events: none; }
+#icons img { width: 24px; height: 24px; }
 #tabs { display: flex; margin-top: 10px; }
 #tabs button { flex: 1 1 0; min-width: 0; height: 44px; padding: 0; background: none; border: 0; border-top: 3px solid #2a2e35; border-radius: 0; color: var(--soft); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
 #tabs button.on { color: #fff; border-top-color: #fff; font-weight: 600; }
@@ -58,6 +60,8 @@ input[type=color] { width: 44px; height: 34px; padding: 2px; background: var(--f
 .step { display: flex; gap: 6px; margin-bottom: 6px; }
 .step select { width: 118px; flex: none; }
 .step button { padding: 7px 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.chips button { padding: 3px 10px; font-size: 13px; }
 .f > .check { display: flex; gap: 10px; align-items: center; margin: 0; font-weight: 400; }
 .check input { width: 18px; height: 18px; }
 .danger { color: var(--bad); }
@@ -82,6 +86,15 @@ summary { cursor: pointer; padding: 6px 0; }
       <div class="row" style="margin-top:6px"><input id="pname" aria-label="Nombre de la página" maxlength="20">
         <button id="pleft" aria-label="Mover la página a la izquierda">←</button><button id="pright" aria-label="Mover la página a la derecha">→</button></div>
       <div class="row" style="margin-top:8px"><button id="padd">Página nueva</button><button id="pdel" class="danger">Eliminar página</button></div>
+      <div class="f" style="margin-top:16px"><label for="pexe">Mostrarla al usar estos programas</label>
+        <div id="pexes" class="chips"></div>
+        <div class="row"><input id="pexe" list="exes" placeholder="Por ejemplo, FL64.exe"><button id="pexeadd">Añadir</button></div>
+        <p class="hint">Si el programa está abierto, aparece en la lista. Las apps de la Tienda de Windows no se pueden detectar.</p></div>
+    </details>
+    <details>
+      <summary>Modo reposo</summary>
+      <div class="f" style="margin-top:6px"><label for="rest">Mostrar el reloj y la música</label>
+        <select id="rest"><option value="0">Solo al tocar la hora</option><option value="1">Tras 1 minuto sin uso</option><option value="2">Tras 2 minutos sin uso</option><option value="5">Tras 5 minutos sin uso</option><option value="10">Tras 10 minutos sin uso</option><option value="30">Tras 30 minutos sin uso</option></select></div>
     </details>
     <details>
       <summary>Conexión con OBS</summary>
@@ -92,7 +105,7 @@ summary { cursor: pointer; padding: 6px 0; }
   </section>
   <section id="side" aria-label="Propiedades del botón"></section>
 </main>
-<datalist id="scenes"></datalist><datalist id="inputs"></datalist>
+<datalist id="scenes"></datalist><datalist id="inputs"></datalist><datalist id="exes"></datalist>
 <script src="/iconos.js"></script>
 <script>
 'use strict';
@@ -118,6 +131,17 @@ function el(tag, props, ...kids) {
   return e;
 }
 function icon(name) { const s = document.createElement('span'); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (Object.hasOwn(ICONS, name || '') ? ICONS[name] : ICONS.app) + '</svg>'; return s.firstChild; }
+// Icono real del programa ("auto"). Se pide una vez por programa.
+const pngs = new Map();
+function autoIcon(value) {
+  const e = icon('app');
+  if (!pngs.has(value)) pngs.set(value, api('icono', value || ' ').then(d => d.png, () => ''));
+  const done = pngs.get(value);
+  if (typeof done === 'string') return done ? el('img', { src: done, alt: '' }) : e;
+  done.then(png => { pngs.set(value, png); if (png && e.isConnected) e.replaceWith(el('img', { src: png, alt: '' })); });
+  return e;
+}
+const iconFor = b => b.icono === 'auto' && b.tipo === 'abrir' ? autoIcon(b.valor || '') : icon(b.icono);
 async function api(path, body, ver) {
   let r;
   try { r = await fetch('/api/editor/' + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Editor': '1', ...(ver ? { 'X-Version': ver } : {}) }, body }); }
@@ -155,7 +179,7 @@ async function save() {
   catch (e) { $('save').disabled = false; status(e.message, true); }
 }
 
-function drawAll() { drawPhone(); drawSide(); $('oaddr').value = cfg.obs.direccion || ''; $('okey').value = cfg.obs.clave || ''; }
+function drawAll() { drawPhone(); drawSide(); $('oaddr').value = cfg.obs.direccion || ''; $('okey').value = cfg.obs.clave || ''; $('rest').value = String(cfg.reposo ?? 5); }
 function drawPhone() {
   const list = buttons(), n = list.length, deck = $('deck');
   let best = 1, score = 0;
@@ -164,7 +188,7 @@ function drawPhone() {
   deck.style.gridTemplateRows = `repeat(${Math.ceil(n / best) || 1}, minmax(0, 1fr))`;
   const focus = document.activeElement && document.activeElement.dataset.i;
   deck.replaceChildren(...list.map((b, i) => {
-    const ic = icon(b.icono); ic.style.color = b.color || '#f2f3f5';
+    const ic = iconFor(b); ic.style.color = b.color || '#f2f3f5';
     const e = el('button', { type: 'button', draggable: true, className: i === sel ? 'sel' : '' }, ic, el('span', {}, b.texto || ' '));
     e.dataset.i = i; e.setAttribute('aria-pressed', i === sel);
     e.onclick = () => { sel = i; lastEdit = ''; drawPhone(); drawSide(); };
@@ -178,6 +202,7 @@ function drawPhone() {
   if (focus !== undefined && deck.children[focus]) deck.children[focus].focus();
   $('tabs').replaceChildren(...cfg.paginas.map((p, i) => el('button', { type: 'button', className: i === page ? 'on' : '', onclick: () => { page = i; sel = -1; lastEdit = ''; drawPhone(); drawSide(); } }, p.nombre || 'Página ' + (i + 1))));
   if (document.activeElement !== $('pname')) $('pname').value = cfg.paginas[page].nombre || '';
+  $('pexes').replaceChildren(...(cfg.paginas[page].programas || []).map((x, i) => { const e = el('button', { type: 'button', title: 'Quitar', onclick: () => change(() => { const l = cfg.paginas[page].programas; l.splice(i, 1); if (!l.length) delete cfg.paginas[page].programas; }) }, x + ' ×'); e.setAttribute('aria-label', 'Quitar ' + x); return e; }));
   $('pleft').disabled = page === 0; $('pright').disabled = page === cfg.paginas.length - 1; $('pdel').disabled = cfg.paginas.length === 1;
   $('add').disabled = n >= 24;
 }
@@ -203,8 +228,8 @@ function drawSide() {
   if (!b) { side.replaceChildren(el('h2', {}, 'Elige un botón'), el('p', { className: 'hint' }, 'Haz clic en un botón de la vista previa para cambiar su nombre, icono, color y acción.')); return; }
   const name = el('input', { value: b.texto || '', maxLength: 24, oninput: () => change(() => b.texto = name.value, 'texto' + i) });
   const type = select(TYPES, b.tipo, v => { change(() => { b.tipo = v; if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; }); drawSide(); });
-  const icons = el('div', { id: 'icons' }, ...Object.keys(ICONS).map(k => {
-    const e = el('button', { type: 'button', title: k, className: k === b.icono ? 'on' : '' }, icon(k)); e.setAttribute('aria-label', 'Icono ' + k); e.setAttribute('aria-pressed', k === b.icono);
+  const icons = el('div', { id: 'icons' }, ...(b.tipo === 'abrir' ? ['auto'] : []).concat(Object.keys(ICONS)).map(k => {
+    const e = el('button', { type: 'button', title: k === 'auto' ? 'Icono del programa' : k, className: k === b.icono ? 'on' : '' }, k === 'auto' ? autoIcon(b.valor || '') : icon(k)); e.setAttribute('aria-label', k === 'auto' ? 'Icono del programa' : 'Icono ' + k); e.setAttribute('aria-pressed', k === b.icono);
     e.onclick = () => { change(() => b.icono = k); icons.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === e); x.setAttribute('aria-pressed', x === e); }); };
     return e;
   }));
@@ -244,7 +269,7 @@ function action(b, i) {
       if (!apps) return list.replaceChildren(el('p', { className: 'hint' }, 'Buscando programas…'));
       const hit = apps.filter(a => a.nombre.toLowerCase().includes(q));
       list.replaceChildren(...hit.map(a => el('button', { type: 'button', title: a.valor, onclick: () => {
-        change(() => { b.valor = a.valor; if (!b.texto || b.texto === 'Nuevo') b.texto = a.nombre.slice(0, 24); }); drawSide();
+        change(() => { b.valor = a.valor; b.icono = 'auto'; if (!b.texto || b.texto === 'Nuevo') b.texto = a.nombre.slice(0, 24); }); drawSide();
       } }, a.nombre)));
       if (!hit.length) list.append(el('p', { className: 'hint' }, 'No hay ningún programa con ese nombre.'));
     };
@@ -324,9 +349,22 @@ $('add').onclick = () => { change(() => { buttons().push({ texto: 'Nuevo', icono
 $('padd').onclick = () => { change(() => { cfg.paginas.push({ nombre: 'Nueva', botones: [] }); page = cfg.paginas.length - 1; sel = -1; }); drawSide(); $('pname').focus(); $('pname').select(); };
 $('pdel').onclick = () => { change(() => { cfg.paginas.splice(page, 1); page = Math.max(0, page - 1); sel = -1; }); drawSide(); status('Página eliminada. Puedes deshacerlo.'); };
 $('pname').oninput = () => change(() => cfg.paginas[page].nombre = $('pname').value, 'pagina' + page);
+$('pexe').onfocus = async () => { try { $('exes').replaceChildren(...(await api('ventanas')).map(v => el('option', { value: v }))); } catch {} };
+function addExe() {
+  let v = $('pexe').value.trim().replace(/^"|"$/g, '').split(/[\\/]/).pop();
+  if (!v) return;
+  if (!/\.exe$/i.test(v)) v += '.exe';
+  const same = x => x.toLowerCase() === v.toLowerCase(), other = cfg.paginas.find(p => (p.programas || []).some(same));
+  if (other) return status(v + ' ya está en la página ' + (other.nombre || 'sin nombre'), true);
+  change(() => { const p = cfg.paginas[page]; (p.programas = p.programas || []).push(v); });
+  $('pexe').value = '';
+}
+$('pexeadd').onclick = addExe;
+$('pexe').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addExe(); } };
 const shift = d => { change(() => { cfg.paginas.splice(page + d, 0, cfg.paginas.splice(page, 1)[0]); page += d; }); drawSide(); };
 $('pleft').onclick = () => shift(-1); $('pright').onclick = () => shift(1);
 $('oaddr').oninput = () => change(() => cfg.obs.direccion = $('oaddr').value.trim(), 'oaddr');
+$('rest').onchange = () => change(() => cfg.reposo = +$('rest').value);
 $('okey').oninput = () => change(() => cfg.obs.clave = $('okey').value, 'okey');
 $('save').onclick = save; $('undo').onclick = undo;
 window.addEventListener('keydown', e => {

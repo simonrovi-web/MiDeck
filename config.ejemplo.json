@@ -119,7 +119,7 @@
         },
         {
           "texto": "Notas",
-          "icono": "lista",
+          "icono": "auto",
           "color": "#4da3ff",
           "tipo": "abrir",
           "valor": "notepad.exe"
@@ -140,7 +140,7 @@
         },
         {
           "texto": "Ajustes",
-          "icono": "mezcla",
+          "icono": "auto",
           "color": "#3ecf8e",
           "tipo": "abrir",
           "valor": "ms-settings:"
@@ -200,6 +200,9 @@
           "tipo": "obs",
           "valor": "escena:Escena 2"
         }
+      ],
+      "programas": [
+        "obs64.exe"
       ]
     }
   ]

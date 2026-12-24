@@ -12,23 +12,38 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
   font-family: "Segoe UI", Roboto, sans-serif; -ms-user-select: none; -webkit-user-select: none; user-select: none;
   -ms-touch-action: manipulation; touch-action: manipulation; }
 #deck { position: absolute; top: 28px; left: 4px; right: 4px; bottom: 104px; transition: opacity .6s; }
-.dim #deck, .dim #bar, .dim #vol, .dim #tabs { opacity: .4; }
+.dim #deck, .dim #mix, .dim #now, .dim #bar, .dim #vol, .dim #tabs { opacity: .4; }
 #stats { position: absolute; right: 0; top: 0; }
-#stats b { color: #f2f3f5; font-weight: 600; margin-left: 12px; }
+#stats { padding-right: 52px; }
 #vol { position: absolute; left: 8px; right: 8px; bottom: 52px; height: 48px; }
 #mute { position: absolute; left: 0; top: 0; width: 52px; height: 48px; border: 0; background: none; color: #3ecf8e; }
 #mute.on { color: #ff4d5e; }
-#mute svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-#slide { position: absolute; left: 56px; right: 52px; top: 0; height: 48px; -ms-touch-action: none; touch-action: none; cursor: pointer; }
-#track { position: absolute; left: 0; right: 0; top: 18px; height: 12px; border-radius: 6px; background: #2a2e35; overflow: hidden; }
-#fill { height: 100%; width: 0; background: #3ecf8e; }
-#num { position: absolute; right: 4px; top: 0; line-height: 48px; font-size: 16px; }
+#mute svg, #mixer svg, .app svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.slide { position: absolute; left: 56px; right: 100px; top: 0; height: 48px; -ms-touch-action: none; touch-action: none; cursor: pointer; }
+.track { position: absolute; left: 0; right: 0; top: 18px; height: 12px; border-radius: 6px; background: #2a2e35; overflow: hidden; }
+.fill { height: 100%; width: 0; background: #3ecf8e; }
+.num { position: absolute; right: 56px; top: 0; line-height: 48px; font-size: 16px; }
+#mixer { position: absolute; right: 0; top: 0; width: 48px; height: 48px; border: 0; border-radius: 10px; background: none; color: #a3a8b0; outline: none; }
+#mixer.on { background: #2a2e35; color: #fff; }
+#mix { position: absolute; top: 28px; left: 8px; right: 8px; bottom: 104px; overflow-y: auto; background: #000; display: none; }
+#mix p { padding: 24px 12px; text-align: center; color: #a3a8b0; font-size: 15px; }
+.app { position: relative; height: 84px; border-bottom: 1px solid #2a2e35; }
+.app .name { position: absolute; left: 60px; right: 8px; top: 10px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .slide { left: 60px; right: 52px; top: 32px; }
+.app .num { right: 8px; top: 32px; }
+.app button { position: absolute; left: 0; top: 16px; width: 52px; height: 52px; border: 0; border-radius: 10px; background: none; color: #a3a8b0; outline: none; }
+.app button img, .app button svg { display: block; width: 36px; height: 36px; margin: 0 auto; pointer-events: none; }
+.app button b { display: none; position: absolute; left: 6px; right: 6px; top: 24px; height: 4px; border-radius: 2px; background: #ff4d5e; transform: rotate(-45deg); }
+.app.muted button b { display: block; }
+.app.muted img, .app.muted svg { opacity: .4; }
+.app.muted .fill { background: #555b64; }
 #tabs { position: absolute; left: 4px; right: 4px; bottom: 0; height: 48px; display: -webkit-flex; display: flex; }
 #tabs button { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; padding: 0; border: 0; border-top: 3px solid #2a2e35; background: none;
   color: #a3a8b0; font: inherit; font-size: 13px; outline: none; }
 #tabs button.on { color: #fff; border-top-color: #fff; font-weight: 600; }
 @media (max-height: 420px) {
-  #deck { bottom: 52px; }
+  #deck, #mix { bottom: 52px; }
+  #vol .num { display: none; } #vol .slide { right: 56px; }
   #vol { bottom: 0; left: 62%; }
   #tabs { right: 39%; }
 }
@@ -44,6 +59,60 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .cell button.down { background: #2a2e35; }
 .cell svg { display: block; width: 38px; height: 38px; margin: 0 auto 8px; fill: none; stroke: currentColor;
   stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.cell img { display: block; width: 44px; height: 44px; margin: 0 auto 6px; pointer-events: none; }
+/* Ahora suena: franja sobre el volumen, solo cuando hay música. */
+#now { position: absolute; left: 8px; right: 8px; bottom: 104px; height: 56px; display: none; }
+.media #now { display: block; }
+.media #deck, .media #mix { bottom: 164px; }
+#open { position: absolute; left: 0; top: 0; right: 56px; height: 56px; padding: 0 0 0 60px; border: 0; background: none; color: #f2f3f5; font: inherit; text-align: left; outline: none; }
+#open b, #open span { display: block; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#open span { font-size: 13px; font-weight: 400; color: #a3a8b0; }
+.cover { background: #1b1e24 center no-repeat; background-size: cover; color: #a3a8b0; overflow: hidden; }
+.cover svg { display: block; width: 50%; height: 50%; margin: 25%; }
+.cover.pic svg { display: none; }
+#open .cover { position: absolute; left: 0; top: 4px; width: 48px; height: 48px; border-radius: 8px; }
+.ctl { width: 52px; height: 52px; border: 0; border-radius: 50%; background: none; color: #f2f3f5; outline: none; }
+.ctl:disabled { opacity: .3; }
+#now .ctl { position: absolute; right: -2px; top: 2px; }
+.cover svg, .ctl svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.ctl svg { display: block; width: 28px; height: 28px; margin: 0 auto; }
+.ctl .fillin { fill: currentColor; }
+#clock { position: absolute; right: -12px; top: 0; width: 72px; height: 28px; padding: 0 12px 0 0; border: 0; background: none; color: #f2f3f5; font: inherit; font-weight: 600; text-align: right; outline: none; }
+
+/* Modo reposo */
+#rest { position: absolute; z-index: 5; left: -20px; top: -20px; right: -20px; bottom: -20px; background: #000; display: none; }
+#restin { position: absolute; left: 20px; right: 20px; top: 20px; bottom: 20px; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center; text-align: center; transition: transform 2s, opacity .6s; }
+.dim #restin { opacity: .7; }
+#rest .half { width: 100%; padding: 0 28px; -webkit-flex: none; flex: none; }
+#rtime { font-size: 15vh; line-height: 1; font-weight: 300; letter-spacing: -2px; }
+#rdate { font-size: 18px; color: #a3a8b0; margin-top: 6px; }
+#rstats { font-size: 14px; color: #7d838d; margin-top: 10px; }
+#rmedia { display: none; margin-top: 4vh; }
+.media #rmedia { display: block; }
+#rmedia .cover { width: 28vh; height: 28vh; margin: 0 auto 14px; border-radius: 12px; transition: opacity .6s; }
+#rmedia .cover.pic { background-color: #000; }
+#rmedia.paused .cover { opacity: .35; }
+#rtitle { font-size: 20px; font-weight: 600; max-height: 54px; line-height: 27px; overflow: hidden; }
+#rartist { font-size: 16px; color: #a3a8b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+#rline { position: relative; height: 4px; margin: 16px auto 4px; max-width: 300px; border-radius: 2px; background: #2a2e35; overflow: hidden; }
+#rline div { height: 100%; width: 0; background: #f2f3f5; }
+#rpos { font-size: 13px; color: #7d838d; }
+#rctl { margin-top: 8px; }
+#rctl .ctl { width: 64px; height: 64px; margin: 0 8px; }
+#rctl .ctl svg { width: 34px; height: 34px; }
+@media (max-height: 420px) {
+  .media #now { display: none; }
+  .media #deck, .media #mix { bottom: 52px; }
+  .media #restin { -webkit-flex-direction: row; flex-direction: row; }
+  .media #rest .half { width: 50%; }
+  #rmedia { margin-top: 0; }
+  #rmedia .cover { width: 110px; height: 110px; margin-bottom: 8px; }
+  #rtitle { font-size: 17px; line-height: 22px; max-height: 44px; }
+  #rtime { font-size: 88px; }
+  #rline { margin-top: 10px; }
+  #rctl { margin-top: 0; }
+}
 #msg { position: absolute; z-index: 9; left: 12px; right: 12px; bottom: 16px; padding: 12px; border-radius: 10px; text-align: center;
   background: #f2f3f5; color: #111317; font-size: 15px; display: none; }
 #login { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; padding: 15% 24px 0; text-align: center; }
@@ -56,14 +125,24 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 </style>
 </head>
 <body>
-<div id="bar" style="display:none"><span id="pc"><i></i>PC</span><span id="obs"><i></i>OBS</span><div id="stats"></div></div>
+<div id="bar" style="display:none"><span id="pc"><i></i>PC</span><span id="obs"><i></i>OBS</span><div id="stats"></div><button id="clock" type="button" aria-label="Modo reposo"></button></div>
 <div id="deck"></div>
+<div id="mix"></div>
+<div id="now">
+  <button id="open" type="button" aria-label="Ver lo que suena"><div class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div><b></b><span></span></button>
+  <button class="ctl" data-do="alternar" type="button"></button>
+</div>
 <div id="vol" style="display:none">
   <button id="mute" type="button" aria-label="Silenciar el PC"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button>
-  <div id="slide" role="slider" aria-label="Volumen" aria-valuemin="0" aria-valuemax="100"><div id="track"><div id="fill"></div></div></div>
-  <span id="num"></span>
+  <button id="mixer" type="button" aria-label="Volumen de cada programa" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3v7M6 14v7M12 3v3M12 10v11M18 3v10M18 17v4M4 12h4M10 8h4M16 15h4"/></svg></button>
 </div>
 <div id="tabs" style="display:none"></div>
+<div id="rest"><div id="restin">
+  <div class="half"><div id="rtime"></div><div id="rdate"></div><div id="rstats"></div></div>
+  <div class="half" id="rmedia"><div class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+    <div id="rtitle"></div><div id="rartist"></div><div id="rline"><div></div></div><div id="rpos"></div>
+    <div id="rctl"><button class="ctl" data-do="anterior" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24"><path class="fillin" d="M19 5v14L8 12zM5 5v14"/></svg></button><button class="ctl" data-do="alternar" type="button"></button><button class="ctl" data-do="siguiente" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path class="fillin" d="M5 5v14l11-7zM19 5v14"/></svg></button></div></div>
+</div></div>
 <div id="msg" role="alert"></div>
 <form id="login">
   <label for="pin">PIN que muestra tu PC</label>
@@ -79,7 +158,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
-  var pin = '', version = '', pages = [], page = 0, last = null, armed = -1, armTimer, dragging = false, buttons = [], cells = [], polling = false, msgTimer, dimTimer;
+  var pin = '', version = '', pages = [], page = 0, last = null, armed = -1, armTimer, autoPage = -1, restAfter = 0, restTimer, resting = false, coverId = '', playing = null, buttons = [], cells = [], polling = false, msgTimer, dimTimer;
   try { pin = localStorage.getItem('pin') || ''; } catch (e) {}
 
   function call(method, path, done) {
@@ -99,9 +178,10 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   function wake() {
     document.body.className = '';
     clearTimeout(dimTimer); dimTimer = setTimeout(function () { document.body.className = 'dim'; }, 60000);
+    clearTimeout(restTimer); if (restAfter > 0) restTimer = setTimeout(function () { rest(true); }, restAfter * 60000);
   }
   function askPin(err) {
-    polling = false; $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
+    polling = false; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
   }
 
   function layout() {
@@ -123,6 +203,18 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     b.className = off ? 'off' : '';
     if (buttons[i].obs) b.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
+  // "auto" es el icono real del programa; si no hay, queda el dibujo genérico.
+  var pngs = {};
+  function realIcon(b, id) {
+    function put(src) {
+      if (!src || !b.parentNode) return;
+      var im = document.createElement('img'); im.alt = ''; im.src = src;
+      b.replaceChild(im, b.firstChild);
+    }
+    var key = version + ':' + id;
+    if (key in pngs) return put(pngs[key]);
+    call('GET', '/api/icono/' + id, function (s, d) { if (s === 200 && d) { pngs[key] = d.png; put(d.png); } });
+  }
   function build(list) {
     armed = -1; buttons = list; cells = []; $('deck').innerHTML = '';
     list.forEach(function (d, i) {
@@ -133,6 +225,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       b.onclick = function () { press(i); };
       cell.appendChild(b); $('deck').appendChild(cell); cells.push(b);
       paint(i, false, d.obs);
+      if (d.icono === 'auto') realIcon(b, d.id);
     });
     layout();
     refresh();
@@ -149,7 +242,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     list.forEach(function (p, i) {
       var b = document.createElement('button');
       b.type = 'button'; b.textContent = p.nombre || 'Página ' + (i + 1);
-      b.onclick = function () { wake(); show(i); };
+      b.onclick = function () { wake(); closeMix(); show(i); };
       $('tabs').appendChild(b);
     });
     var saved = 0; try { saved = parseInt(localStorage.getItem('pagina'), 10) || 0; } catch (e) {}
@@ -160,44 +253,130 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     $('pc').className = ok ? 'on' : ''; $('obs').className = ok && d.obs ? 'on' : '';
     for (var i = 0; i < cells.length; i++)
       if (i !== armed) paint(i, !!(ok && d.activos[buttons[i].id]), !ok || (buttons[i].obs && !d.obs));
+    $('rtime').textContent = ok ? d.hora : '--:--'; $('rdate').textContent = ok ? d.fecha : 'Sin conexión con el PC';
+    $('rstats').textContent = ok ? 'CPU ' + d.cpu + ' %   RAM ' + d.ram + ' %' : '';
     if (!ok) return;
-    $('stats').innerHTML = 'CPU ' + d.cpu + '%&nbsp;&nbsp;RAM ' + d.ram + '%<b>' + d.hora + '</b>';
+    $('stats').innerHTML = 'CPU ' + d.cpu + '%&nbsp;&nbsp;RAM ' + d.ram + '%'; $('clock').textContent = d.hora;
+    media(d.media);
     $('mute').className = d.silencio ? 'on' : '';
-    if (!dragging && d.volumen >= 0) showVol(d.volumen);
+    if (d.volumen >= 0) master.show(d.volumen);
   }
 
-  function showVol(v) { $('fill').style.width = v + '%'; $('num').textContent = v; $('slide').setAttribute('aria-valuenow', v); }
-  var wanted = -1, sending = false, release;
-  function sendVol() {
-    if (sending || wanted < 0) return;
-    var v = wanted; wanted = -1; sending = true;
-    call('POST', '/api/volumen/' + v, function (s, d) {
-      sending = false; if (s !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC'); sendVol();
-    });
-  }
-  function drag(x) {
-    var r = $('slide').getBoundingClientRect();
-    var v = Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * 100);
-    showVol(v); wanted = v; sendVol();
-  }
-  function down(x) { wake(); clearTimeout(release); dragging = true; drag(x); }
-  function up() { if (dragging) { clearTimeout(release); release = setTimeout(function () { dragging = false; }, 1200); } }
-  (function () {
-    var s = $('slide'), held = false;
+  // Barra de volumen. send(v, listo) envía el valor; solo hay un envío en marcha y luego va el último.
+  function slider(box, label, send) {
+    var s = document.createElement('div'), num = document.createElement('span'), me = {}, held = false, busy = false, release, wanted = -1, sending = false;
+    s.className = 'slide'; num.className = 'num';
+    s.innerHTML = '<div class="track"><div class="fill"></div></div>';
+    s.setAttribute('role', 'slider'); s.setAttribute('aria-label', label); s.setAttribute('aria-valuemin', 0); s.setAttribute('aria-valuemax', 100);
+    box.appendChild(s); box.appendChild(num);
+    function paintVol(v) { s.firstChild.firstChild.style.width = v + '%'; num.textContent = v; s.setAttribute('aria-valuenow', v); }
+    function flush() {
+      if (sending || wanted < 0) return;
+      var v = wanted; wanted = -1; sending = true;
+      send(v, function () { sending = false; flush(); });
+    }
+    function drag(x) {
+      var r = s.getBoundingClientRect(), v = Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * 100);
+      paintVol(v); wanted = v; flush();
+    }
+    function down(x) { wake(); clearTimeout(release); held = busy = true; drag(x); }
+    function up() { if (held) { held = false; clearTimeout(release); release = setTimeout(function () { busy = false; }, 1200); } }
     if (window.PointerEvent) {
-      s.addEventListener('pointerdown', function (e) { held = true; try { s.setPointerCapture(e.pointerId); } catch (x) {} down(e.clientX); });
+      s.addEventListener('pointerdown', function (e) { try { s.setPointerCapture(e.pointerId); } catch (x) {} down(e.clientX); });
       s.addEventListener('pointermove', function (e) { if (held) drag(e.clientX); });
-      s.addEventListener('pointerup', function () { held = false; up(); });
-      s.addEventListener('pointercancel', function () { held = false; up(); });
+      s.addEventListener('pointerup', up);
+      s.addEventListener('pointercancel', up);
     } else {
       s.addEventListener('touchstart', function (e) { e.preventDefault(); down(e.touches[0].clientX); });
       s.addEventListener('touchmove', function (e) { e.preventDefault(); drag(e.touches[0].clientX); });
       s.addEventListener('touchend', up);
     }
-    $('mute').onclick = function () {
-      wake(); call('POST', '/api/silencio', function (st, d) { if (st !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC'); });
-    };
-  })();
+    me.show = function (v) { if (!busy) paintVol(v); }; // no mover la barra mientras se arrastra
+    return me;
+  }
+  function fail(s, d) { if (s === 401) askPin(d && d.error); else if (s !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC'); }
+  var master = slider($('vol'), 'Volumen', function (v, done) { call('POST', '/api/volumen/' + v, function (s, d) { fail(s, d); done(); }); });
+  $('mute').onclick = function () { wake(); call('POST', '/api/silencio', fail); };
+
+  // Ahora suena
+  var PLAY = '<svg viewBox="0 0 24 24"><path class="fillin" d="M7 4v16l13-8z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>';
+  var ctls = document.querySelectorAll('.ctl'), covers = document.querySelectorAll('.cover');
+  function clockOf(s) { var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
+  function setCover(src) {
+    for (var i = 0; i < covers.length; i++) { covers[i].style.backgroundImage = src ? 'url("' + src + '")' : ''; covers[i].className = src ? 'cover pic' : 'cover'; }
+  }
+  function media(m) {
+    var root = document.documentElement, had = root.className === 'media';
+    if (!!m !== had) { root.className = m ? 'media' : ''; layout(); }
+    if (!m) { if (coverId) { coverId = ''; setCover(''); } return; }
+    $('open').children[1].textContent = $('rtitle').textContent = m.titulo || m.artista;
+    $('open').children[2].textContent = $('rartist').textContent = m.titulo ? m.artista : '';
+    $('rmedia').className = m.suena ? 'half' : 'half paused';
+    $('rline').style.display = $('rpos').style.display = m.dur > 0 ? 'block' : 'none';
+    if (m.dur > 0) { $('rline').firstChild.style.width = m.pos * 100 / m.dur + '%'; $('rpos').textContent = clockOf(m.pos) + ' / ' + clockOf(m.dur); }
+    for (var i = 0; i < ctls.length; i++) {
+      var what = ctls[i].getAttribute('data-do');
+      if (what !== 'alternar') ctls[i].disabled = !m[what];
+      else if (playing !== m.suena) { ctls[i].innerHTML = m.suena ? PAUSE : PLAY; ctls[i].setAttribute('aria-label', m.suena ? 'Pausar' : 'Reproducir'); }
+    }
+    playing = m.suena;
+    if (m.caratula !== coverId) {
+      coverId = m.caratula;
+      if (!coverId) setCover('');
+      else call('GET', '/api/caratula', function (s, d) { if (s === 200 && d && d.id === coverId) setCover(d.img); else coverId = '?'; }); // se vuelve a pedir
+    }
+  }
+  function control(e) {
+    e.stopPropagation(); wake();
+    call('POST', '/api/media/' + this.getAttribute('data-do'), function (s, d) { fail(s, d); setTimeout(read, 1100); });
+  }
+  for (var ci = 0; ci < ctls.length; ci++) ctls[ci].onclick = control;
+
+  // Modo reposo: reloj y música. Un toque fuera de los controles vuelve a los botones.
+  function rest(on) { resting = on; $('rest').style.display = on ? 'block' : 'none'; if (on) { closeMix(); drift(); } }
+  $('open').onclick = $('clock').onclick = function () { wake(); rest(true); };
+  $('rest').onclick = function () { wake(); rest(false); };
+
+  // Mezclador: una fila por cada programa que usa el audio.
+  var mixing = false, rows = null, mixTimer;
+  function closeMix() { mixing = false; rows = null; clearTimeout(mixTimer); $('mix').style.display = 'none'; $('mixer').className = ''; $('mixer').setAttribute('aria-pressed', 'false'); }
+  function row(a) {
+    var r = document.createElement('div'), b = document.createElement('button'), n = document.createElement('div');
+    r.className = 'app'; n.className = 'name'; n.textContent = a.nombre;
+    b.type = 'button'; b.setAttribute('aria-label', 'Silenciar ' + a.nombre);
+    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg><b></b>';
+    b.onclick = function () { wake(); call('POST', '/api/mezcla/' + a.id + '/silencio', function (s, d) { fail(s, d); readMix(); }); };
+    r.appendChild(b); r.appendChild(n); $('mix').appendChild(r);
+    call('GET', '/api/mezcla/' + a.id + '/icono', function (s, d) {
+      if (s !== 200 || !d || !d.png) return;
+      var im = document.createElement('img'); im.alt = ''; im.src = d.png; b.replaceChild(im, b.firstChild);
+    });
+    return { el: r, button: b, bar: slider(r, 'Volumen de ' + a.nombre, function (v, done) { call('POST', '/api/mezcla/' + a.id + '/' + v, function (s, d) { fail(s, d); done(); }); }) };
+  }
+  function readMix() {
+    clearTimeout(mixTimer);
+    if (!mixing) return;
+    call('GET', '/api/mezcla', function (s, d) {
+      if (!mixing) return;
+      clearTimeout(mixTimer); mixTimer = setTimeout(readMix, s === 200 ? 1500 : 3000);
+      if (s !== 200 || !d) return fail(s, d);
+      var key = d.map(function (a) { return a.id; }).join();
+      if (!rows || rows.key !== key) {
+        $('mix').innerHTML = d.length ? '' : '<p>Ningún programa está usando el audio.</p>';
+        rows = { key: key, list: d.map(row) };
+      }
+      d.forEach(function (a, i) {
+        var r = rows.list[i]; r.bar.show(a.volumen);
+        r.el.className = a.silencio ? 'app muted' : 'app'; r.button.setAttribute('aria-pressed', a.silencio ? 'true' : 'false');
+      });
+    });
+  }
+  $('mixer').onclick = function () {
+    wake();
+    if (mixing) return closeMix();
+    mixing = true; $('mix').innerHTML = ''; $('mix').style.display = 'block'; $('mixer').className = 'on'; $('mixer').setAttribute('aria-pressed', 'true');
+    readMix();
+  };
   function press(i) {
     var b = cells[i];
     wake();
@@ -214,22 +393,31 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       else if (s !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC');
     });
   }
-  function poll() {
+  function read(done) {
     if (!polling) return;
     call('GET', '/api/estado', function (s, d) {
       if (s === 401) return askPin(d && d.error);
       var ok = s === 200 && d;
       if (ok && d.version !== version) start(); // se guardaron cambios en el editor
-      else { last = ok ? d : null; refresh(); }
-      setTimeout(poll, ok ? 1000 : 3000);
+      else {
+        last = ok ? d : null;
+        // Cambia de página solo cuando cambia el programa activo: así se puede elegir otra a mano.
+        if (ok && d.pagina !== autoPage) {
+          autoPage = d.pagina;
+          if (autoPage >= 0 && armed < 0) { if (resting) { wake(); rest(false); } if (autoPage !== page) show(autoPage); }
+        }
+        refresh();
+      }
+      if (done) done(ok);
     });
   }
+  function poll() { read(function (ok) { setTimeout(poll, ok ? 1000 : 3000); }); }
   function start() {
     call('GET', '/api/botones', function (s, d) {
       if (s === 200 && !d.paginas) { $('login').style.display = 'block'; $('loginErr').textContent = 'Cierra MiDeck en el PC y ábrelo otra vez.'; }
       else if (s === 200) {
         try { localStorage.setItem('pin', pin); } catch (e) {}
-        $('login').style.display = 'none'; $('bar').style.display = $('vol').style.display = 'block'; $('tabs').style.display = ''; version = d.version; last = null; setup(d.paginas); wake();
+        $('login').style.display = 'none'; $('bar').style.display = $('vol').style.display = 'block'; $('tabs').style.display = ''; version = d.version; restAfter = d.reposo; last = null; setup(d.paginas); wake();
         if (!polling) { polling = true; poll(); }
       } else if (s === 401 || s === 429) askPin(pin ? d && d.error : '');
       else { say(d && d.error ? d.error : 'Sin conexión con el PC'); setTimeout(start, 3000); }
@@ -246,9 +434,11 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   document.oncontextmenu = function () { return false; };
   // Mueve la imagen unos píxeles cada minuto para no marcar la pantalla AMOLED.
   var step = 0;
+  function drift() { var x = [0, 14, -14, 8, -8, 0][step % 6], y = [0, -12, 10, 12, -8, 6][step % 6]; $('restin').style.transform = 'translate(' + x + 'px,' + y + 'px)'; }
   setInterval(function () {
-    step = (step + 1) % 4;
-    document.body.style.transform = 'translate(' + [0, 3, 3, 0][step] + 'px,' + [0, 0, 3, 3][step] + 'px)';
+    step = (step + 1) % 12;
+    document.body.style.transform = 'translate(' + [0, 3, 3, 0][step % 4] + 'px,' + [0, 0, 3, 3][step % 4] + 'px)';
+    if (resting) drift();
   }, 60000);
   if (pin) start();
 })();
