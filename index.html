@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MiDeck</title>
+<!-- Código sencillo (ES5, sin CSS grid ni fetch) para el Edge antiguo de Windows 10 Mobile. -->
+<style>
+/* Colores y tamaños pensados para pantalla AMOLED y dedos. */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
+  font-family: "Segoe UI", Roboto, sans-serif; -ms-user-select: none; -webkit-user-select: none; user-select: none;
+  -ms-touch-action: manipulation; touch-action: manipulation; }
+#deck { position: absolute; top: 28px; left: 4px; right: 4px; bottom: 104px; transition: opacity .6s; }
+.dim #deck, .dim #bar, .dim #vol, .dim #tabs { opacity: .4; }
+#stats { position: absolute; right: 0; top: 0; }
+#stats b { color: #f2f3f5; font-weight: 600; margin-left: 12px; }
+#vol { position: absolute; left: 8px; right: 8px; bottom: 52px; height: 48px; }
+#mute { position: absolute; left: 0; top: 0; width: 52px; height: 48px; border: 0; background: none; color: #3ecf8e; }
+#mute.on { color: #ff4d5e; }
+#mute svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#slide { position: absolute; left: 56px; right: 52px; top: 0; height: 48px; -ms-touch-action: none; touch-action: none; cursor: pointer; }
+#track { position: absolute; left: 0; right: 0; top: 18px; height: 12px; border-radius: 6px; background: #2a2e35; overflow: hidden; }
+#fill { height: 100%; width: 0; background: #3ecf8e; }
+#num { position: absolute; right: 4px; top: 0; line-height: 48px; font-size: 16px; }
+#tabs { position: absolute; left: 4px; right: 4px; bottom: 0; height: 48px; display: -webkit-flex; display: flex; }
+#tabs button { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; padding: 0; border: 0; border-top: 3px solid #2a2e35; background: none;
+  color: #a3a8b0; font: inherit; font-size: 13px; outline: none; }
+#tabs button.on { color: #fff; border-top-color: #fff; font-weight: 600; }
+@media (max-height: 420px) {
+  #deck { bottom: 52px; }
+  #vol { bottom: 0; left: 62%; }
+  #tabs { right: 39%; }
+}
+#bar { position: absolute; top: 0; left: 12px; right: 12px; height: 28px; line-height: 28px; font-size: 13px; color: #a3a8b0; }
+#bar span { margin-right: 16px; }
+#bar i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #555b64; margin-right: 6px; }
+#bar .on i { background: #3ecf8e; }
+.cell { position: absolute; padding: 4px; }
+.cell button { display: block; width: 100%; height: 100%; border: 2px solid #2a2e35; border-radius: 14px;
+  background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; cursor: pointer; }
+.cell button:focus { border-color: #8a909a; }
+.cell button.off { opacity: .45; }
+.cell button.down { background: #2a2e35; }
+.cell svg { display: block; width: 38px; height: 38px; margin: 0 auto 8px; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#msg { position: absolute; z-index: 9; left: 12px; right: 12px; bottom: 16px; padding: 12px; border-radius: 10px; text-align: center;
+  background: #f2f3f5; color: #111317; font-size: 15px; display: none; }
+#login { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; padding: 15% 24px 0; text-align: center; }
+#login label { display: block; font-size: 20px; margin-bottom: 16px; }
+#login input { width: 220px; height: 56px; font-size: 28px; text-align: center; letter-spacing: 6px; border-radius: 10px;
+  border: 2px solid #555b64; background: #111317; color: #fff; }
+#login button { display: block; width: 220px; height: 52px; margin: 16px auto; border: 0; border-radius: 10px;
+  background: #3ecf8e; color: #04150d; font: inherit; font-size: 18px; }
+#login p { color: #ff8a95; min-height: 24px; }
+</style>
+</head>
+<body>
+<div id="bar" style="display:none"><span id="pc"><i></i>PC</span><span id="obs"><i></i>OBS</span><div id="stats"></div></div>
+<div id="deck"></div>
+<div id="vol" style="display:none">
+  <button id="mute" type="button" aria-label="Silenciar el PC"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button>
+  <div id="slide" role="slider" aria-label="Volumen" aria-valuemin="0" aria-valuemax="100"><div id="track"><div id="fill"></div></div></div>
+  <span id="num"></span>
+</div>
+<div id="tabs" style="display:none"></div>
+<div id="msg" role="alert"></div>
+<form id="login">
+  <label for="pin">PIN que muestra tu PC</label>
+  <input id="pin" type="tel" maxlength="6" autocomplete="off">
+  <button type="submit">Entrar</button>
+  <p id="loginErr"></p>
+</form>
+<noscript><p style="position:absolute;bottom:20px;left:20px">Activa JavaScript en el navegador.</p></noscript>
+<script>
+window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.style.display = 'block'; e.style.zIndex = 9; e.textContent = 'Error: ' + m + ' (línea ' + l + ')'; };
+</script>
+<script src="/iconos.js"></script>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var pin = '', version = '', pages = [], page = 0, last = null, armed = -1, armTimer, dragging = false, buttons = [], cells = [], polling = false, msgTimer, dimTimer;
+  try { pin = localStorage.getItem('pin') || ''; } catch (e) {}
+
+  function call(method, path, done) {
+    var x = new XMLHttpRequest(), ended = false;
+    function end(status, data) { if (!ended) { ended = true; done(status, data); } }
+    x.open(method, path, true);
+    x.timeout = 8000;
+    x.setRequestHeader('X-Pin', pin); if (version) x.setRequestHeader('X-Version', version);
+    x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} end(x.status, d); };
+    x.onerror = x.ontimeout = function () { end(0, null); };
+    x.send();
+  }
+  function say(t) {
+    $('msg').textContent = t; $('msg').style.display = 'block';
+    clearTimeout(msgTimer); msgTimer = setTimeout(function () { $('msg').style.display = 'none'; }, 3000);
+  }
+  function wake() {
+    document.body.className = '';
+    clearTimeout(dimTimer); dimTimer = setTimeout(function () { document.body.className = 'dim'; }, 60000);
+  }
+  function askPin(err) {
+    polling = false; $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
+  }
+
+  function layout() {
+    var n = cells.length; if (!n) return;
+    var w = $('deck').clientWidth, h = $('deck').clientHeight, best = 1, score = 0, c;
+    for (c = 1; c <= n; c++) { var s = Math.min(w / c, h / Math.ceil(n / c)); if (s > score) { score = s; best = c; } }
+    var rows = Math.ceil(n / best);
+    for (var i = 0; i < n; i++) {
+      var st = cells[i].parentNode.style;
+      st.width = 100 / best + '%'; st.height = 100 / rows + '%';
+      st.left = (i % best) * 100 / best + '%'; st.top = Math.floor(i / best) * 100 / rows + '%';
+    }
+  }
+  function paint(i, active, off) {
+    var b = cells[i], color = buttons[i].color || '#f2f3f5';
+    b.style.background = active ? color : ''; b.style.borderColor = active ? color : '';
+    b.style.color = active ? '#000' : '';
+    b.firstChild.style.color = active ? '#000' : color;
+    b.className = off ? 'off' : '';
+    if (buttons[i].obs) b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+  function build(list) {
+    armed = -1; buttons = list; cells = []; $('deck').innerHTML = '';
+    list.forEach(function (d, i) {
+      var cell = document.createElement('div'), b = document.createElement('button');
+      cell.className = 'cell'; b.type = 'button';
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[d.icono] || ICONS.app) + '</svg><span></span>';
+      b.lastChild.textContent = d.texto;
+      b.onclick = function () { press(i); };
+      cell.appendChild(b); $('deck').appendChild(cell); cells.push(b);
+      paint(i, false, d.obs);
+    });
+    layout();
+    refresh();
+  }
+  function show(n) {
+    page = n < pages.length ? n : 0;
+    try { localStorage.setItem('pagina', page); } catch (e) {}
+    var t = $('tabs').children;
+    for (var i = 0; i < t.length; i++) t[i].className = i === page ? 'on' : '';
+    build(pages[page].botones);
+  }
+  function setup(list) {
+    pages = list; $('tabs').innerHTML = '';
+    list.forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = p.nombre || 'Página ' + (i + 1);
+      b.onclick = function () { wake(); show(i); };
+      $('tabs').appendChild(b);
+    });
+    var saved = 0; try { saved = parseInt(localStorage.getItem('pagina'), 10) || 0; } catch (e) {}
+    show(saved);
+  }
+  function refresh() {
+    var d = last, ok = !!d;
+    $('pc').className = ok ? 'on' : ''; $('obs').className = ok && d.obs ? 'on' : '';
+    for (var i = 0; i < cells.length; i++)
+      if (i !== armed) paint(i, !!(ok && d.activos[buttons[i].id]), !ok || (buttons[i].obs && !d.obs));
+    if (!ok) return;
+    $('stats').innerHTML = 'CPU ' + d.cpu + '%&nbsp;&nbsp;RAM ' + d.ram + '%<b>' + d.hora + '</b>';
+    $('mute').className = d.silencio ? 'on' : '';
+    if (!dragging && d.volumen >= 0) showVol(d.volumen);
+  }
+
+  function showVol(v) { $('fill').style.width = v + '%'; $('num').textContent = v; $('slide').setAttribute('aria-valuenow', v); }
+  var wanted = -1, sending = false, release;
+  function sendVol() {
+    if (sending || wanted < 0) return;
+    var v = wanted; wanted = -1; sending = true;
+    call('POST', '/api/volumen/' + v, function (s, d) {
+      sending = false; if (s !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC'); sendVol();
+    });
+  }
+  function drag(x) {
+    var r = $('slide').getBoundingClientRect();
+    var v = Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * 100);
+    showVol(v); wanted = v; sendVol();
+  }
+  function down(x) { wake(); clearTimeout(release); dragging = true; drag(x); }
+  function up() { if (dragging) { clearTimeout(release); release = setTimeout(function () { dragging = false; }, 1200); } }
+  (function () {
+    var s = $('slide'), held = false;
+    if (window.PointerEvent) {
+      s.addEventListener('pointerdown', function (e) { held = true; try { s.setPointerCapture(e.pointerId); } catch (x) {} down(e.clientX); });
+      s.addEventListener('pointermove', function (e) { if (held) drag(e.clientX); });
+      s.addEventListener('pointerup', function () { held = false; up(); });
+      s.addEventListener('pointercancel', function () { held = false; up(); });
+    } else {
+      s.addEventListener('touchstart', function (e) { e.preventDefault(); down(e.touches[0].clientX); });
+      s.addEventListener('touchmove', function (e) { e.preventDefault(); drag(e.touches[0].clientX); });
+      s.addEventListener('touchend', up);
+    }
+    $('mute').onclick = function () {
+      wake(); call('POST', '/api/silencio', function (st, d) { if (st !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC'); });
+    };
+  })();
+  function press(i) {
+    var b = cells[i];
+    wake();
+    if (buttons[i].confirmar && armed !== i) {
+      armed = i; b.style.borderColor = '#fff'; say('Toca otra vez para confirmar');
+      clearTimeout(armTimer); armTimer = setTimeout(function () { armed = -1; refresh(); }, 3000);
+      return;
+    }
+    armed = -1;
+    b.className += ' down'; setTimeout(function () { b.className = b.className.replace(' down', ''); }, 150);
+    call('POST', '/api/pulsar/' + buttons[i].id, function (s, d) {
+      if (s === 401) askPin(d && d.error);
+      else if (s === 409) { say('El panel se ha actualizado'); start(); }
+      else if (s !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC');
+    });
+  }
+  function poll() {
+    if (!polling) return;
+    call('GET', '/api/estado', function (s, d) {
+      if (s === 401) return askPin(d && d.error);
+      var ok = s === 200 && d;
+      if (ok && d.version !== version) start(); // se guardaron cambios en el editor
+      else { last = ok ? d : null; refresh(); }
+      setTimeout(poll, ok ? 1000 : 3000);
+    });
+  }
+  function start() {
+    call('GET', '/api/botones', function (s, d) {
+      if (s === 200 && !d.paginas) { $('login').style.display = 'block'; $('loginErr').textContent = 'Cierra MiDeck en el PC y ábrelo otra vez.'; }
+      else if (s === 200) {
+        try { localStorage.setItem('pin', pin); } catch (e) {}
+        $('login').style.display = 'none'; $('bar').style.display = $('vol').style.display = 'block'; $('tabs').style.display = ''; version = d.version; last = null; setup(d.paginas); wake();
+        if (!polling) { polling = true; poll(); }
+      } else if (s === 401 || s === 429) askPin(pin ? d && d.error : '');
+      else { say(d && d.error ? d.error : 'Sin conexión con el PC'); setTimeout(start, 3000); }
+    });
+  }
+  $('login').onsubmit = function (e) {
+    e.preventDefault(); pin = $('pin').value.replace(/\D/g, ''); $('pin').blur();
+    var r = document.documentElement, f = r.requestFullscreen || r.webkitRequestFullscreen || r.msRequestFullscreen;
+    if (f && 'ontouchstart' in window) { try { var p = f.call(r); if (p && p['catch']) p['catch'](function () {}); } catch (x) {} }
+    $('loginErr').textContent = 'Conectando…';
+    start();
+  };
+  window.onresize = layout;
+  document.oncontextmenu = function () { return false; };
+  // Mueve la imagen unos píxeles cada minuto para no marcar la pantalla AMOLED.
+  var step = 0;
+  setInterval(function () {
+    step = (step + 1) % 4;
+    document.body.style.transform = 'translate(' + [0, 3, 3, 0][step] + 'px,' + [0, 0, 3, 3][step] + 'px)';
+  }, 60000);
+  if (pin) start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+{
+  "puerto": 8765,
+  "obs": {
+    "direccion": "ws://127.0.0.1:4455",
+    "clave": ""
+  },
+  "paginas": [
+    {
+      "nombre": "General",
+      "botones": [
+        {
+          "texto": "Silenciar mic",
+          "icono": "micro",
+          "color": "#ff4d5e",
+          "tipo": "microfono"
+        },
+        {
+          "texto": "Captura",
+          "icono": "recorte",
+          "color": "#f5b83d",
+          "tipo": "teclas",
+          "valor": "Win+Shift+S"
+        },
+        {
+          "texto": "Escritorio",
+          "icono": "escritorio",
+          "color": "#f5b83d",
+          "tipo": "teclas",
+          "valor": "Win+D"
+        },
+        {
+          "texto": "Copiar",
+          "icono": "copiar",
+          "color": "#4da3ff",
+          "tipo": "teclas",
+          "valor": "Ctrl+C"
+        },
+        {
+          "texto": "Pegar",
+          "icono": "pegar",
+          "color": "#4da3ff",
+          "tipo": "teclas",
+          "valor": "Ctrl+V"
+        },
+        {
+          "texto": "Deshacer",
+          "icono": "deshacer",
+          "color": "#4da3ff",
+          "tipo": "teclas",
+          "valor": "Ctrl+Z"
+        },
+        {
+          "texto": "Anterior",
+          "icono": "anterior",
+          "color": "#3ecf8e",
+          "tipo": "teclas",
+          "valor": "Anterior"
+        },
+        {
+          "texto": "Play/Pausa",
+          "icono": "play",
+          "color": "#3ecf8e",
+          "tipo": "teclas",
+          "valor": "PlayPausa"
+        },
+        {
+          "texto": "Siguiente",
+          "icono": "siguiente",
+          "color": "#3ecf8e",
+          "tipo": "teclas",
+          "valor": "Siguiente"
+        },
+        {
+          "texto": "Tareas",
+          "icono": "grafica",
+          "color": "#f5b83d",
+          "tipo": "teclas",
+          "valor": "Ctrl+Shift+Esc"
+        },
+        {
+          "texto": "Saludo",
+          "icono": "chat",
+          "color": "#4da3ff",
+          "tipo": "texto",
+          "valor": "¡Hola! ¿Cómo estás?"
+        },
+        {
+          "texto": "Bloquear",
+          "icono": "candado",
+          "color": "#ff4d5e",
+          "tipo": "bloquear",
+          "confirmar": true
+        }
+      ]
+    },
+    {
+      "nombre": "Apps",
+      "botones": [
+        {
+          "texto": "Navegador",
+          "icono": "web",
+          "color": "#4da3ff",
+          "tipo": "abrir",
+          "valor": "https://www.bing.com"
+        },
+        {
+          "texto": "YouTube",
+          "icono": "play",
+          "color": "#ff4d5e",
+          "tipo": "abrir",
+          "valor": "https://www.youtube.com"
+        },
+        {
+          "texto": "Archivos",
+          "icono": "carpeta",
+          "color": "#f5b83d",
+          "tipo": "teclas",
+          "valor": "Win+E"
+        },
+        {
+          "texto": "Notas",
+          "icono": "lista",
+          "color": "#4da3ff",
+          "tipo": "abrir",
+          "valor": "notepad.exe"
+        },
+        {
+          "texto": "Calculadora",
+          "icono": "calcular",
+          "color": "#4da3ff",
+          "tipo": "abrir",
+          "valor": "calc.exe"
+        },
+        {
+          "texto": "Paint",
+          "icono": "cubo",
+          "color": "#ff9f43",
+          "tipo": "abrir",
+          "valor": "mspaint.exe"
+        },
+        {
+          "texto": "Ajustes",
+          "icono": "mezcla",
+          "color": "#3ecf8e",
+          "tipo": "abrir",
+          "valor": "ms-settings:"
+        },
+        {
+          "texto": "Pantallas",
+          "icono": "escena",
+          "color": "#3ecf8e",
+          "tipo": "teclas",
+          "valor": "Win+P"
+        },
+        {
+          "texto": "Emojis",
+          "icono": "chat",
+          "color": "#f5b83d",
+          "tipo": "teclas",
+          "valor": "Win+Punto"
+        }
+      ]
+    },
+    {
+      "nombre": "OBS",
+      "botones": [
+        {
+          "texto": "Stream",
+          "icono": "vivo",
+          "color": "#ff4d5e",
+          "tipo": "obs",
+          "valor": "stream",
+          "confirmar": true
+        },
+        {
+          "texto": "Grabar",
+          "icono": "grabar",
+          "color": "#ff4d5e",
+          "tipo": "obs",
+          "valor": "grabar"
+        },
+        {
+          "texto": "Silenciar",
+          "icono": "micro",
+          "color": "#ff4d5e",
+          "tipo": "obs",
+          "valor": "silenciar:Mic/Aux"
+        },
+        {
+          "texto": "Escena 1",
+          "icono": "escena",
+          "color": "#4da3ff",
+          "tipo": "obs",
+          "valor": "escena:Escena"
+        },
+        {
+          "texto": "Escena 2",
+          "icono": "escena",
+          "color": "#4da3ff",
+          "tipo": "obs",
+          "valor": "escena:Escena 2"
+        }
+      ]
+    }
+  ]
+}

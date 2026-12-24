@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de MiDeck</title>
+<style>
+:root { color-scheme: dark; --bg: #16181d; --panel: #1e2127; --field: #111317; --line: #343942; --text: #f2f3f5; --soft: #a9aeb8; --ok: #3ecf8e; --bad: #ff8a95; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: #2a2e36; border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; }
+button:hover:not(:disabled) { background: #353a44; }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+input:not([type=checkbox]):not([type=color]), select, textarea { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+textarea { min-height: 84px; resize: vertical; }
+header { display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; flex-wrap: wrap; }
+h1 { font-size: 18px; font-weight: 600; }
+#status { flex: 1; color: var(--soft); min-width: 160px; }
+#status.bad { color: var(--bad); }
+.primary { background: var(--ok); border-color: var(--ok); color: #04150d; font-weight: 600; }
+.primary:hover:not(:disabled) { background: #5cdca3; }
+main { flex: 1; display: grid; grid-template-columns: minmax(380px, 1fr) minmax(360px, 440px); }
+#stage { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+#side { background: var(--panel); border-left: 1px solid var(--line); padding: 24px; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } #side { border-left: 0; border-top: 1px solid var(--line); } }
+#phone { width: 360px; max-width: 100%; height: 540px; background: #000; border: 1px solid var(--line); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; }
+#deck { flex: 1; display: grid; gap: 8px; min-height: 0; }
+#deck button { min-width: 0; min-height: 0; padding: 0; border: 2px solid #2a2e35; border-radius: 14px; background: #111317; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; }
+#deck button span { max-width: 100%; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#deck button.sel { border-color: #fff; }
+#deck button.over { border: 2px dashed var(--ok); }
+#deck p { color: var(--soft); align-self: center; text-align: center; }
+svg { width: 34px; height: 34px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#tabs { display: flex; margin-top: 10px; }
+#tabs button { flex: 1 1 0; min-width: 0; height: 44px; padding: 0; background: none; border: 0; border-top: 3px solid #2a2e35; border-radius: 0; color: var(--soft); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+#tabs button.on { color: #fff; border-top-color: #fff; font-weight: 600; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > input, .row > select { flex: 1; width: auto; min-width: 90px; }
+.hint { color: var(--soft); font-size: 13px; }
+h2 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+.f { margin-bottom: 18px; }
+.f > label, .f > .lab { display: block; font-weight: 600; margin-bottom: 6px; }
+.f .hint { margin-top: 6px; }
+#icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; }
+#icons button { padding: 7px; display: flex; justify-content: center; }
+#icons svg { width: 24px; height: 24px; }
+#icons .on { border-color: #fff; background: #3a404b; }
+.sw { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+.sw.on { border-color: #fff; box-shadow: inset 0 0 0 3px var(--panel); }
+input[type=color] { width: 44px; height: 34px; padding: 2px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; }
+.mods button.on { background: #fff; color: #111; border-color: #fff; }
+#apps { max-height: 190px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
+#apps button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 7px 10px; }
+#apps button:hover { background: #2a2e36; }
+#apps p { padding: 8px 10px; }
+.step { display: flex; gap: 6px; margin-bottom: 6px; }
+.step select { width: 118px; flex: none; }
+.step button { padding: 7px 10px; }
+.f > .check { display: flex; gap: 10px; align-items: center; margin: 0; font-weight: 400; }
+.check input { width: 18px; height: 18px; }
+.danger { color: var(--bad); }
+.end { border-top: 1px solid var(--line); padding-top: 18px; }
+details { width: 360px; max-width: 100%; }
+summary { cursor: pointer; padding: 6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Editor de MiDeck</h1>
+  <span id="status" role="status">Cargando…</span>
+  <button id="undo" disabled title="Ctrl+Z">Deshacer</button>
+  <button id="save" class="primary" disabled title="Ctrl+S">Guardar</button>
+</header>
+<main>
+  <section id="stage" aria-label="Vista previa del teléfono">
+    <div id="phone"><div id="deck"></div><div id="tabs"></div></div>
+    <div class="row"><button id="add">Añadir botón</button><span class="hint">Arrastra los botones para ordenarlos</span></div>
+    <details open>
+      <summary>Página</summary>
+      <div class="row" style="margin-top:6px"><input id="pname" aria-label="Nombre de la página" maxlength="20">
+        <button id="pleft" aria-label="Mover la página a la izquierda">←</button><button id="pright" aria-label="Mover la página a la derecha">→</button></div>
+      <div class="row" style="margin-top:8px"><button id="padd">Página nueva</button><button id="pdel" class="danger">Eliminar página</button></div>
+    </details>
+    <details>
+      <summary>Conexión con OBS</summary>
+      <div class="f" style="margin-top:6px"><label for="oaddr">Dirección</label><input id="oaddr" placeholder="ws://127.0.0.1:4455"></div>
+      <div class="f"><label for="okey">Contraseña de WebSocket</label><input id="okey" type="password" autocomplete="new-password">
+        <p class="hint">En OBS: Herramientas → Ajustes del servidor WebSocket.</p></div>
+    </details>
+  </section>
+  <section id="side" aria-label="Propiedades del botón"></section>
+</main>
+<datalist id="scenes"></datalist><datalist id="inputs"></datalist>
+<script src="/iconos.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const COLORS = ['#ff4d5e', '#ff9f43', '#f5b83d', '#3ecf8e', '#4da3ff', '#8b93ff', '#f2f3f5'];
+const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS' };
+const MODS = ['Ctrl', 'Shift', 'Alt', 'Win'];
+const KEYS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)),
+  'Enter', 'Esc', 'Tab', 'Espacio', 'Backspace', 'Supr', 'Insert', 'Inicio', 'Fin', 'RePag', 'AvPag', 'Izquierda', 'Arriba', 'Derecha', 'Abajo',
+  'ImprPant', 'BloqDespl', 'Punto', 'Coma', ...Array.from({ length: 10 }, (_, i) => 'Num' + i), 'NumPunto',
+  'PlayPausa', 'Siguiente', 'Anterior', 'Detener', 'Silencio', 'SubirVolumen', 'BajarVolumen'];
+const CODES = { Escape: 'Esc', Space: 'Espacio', Delete: 'Supr', Home: 'Inicio', End: 'Fin', PageUp: 'RePag', PageDown: 'AvPag', ArrowLeft: 'Izquierda', ArrowUp: 'Arriba',
+  ArrowRight: 'Derecha', ArrowDown: 'Abajo', PrintScreen: 'ImprPant', ScrollLock: 'BloqDespl', Period: 'Punto', Comma: 'Coma', NumpadDecimal: 'NumPunto', NumpadEnter: 'Enter' };
+// Nombres alternativos que también acepta config.json
+const ALIAS = { space: 'Espacio', delete: 'Supr', home: 'Inicio', end: 'Fin', pageup: 'RePag', pagedown: 'AvPag', left: 'Izquierda', up: 'Arriba', right: 'Derecha', down: 'Abajo', printscreen: 'ImprPant', scrolllock: 'BloqDespl' };
+
+let cfg, version, saved = '', history = [], page = 0, sel = -1, apps = null, recording = null, lastEdit = '';
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in props || {}) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]);
+  e.append(...kids.filter(k => k != null));
+  return e;
+}
+function icon(name) { const s = document.createElement('span'); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (Object.hasOwn(ICONS, name || '') ? ICONS[name] : ICONS.app) + '</svg>'; return s.firstChild; }
+async function api(path, body, ver) {
+  let r;
+  try { r = await fetch('/api/editor/' + path, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Editor': '1', ...(ver ? { 'X-Version': ver } : {}) }, body }); }
+  catch { throw new Error('MiDeck no responde. Comprueba que su ventana sigue abierta.'); }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error);
+  return d;
+}
+function status(t, bad) { $('status').textContent = t; $('status').className = bad ? 'bad' : ''; }
+const text = () => JSON.stringify(cfg, null, 2);
+const buttons = () => cfg.paginas[page].botones;
+
+// Cada cambio pasa por aquí. Con "key", escribir seguido en un campo cuenta como un solo paso de Deshacer.
+function change(fn, key) {
+  if (!key || key !== lastEdit) { history.push([text(), page, sel]); if (history.length > 100) history.shift(); }
+  lastEdit = key || '';
+  fn();
+  drawPhone(); marks();
+}
+function marks() {
+  const dirty = text() !== saved;
+  $('save').disabled = !dirty; $('undo').disabled = !history.length;
+  status(dirty ? 'Cambios sin guardar' : 'Todo guardado');
+}
+function undo() {
+  if (!history.length) return;
+  const [t, p, s] = history.pop(); cfg = JSON.parse(t); page = p; sel = s; lastEdit = '';
+  drawAll(); marks();
+}
+async function save() {
+  if ($('save').disabled) return;
+  const t = text();
+  $('save').disabled = true; status('Guardando…');
+  try { version = (await api('config', t, version)).version; saved = t; marks(); if (text() === saved) status('Guardado. El teléfono se actualiza solo.'); }
+  catch (e) { $('save').disabled = false; status(e.message, true); }
+}
+
+function drawAll() { drawPhone(); drawSide(); $('oaddr').value = cfg.obs.direccion || ''; $('okey').value = cfg.obs.clave || ''; }
+function drawPhone() {
+  const list = buttons(), n = list.length, deck = $('deck');
+  let best = 1, score = 0;
+  for (let c = 1; c <= n; c++) { const s = Math.min(352 / c, 428 / Math.ceil(n / c)); if (s > score) { score = s; best = c; } }
+  deck.style.gridTemplateColumns = `repeat(${best}, minmax(0, 1fr))`;
+  deck.style.gridTemplateRows = `repeat(${Math.ceil(n / best) || 1}, minmax(0, 1fr))`;
+  const focus = document.activeElement && document.activeElement.dataset.i;
+  deck.replaceChildren(...list.map((b, i) => {
+    const ic = icon(b.icono); ic.style.color = b.color || '#f2f3f5';
+    const e = el('button', { type: 'button', draggable: true, className: i === sel ? 'sel' : '' }, ic, el('span', {}, b.texto || ' '));
+    e.dataset.i = i; e.setAttribute('aria-pressed', i === sel);
+    e.onclick = () => { sel = i; lastEdit = ''; drawPhone(); drawSide(); };
+    e.ondragstart = ev => { ev.dataTransfer.setData('text/plain', 'boton:' + i); ev.dataTransfer.effectAllowed = 'move'; };
+    e.ondragover = ev => { ev.preventDefault(); e.classList.add('over'); };
+    e.ondragleave = () => e.classList.remove('over');
+    e.ondrop = ev => { ev.preventDefault(); const m = /^boton:(\d+)$/.exec(ev.dataTransfer.getData('text/plain')); e.classList.remove('over'); if (m) move(+m[1], i); };
+    return e;
+  }));
+  if (!n) deck.append(el('p', {}, 'Esta página está vacía. Añade su primer botón.'));
+  if (focus !== undefined && deck.children[focus]) deck.children[focus].focus();
+  $('tabs').replaceChildren(...cfg.paginas.map((p, i) => el('button', { type: 'button', className: i === page ? 'on' : '', onclick: () => { page = i; sel = -1; lastEdit = ''; drawPhone(); drawSide(); } }, p.nombre || 'Página ' + (i + 1))));
+  if (document.activeElement !== $('pname')) $('pname').value = cfg.paginas[page].nombre || '';
+  $('pleft').disabled = page === 0; $('pright').disabled = page === cfg.paginas.length - 1; $('pdel').disabled = cfg.paginas.length === 1;
+  $('add').disabled = n >= 24;
+}
+function move(from, to) {
+  if (from === to || !buttons()[from] || to < 0 || to >= buttons().length) return;
+  change(() => { const l = buttons(); l.splice(to, 0, l.splice(from, 1)[0]); sel = to; });
+  drawSide();
+}
+
+function field(label, control, hint) {
+  const id = control.id || (control.id = 'c' + Math.random().toString(36).slice(2));
+  const labelable = /^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName);
+  return el('div', { className: 'f' }, labelable ? el('label', { htmlFor: id }, label) : el('div', { className: 'lab' }, label), control, hint ? el('p', { className: 'hint' }, hint) : null);
+}
+function select(options, value, onchange) {
+  const s = el('select', {}, ...Object.entries(options).map(([v, t]) => el('option', { value: v }, t)));
+  s.value = value; s.onchange = () => onchange(s.value); return s;
+}
+
+function drawSide() {
+  const side = $('side'), b = buttons()[sel], i = sel;
+  stopRecording();
+  if (!b) { side.replaceChildren(el('h2', {}, 'Elige un botón'), el('p', { className: 'hint' }, 'Haz clic en un botón de la vista previa para cambiar su nombre, icono, color y acción.')); return; }
+  const name = el('input', { value: b.texto || '', maxLength: 24, oninput: () => change(() => b.texto = name.value, 'texto' + i) });
+  const type = select(TYPES, b.tipo, v => { change(() => { b.tipo = v; if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; }); drawSide(); });
+  const icons = el('div', { id: 'icons' }, ...Object.keys(ICONS).map(k => {
+    const e = el('button', { type: 'button', title: k, className: k === b.icono ? 'on' : '' }, icon(k)); e.setAttribute('aria-label', 'Icono ' + k); e.setAttribute('aria-pressed', k === b.icono);
+    e.onclick = () => { change(() => b.icono = k); icons.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === e); x.setAttribute('aria-pressed', x === e); }); };
+    return e;
+  }));
+  const custom = el('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#f2f3f5', oninput: () => { change(() => b.color = custom.value, 'color' + i); mark(); } });
+  custom.setAttribute('aria-label', 'Otro color');
+  const sws = COLORS.map(c => { const e = el('button', { type: 'button', className: 'sw', title: c }); e.style.background = c; e.setAttribute('aria-label', 'Color ' + c); e.onclick = () => { change(() => b.color = c); custom.value = c; mark(); }; return e; });
+  const mark = () => sws.forEach((e, n) => e.classList.toggle('on', COLORS[n] === (b.color || '').toLowerCase())); mark();
+  const conf = el('input', { type: 'checkbox', checked: !!b.confirmar, onchange: () => change(() => { if (conf.checked) b.confirmar = true; else delete b.confirmar; }) });
+  const pages = select(Object.fromEntries(cfg.paginas.map((p, n) => [n, p.nombre || 'Página ' + (n + 1)])), page, v => {
+    if (cfg.paginas[v].botones.length >= 24) { pages.value = page; return status('Esa página ya tiene 24 botones', true); }
+    change(() => { const x = buttons().splice(sel, 1)[0]; page = +v; buttons().push(x); sel = buttons().length - 1; }); drawSide();
+  });
+  const test = el('button', { type: 'button', onclick: () => tryOut(b, test) }, 'Probar en 3 segundos');
+  side.replaceChildren(el('h2', {}, 'Botón'), field('Nombre', name), field('Acción', type), ...action(b, i),
+    field('Icono', icons), field('Color', el('div', { className: 'row' }, ...sws, custom)),
+    el('div', { className: 'f' }, el('label', { className: 'check' }, conf, 'Pedir un segundo toque para confirmar')),
+    field('Página', pages),
+    el('div', { className: 'f' }, el('div', { className: 'row' }, test,
+      el('button', { type: 'button', onclick: () => move(sel, sel - 1), disabled: sel === 0 }, 'Mover antes'),
+      el('button', { type: 'button', onclick: () => move(sel, sel + 1), disabled: sel === buttons().length - 1 }, 'Mover después')),
+      el('p', { className: 'hint' }, 'Los atajos y textos van a la ventana activa: después de pulsar Probar, haz clic en ella.')),
+    el('div', { className: 'row end' },
+      el('button', { type: 'button', disabled: buttons().length >= 24, onclick: () => { change(() => { buttons().splice(sel + 1, 0, JSON.parse(JSON.stringify(b))); sel++; }); drawSide(); } }, 'Duplicar'),
+      el('button', { type: 'button', className: 'danger', onclick: () => { change(() => { buttons().splice(sel, 1); sel = -1; }); drawSide(); status('Botón eliminado. Puedes deshacerlo.'); } }, 'Eliminar botón')));
+}
+
+function action(b, i) {
+  const input = (props, key) => { const e = el(props.tag || 'input', { value: b.valor || '', ...props.p, oninput: () => change(() => b.valor = e.value, key + i) }); return e; };
+  if (b.tipo === 'teclas') return [shortcut(b)];
+  if (b.tipo === 'texto') return [field('Texto', input({ tag: 'textarea' }, 'val'), 'No guardes contraseñas aquí: quedan escritas sin cifrar en config.json.')];
+  if (b.tipo === 'abrir') {
+    const val = input({ p: { placeholder: 'youtube.com o C:\\ruta\\programa.exe' } }, 'val');
+    val.onchange = () => { const v = val.value.trim(); if (/^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(v) && !/\.(exe|lnk|bat|cmd|url|msc)$/i.test(v)) { change(() => b.valor = 'https://' + v, 'val' + i); val.value = b.valor; } };
+    const find = el('input', { type: 'search', placeholder: 'Buscar entre tus programas y juegos' }), list = el('div', { id: 'apps' });
+    const draw = () => {
+      const q = find.value.trim().toLowerCase();
+      if (!apps) return list.replaceChildren(el('p', { className: 'hint' }, 'Buscando programas…'));
+      const hit = apps.filter(a => a.nombre.toLowerCase().includes(q));
+      list.replaceChildren(...hit.map(a => el('button', { type: 'button', title: a.valor, onclick: () => {
+        change(() => { b.valor = a.valor; if (!b.texto || b.texto === 'Nuevo') b.texto = a.nombre.slice(0, 24); }); drawSide();
+      } }, a.nombre)));
+      if (!hit.length) list.append(el('p', { className: 'hint' }, 'No hay ningún programa con ese nombre.'));
+    };
+    find.oninput = draw; draw(); loadApps().then(draw);
+    const f = field('Elegir un programa', find); f.append(list);
+    return [field('Programa, archivo o web', val), f];
+  }
+  if (b.tipo === 'obs') {
+    const [k, ...rest] = (b.valor || 'grabar').split(':'), arg = rest.join(':');
+    const kind = select({ grabar: 'Iniciar o detener grabación', stream: 'Iniciar o detener stream', escena: 'Cambiar de escena', silenciar: 'Silenciar una fuente' }, k, v => { change(() => b.valor = v === 'escena' || v === 'silenciar' ? v + ':' : v); drawSide(); });
+    const out = [field('En OBS', kind)];
+    if (k === 'escena' || k === 'silenciar') {
+      const a = el('input', { value: arg, oninput: () => change(() => b.valor = k + ':' + a.value, 'val' + i) });
+      a.setAttribute('list', k === 'escena' ? 'scenes' : 'inputs');
+      out.push(field(k === 'escena' ? 'Nombre de la escena' : 'Nombre de la fuente', a, 'Debe ser igual que en OBS. Con OBS abierto, aquí salen tus nombres.'));
+    }
+    loadObs(); return out;
+  }
+  if (b.tipo === 'macro') {
+    const box = el('div', {}), steps = b.valor = Array.isArray(b.valor) ? b.valor : [];
+    const hints = { teclas: 'Ctrl+C', texto: 'Texto que se escribe', abrir: 'Programa o web', esperar: 'Milisegundos', obs: 'grabar', microfono: '', bloquear: '' };
+    const draw = () => box.replaceChildren(...steps.map((s, n) => {
+      const k = s.split(':')[0], arg = s.includes(':') ? s.slice(k.length + 1) : '', plain = k === 'microfono' || k === 'bloquear';
+      const a = el('input', { value: arg, placeholder: hints[k] || '', disabled: plain, oninput: () => change(() => steps[n] = kind.value + ':' + a.value, 'paso' + n) });
+      a.setAttribute('aria-label', 'Detalle del paso ' + (n + 1));
+      const kind = select({ teclas: 'Atajo', texto: 'Texto', abrir: 'Abrir', esperar: 'Esperar', obs: 'OBS', microfono: 'Micrófono', bloquear: 'Bloquear' }, k, v => { change(() => steps[n] = v === 'esperar' ? 'esperar:500' : v === 'microfono' || v === 'bloquear' ? v : v + ':'); draw(); });
+      kind.setAttribute('aria-label', 'Tipo del paso ' + (n + 1));
+      const up = el('button', { type: 'button', disabled: n === 0, onclick: () => { change(() => steps.splice(n - 1, 0, steps.splice(n, 1)[0])); draw(); } }, '↑'); up.setAttribute('aria-label', 'Subir paso');
+      const del = el('button', { type: 'button', onclick: () => { change(() => steps.splice(n, 1)); draw(); } }, '×'); del.setAttribute('aria-label', 'Quitar paso');
+      return el('div', { className: 'step' }, kind, a, up, del);
+    }), el('button', { type: 'button', disabled: steps.length >= 30, onclick: () => { change(() => steps.push('teclas:')); draw(); } }, 'Añadir paso'));
+    draw();
+    return [field('Pasos, en orden', box, 'Las esperas se escriben en milisegundos (1000 = 1 segundo) y suman 6 segundos como máximo.')];
+  }
+  return [];
+}
+
+function parseCombo(v) {
+  const mods = new Set(); let key = '';
+  for (const p of (v || '').split('+').map(s => s.trim()).filter(Boolean)) {
+    const l = p.toLowerCase(), m = MODS.find(x => x.toLowerCase() === l);
+    if (m) mods.add(m); else key = ALIAS[l] || KEYS.find(x => x.toLowerCase() === l) || '';
+  }
+  return { mods, key };
+}
+function shortcut(b) {
+  const box = el('div', {}), c = parseCombo(b.valor), show = el('p', { className: 'hint' });
+  const put = () => { change(() => b.valor = [...MODS.filter(m => c.mods.has(m)), c.key].filter(Boolean).join('+')); draw(); };
+  const mods = MODS.map(m => { const e = el('button', { type: 'button', onclick: () => { c.mods.has(m) ? c.mods.delete(m) : c.mods.add(m); put(); } }, m); return e; });
+  const key = select({ '': 'Solo modificadores', ...Object.fromEntries(KEYS.map(k => [k, k])) }, c.key, v => { c.key = v; put(); }); key.setAttribute('aria-label', 'Tecla');
+  const rec = el('button', { type: 'button', onclick: () => {
+    if (recording) return stopRecording();
+    rec.textContent = 'Pulsa el atajo… (clic para cancelar)';
+    recording = { stop: () => { rec.textContent = 'Grabar atajo'; }, got: (m, k) => { c.mods = new Set(m); c.key = k; stopRecording(); put(); } };
+  } }, 'Grabar atajo');
+  const draw = () => { mods.forEach((e, n) => { e.classList.toggle('on', c.mods.has(MODS[n])); e.setAttribute('aria-pressed', c.mods.has(MODS[n])); }); key.value = c.key; show.textContent = b.valor ? 'Atajo actual: ' + b.valor : 'Elige las teclas o graba el atajo.'; };
+  draw();
+  box.append(el('div', { className: 'row mods' }, ...mods, key), el('div', { className: 'row', style: 'margin-top:8px' }, rec), show);
+  return field('Atajo', box, 'Los atajos con la tecla Windows elígelos con los botones: Windows no deja grabarlos.');
+}
+function stopRecording() { if (recording) { recording.stop(); recording = null; } }
+
+let appsJob;
+function loadApps() { return appsJob || (appsJob = api('apps').then(a => { apps = a.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')); }).catch(e => { apps = []; appsJob = null; status(e.message, true); })); }
+async function loadObs() {
+  try { const o = await api('obs'); $('scenes').replaceChildren(...o.escenas.map(v => el('option', { value: v }))); $('inputs').replaceChildren(...o.fuentes.map(v => el('option', { value: v }))); } catch {}
+}
+async function tryOut(b, btn) {
+  const body = JSON.stringify({ tipo: b.tipo, valor: b.valor });
+  btn.disabled = true;
+  for (let s = 3; s; s--) { btn.textContent = 'Se ejecuta en ' + s + '…'; await new Promise(r => setTimeout(r, 1000)); }
+  try { await api('probar', body); status('Acción enviada'); } catch (e) { status(e.message, true); }
+  btn.textContent = 'Probar en 3 segundos'; btn.disabled = false;
+}
+
+$('add').onclick = () => { change(() => { buttons().push({ texto: 'Nuevo', icono: 'app', color: '#4da3ff', tipo: 'abrir', valor: '' }); sel = buttons().length - 1; }); drawSide(); };
+$('padd').onclick = () => { change(() => { cfg.paginas.push({ nombre: 'Nueva', botones: [] }); page = cfg.paginas.length - 1; sel = -1; }); drawSide(); $('pname').focus(); $('pname').select(); };
+$('pdel').onclick = () => { change(() => { cfg.paginas.splice(page, 1); page = Math.max(0, page - 1); sel = -1; }); drawSide(); status('Página eliminada. Puedes deshacerlo.'); };
+$('pname').oninput = () => change(() => cfg.paginas[page].nombre = $('pname').value, 'pagina' + page);
+const shift = d => { change(() => { cfg.paginas.splice(page + d, 0, cfg.paginas.splice(page, 1)[0]); page += d; }); drawSide(); };
+$('pleft').onclick = () => shift(-1); $('pright').onclick = () => shift(1);
+$('oaddr').oninput = () => change(() => cfg.obs.direccion = $('oaddr').value.trim(), 'oaddr');
+$('okey').oninput = () => change(() => cfg.obs.clave = $('okey').value, 'okey');
+$('save').onclick = save; $('undo').onclick = undo;
+window.addEventListener('keydown', e => {
+  if (recording) {
+    e.preventDefault(); e.stopPropagation();
+    if (/^(Control|Shift|Alt|Meta|OS)/.test(e.code) || e.repeat) return;
+    const k = CODES[e.code] || e.code.replace(/^(Key|Digit)/, '').replace(/^Numpad(\d)$/, 'Num$1');
+    if (!KEYS.includes(k)) return status('Esa tecla no se puede usar', true);
+    return recording.got([e.ctrlKey && 'Ctrl', e.shiftKey && 'Shift', e.altKey && 'Alt', e.metaKey && 'Win'].filter(Boolean), k);
+  }
+  if (!e.ctrlKey || e.altKey || e.shiftKey) return;
+  if (e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+  if (e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); }
+}, true);
+window.addEventListener('beforeunload', e => { if (cfg && text() !== saved) e.preventDefault(); });
+
+(async () => {
+  try {
+    const d = await api('config'); cfg = d.config; version = d.version;
+    if (!cfg.paginas) { cfg.paginas = [{ nombre: 'General', botones: cfg.botones }]; delete cfg.botones; }
+    cfg.paginas.forEach(p => { p.botones = p.botones || []; }); cfg.obs = cfg.obs || {};
+    saved = text(); drawAll(); marks();
+  } catch (e) { status(e.message, true); }
+})();
+</script>
+</body>
+</html>

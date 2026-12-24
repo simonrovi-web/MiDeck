@@ -1,0 +1,9 @@
+# Datos de cada PC: PIN, contraseña de OBS y botones propios
+pin.txt
+config.json
+config.respaldo.json
+*.tmp
+
+# Se generan al compilar o empaquetar
+*.exe
+*.zip
