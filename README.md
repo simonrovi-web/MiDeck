@@ -21,12 +21,17 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 
 ## Empezar
 
-1. Descarga el repositorio con **Code → Download ZIP** y extráelo, o clónalo.
-2. Ejecuta `Compilar.cmd`. Crea `MiDeck.exe` y un `config.json` con botones de ejemplo.
-3. Abre `MiDeck.exe`. Si el firewall pregunta, permite solo **redes privadas**.
-4. En el teléfono, abre la dirección que aparece en la ventana y escribe el PIN.
+1. Descarga `MiDeck.zip` desde [Releases](https://github.com/simonrovi-web/MiDeck/releases/latest) y extráelo.
+2. Abre `MiDeck.exe`. Si el firewall pregunta, permite solo **redes privadas**.
+3. En el teléfono, abre la dirección que aparece en la ventana y escribe el PIN.
 
-El [manual en PDF](docs/manual.pdf) lo explica paso a paso, con solución de problemas. Describe la versión ya compilada en ZIP; si usas este repositorio, compila antes con el paso 2.
+El programa no tiene firma digital, así que Windows puede avisar de que no lo reconoce. Si lo prefieres, compílalo tú mismo.
+
+El [manual en PDF](docs/manual.pdf) lo explica paso a paso, con solución de problemas.
+
+### Compilar desde el código
+
+Descarga o clona el repositorio y ejecuta `Compilar.cmd`. Crea `MiDeck.exe` y un `config.json` con los botones de ejemplo.
 
 ## Cambiar los botones
 
@@ -54,3 +59,7 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 | `editor.html` | Editor visual |
 | `iconos.js` | Iconos que comparten el panel y el editor |
 | `config.ejemplo.json` | Botones de ejemplo |
+
+## Licencia
+
+[MIT](LICENSE)
