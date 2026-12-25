@@ -8,6 +8,12 @@ imagenes/
 sonidos/
 contadores/
 contadores.json
+obs.json
+usos.json
+registro.txt
+registro.anterior.txt
+copias/
+pruebas/salida/
 *.tmp
 
 # Se generan al compilar o empaquetar

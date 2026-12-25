@@ -26,9 +26,20 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Controla un mezclador ATEM de Blackmagic por la red: programa, previo, CUT, AUTO y rótulos.
 - Cambia de altavoces, ajusta el brillo del monitor y cierra programas bloqueados.
 - Lleva contadores que OBS puede mostrar en pantalla.
+- Al conectar OBS, muestra sola una página con tus escenas y fuentes de sonido, que cambia cuando las cambias en OBS.
+- Marca momentos mientras grabas o emites: apunta el minuto en un archivo de texto junto al vídeo.
+- Muestra el chat de Twitch en el teléfono, sin iniciar sesión y solo para leer.
 - Reproduce sonidos en el PC (MP3, WAV, M4A, OGG y otros), cada uno con su volumen.
 - Muestra notas en el teléfono: un guion que avanza solo o una lista de tareas para marcar.
-- Ejecuta acciones automáticas al abrir o cerrar un programa, o a una hora.
+- Ejecuta acciones automáticas al abrir o cerrar un programa, a una hora, o cuando OBS empieza a grabar, termina el directo o cambia de escena.
+- Prepara una escena de OBS con un toque y la emite con otro.
+- Comprueba antes de emitir el micrófono, la escena, el espacio libre y el ATEM.
+- Pone en el ATEM la cámara que elijas para cada escena de OBS.
+- Tiene botones deslizantes para el volumen del PC, de un programa o de una fuente de OBS, y para el brillo.
+- Reúne tus botones más usados en una página de favoritos.
+- Deja elegir el tamaño de los botones en cada teléfono.
+- Guarda una copia de tus botones cada día que los cambias y conserva las 14 últimas.
+- Apunta los fallos en un registro y prepara un informe, sin PIN ni contraseñas, para pedir ayuda.
 - Pasa textos y enlaces entre el teléfono y el PC, y envía fotos del teléfono a una carpeta del PC, sin salir de tu red.
 - Muestra las ventanas abiertas en el PC y permite cambiar entre ellas, minimizarlas o cerrarlas.
 - Suspende, reinicia o apaga el PC, con una cuenta atrás que se puede cancelar.
@@ -76,6 +87,8 @@ El [manual en PDF](docs/manual.pdf) lo explica paso a paso, con solución de pro
 
 Descarga o clona el repositorio y ejecuta `Compilar.cmd`. Crea `MiDeck.exe` y un `config.json` con los botones de ejemplo. `CrearInstalador.cmd` crea además `Instalar-MiDeck.exe`.
 
+`Probar.cmd` pasa las pruebas automáticas, en menos de un minuto. Usa una copia aparte y un OBS simulado: no pulsa teclas, no cambia el sonido y no toca el MiDeck que tengas instalado.
+
 ## Cambiar los botones
 
 Pulsa **Cambiar los botones** en la ventana de MiDeck o abre `http://127.0.0.1:8765/editor` en el PC.
@@ -95,9 +108,10 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 - El teléfono solo puede pulsar botones ya configurados, salvo que añadas el ratón táctil o la pantalla del PC: con ellos puede manejar el PC entero. El botón de ventanas abiertas enseña sus títulos y permite cerrarlas. El de pasar textos y fotos permite leer el texto copiado en el PC, salvo lo que un gestor de contraseñas marque como privado; guardar fotos necesita además tu permiso en el PC. El de control del PC permite forzar el cierre de programas. El editor únicamente responde desde el propio PC.
 - La grabación de macros solo se inicia desde el editor, muestra un aviso mientras dura, se detiene al minuto y no guarda nada hasta que pulsas **Guardar**. No escribas contraseñas mientras grabas.
 - El clima se consulta en [Open-Meteo](https://open-meteo.com/) con la posición aproximada de la ciudad que elijas, y solo si creas un botón de clima.
+- El chat se lee de Twitch con una conexión cifrada y anónima, y solo si creas un botón de chat y lo abres.
 - La conexión es HTTP sin cifrar. Úsalo en tu red de casa, no en redes públicas.
 
-`pin.txt`, `config.json`, `config.respaldo.json`, `telefonos.json`, `notas.json`, `contadores.json` y las carpetas `imagenes`, `sonidos` y `contadores` pueden contener datos privados y están excluidos de Git.
+`pin.txt`, `config.json`, `config.respaldo.json`, `telefonos.json`, `notas.json`, `contadores.json`, `obs.json`, `usos.json`, `registro.txt`, `registro.anterior.txt` y las carpetas `imagenes`, `sonidos`, `contadores` y `copias` pueden contener datos privados y están excluidos de Git.
 
 ## Archivos
 
@@ -110,6 +124,7 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 | `editor.html` | Editor visual |
 | `iconos.js` | Iconos que comparten el panel y el editor |
 | `config.ejemplo.json` | Botones de ejemplo |
+| `Probar.cmd` y `pruebas` | Pruebas automáticas |
 
 NDI® es una marca registrada de Vizrt NDI AB. ATEM es un producto de Blackmagic Design; este proyecto no tiene relación con esa empresa.
 

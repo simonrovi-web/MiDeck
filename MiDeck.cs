@@ -333,6 +333,52 @@ static class Audio
             { "id", k }, { "nombre", apps[k].Name }, { "volumen", (int)Math.Round(apps[k].Level * 100) }, { "silencio", apps[k].Muted } });
     }
 
+    static string ExeOf(string path) { return path == "" ? "" : System.IO.Path.GetFileName(path).ToLowerInvariant(); }
+
+    // Volumen y silencio de cada programa que suena, por el nombre de su archivo.
+    public static Dictionary<string, int[]> ByExe()
+    {
+        var res = new Dictionary<string, int[]>();
+        EachSession((path, v) =>
+        {
+            float x; bool m; int[] one; string exe = ExeOf(path);
+            if (exe == "") return;
+            v.Get(out x); v.GetMute(out m);
+            if (!res.TryGetValue(exe, out one)) res[exe] = one = new[] { 0, 1 };
+            one[0] = Math.Max(one[0], (int)Math.Round(x * 100)); if (!m) one[1] = 0;
+        });
+        return res;
+    }
+
+    public static List<object> Exes()
+    {
+        var res = new SortedDictionary<string, string>();
+        EachSession((path, v) => { if (path != "") res[System.IO.Path.GetFileName(path)] = NameOf(path); });
+        var list = new List<object>();
+        foreach (var one in res) list.Add(new Dictionary<string, object> { { "exe", one.Key }, { "nombre", one.Value } });
+        return list;
+    }
+
+    public static void SetExe(string exe, int level)
+    {
+        string id = ""; exe = exe.ToLowerInvariant();
+        EachSession((path, v) => { if (ExeOf(path) == exe) id = Program.Hash(path.ToLowerInvariant()); });
+        if (id == "") throw new DeckException("Ese programa no está usando el audio");
+        SetApp(id, level);
+    }
+
+    // Los sonidos de Windows, que son los que hacen casi todas las notificaciones.
+    public static void MuteSystem(bool on)
+    {
+#if PRUEBA
+        File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control.log"), "avisos " + on + "\r\n"); // las pruebas no tocan el PC
+#else
+        bool found = false; var g = Guid.Empty;
+        EachSession((path, v) => { if (path == "") { found = true; v.SetMute(on, ref g); } });
+        if (!found) throw new DeckException("Windows no deja cambiar ahora el sonido de sus avisos");
+#endif
+    }
+
     public static string MixerPath(string id)
     {
         string res = "";
@@ -438,6 +484,467 @@ static class Sys
     }
 }
 
+// Página «Mi OBS»: sale sola en el teléfono con las escenas y las fuentes de sonido que haya en OBS, y cambia con ellas.
+// No está en config.json. Lo último que se vio queda en obs.json, para que la página no desaparezca al cerrar OBS.
+static class ObsPage
+{
+    const int Most = 24;
+    class Shot { public List<string> Scenes = new List<string>(), Audio = new List<string>(); public List<Dictionary<string, object>> Pages = new List<Dictionary<string, object>>(), Ready = new List<Dictionary<string, object>>(); public string Stamp = ""; }
+    static volatile Shot now = new Shot();
+    static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "obs.json");
+
+    public static bool Wanted { get { return Json.Str(Json.Obj(Program.Config, "obs"), "pagina") != "False"; } }
+    // Con esta opción, las escenas se preparan con un toque y pasan al aire con otro.
+    public static bool Careful { get { return Json.Str(Json.Obj(Program.Config, "obs"), "preparar") == "True"; } }
+    public static string Stamp { get { return Wanted ? now.Stamp : ""; } }
+    public static int Scenes { get { return now.Scenes.Count; } }
+    public static List<string> Audio { get { return now.Audio; } }
+
+    static List<string> Names(Dictionary<string, object> d, string key)
+    {
+        var res = new List<string>(); object v;
+        var list = d.TryGetValue(key, out v) && !(v is string) ? v as System.Collections.IEnumerable : null;
+        if (list != null) foreach (var o in list) if (o is string && (string)o != "") res.Add((string)o);
+        return res;
+    }
+
+    public static void Load()
+    {
+        try
+        {
+            if (!File.Exists(FileName)) return;
+            var d = Json.Parse(File.ReadAllText(FileName, Encoding.UTF8));
+            now = Make(Names(d, "escenas"), Names(d, "sonido"));
+        }
+        catch (Exception) { Program.Log("obs.json no se puede leer: se hará otra vez al conectar OBS."); }
+    }
+
+    // Lo llama la conexión con OBS cada pocos segundos.
+    public static void Take(List<string> scenes, List<string> audio)
+    {
+        if (scenes.Count == 0) return; // OBS siempre tiene alguna: fue un fallo al leer
+        var was = now;
+        if (string.Join("\n", was.Scenes.ToArray()) == string.Join("\n", scenes.ToArray()) && string.Join("\n", was.Audio.ToArray()) == string.Join("\n", audio.ToArray())) return;
+        now = Make(scenes, audio);
+        try { File.WriteAllText(FileName, Json.Write(new Dictionary<string, object> { { "escenas", scenes }, { "sonido", audio } }), new UTF8Encoding(false)); }
+        catch (Exception e) { Program.Log("No se pudo guardar obs.json: " + e.Message); }
+    }
+
+    static Dictionary<string, object> Button(string text, string icon, string color, string type, string value)
+    {
+        return new Dictionary<string, object> { { "texto", text }, { "icono", icon }, { "color", color }, { "tipo", type }, { "valor", value } };
+    }
+
+    static Shot Make(List<string> scenes, List<string> audio)
+    {
+        var s = new Shot { Scenes = scenes, Audio = audio };
+        if (scenes.Count == 0) return s;
+        s.Pages = Fill(scenes, audio, "escena:"); s.Ready = Fill(scenes, audio, "preparar:");
+        s.Stamp = "-" + Program.Hash(string.Join("\n", scenes.ToArray()) + "\n\n" + string.Join("\n", audio.ToArray()));
+        return s;
+    }
+
+    static List<Dictionary<string, object>> Fill(List<string> scenes, List<string> audio, string how)
+    {
+        var all = new List<object>(); var res = new List<Dictionary<string, object>>();
+        foreach (string n in scenes) all.Add(Button(n, "escena", "#4da3ff", "obs", how + n));
+        foreach (string n in audio) all.Add(Button(n, "micro", "#ff4d5e", "obs", "silenciar:" + n));
+        all.Add(Button("Comprobar", "lista", "#f5b83d", "revisar", ""));
+        all.Add(Button("Panel OBS", "mezcla", "#3ecf8e", "panelobs", ""));
+        for (int i = 0; i < all.Count; i += Most)
+            res.Add(new Dictionary<string, object> { { "nombre", i == 0 ? "Mi OBS" : "Mi OBS " + (i / Most + 1) }, { "botones", all.GetRange(i, Math.Min(Most, all.Count - i)) } });
+        return res;
+    }
+
+    // Se pone detrás de la página con más botones de OBS; si no hay ninguna, al final.
+    public static void Put(List<Dictionary<string, object>> pages, Func<Dictionary<string, object>, List<Dictionary<string, object>>> buttons)
+    {
+        var mine = Careful ? now.Ready : now.Pages;
+        if (mine.Count == 0 || !Wanted) return;
+        int at = -1, best = 0;
+        for (int i = 0; i < pages.Count; i++)
+        {
+            int n = Json.Str(pages[i], "carpeta") != "" ? 0 : buttons(pages[i]).FindAll(b => Json.Str(b, "tipo") == "obs" || Json.Str(b, "tipo") == "panelobs").Count;
+            if (n > best) { best = n; at = i; }
+        }
+        pages.InsertRange(at < 0 ? pages.Count : at + 1, mine);
+    }
+
+    static string Many(int n, string one, string more) { return n + " " + (n == 1 ? one : more); }
+
+    public static string Text()
+    {
+        if (now.Scenes.Count == 0) return "OBS está conectado. Leyendo tus escenas…";
+        string found = Many(now.Scenes.Count, "escena", "escenas") + " y " + Many(now.Audio.Count, "fuente de sonido", "fuentes de sonido");
+        return "OBS está conectado: " + found + "." + (Wanted ? " Ya salen en el teléfono, en la página «Mi OBS»." : "");
+    }
+}
+
+// Registro de avisos y errores (registro.txt), para saber qué falló. No guarda lo que se escribe ni lo que se copia.
+static class Diary
+{
+    const int Most = 512 * 1024;
+    static readonly object gate = new object();
+    static readonly string Dir = AppDomain.CurrentDomain.BaseDirectory;
+    static readonly string FileName = Path.Combine(Dir, "registro.txt"), Old = Path.Combine(Dir, "registro.anterior.txt");
+    static readonly DateTime began = DateTime.Now;
+    static string last = ""; static int times;
+
+    static string Now() { return DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  "; }
+
+    public static void Add(string s, int most)
+    {
+        s = (s ?? "").Replace("\r", " ").Replace("\n", " ");
+        if (s.Length > most) s = s.Substring(0, most) + "…";
+        lock (gate)
+        {
+            if (s == last) { times++; return; }
+            string line = (times > 0 ? Now() + "(el aviso anterior se repitió " + times + (times == 1 ? " vez)" : " veces)") + "\r\n" : "") + Now() + s + "\r\n";
+            last = s; times = 0;
+            try
+            {
+                var f = new FileInfo(FileName);
+                if (f.Exists && f.Length > Most) { File.Delete(Old); File.Move(FileName, Old); }
+                File.AppendAllText(FileName, line, new UTF8Encoding(false));
+            }
+            catch (Exception) { }
+        }
+    }
+
+    // Quita lo que no debe salir de este PC: PIN, contraseña de OBS, carpeta del usuario y direcciones de red.
+    public static string Clean(string s)
+    {
+        foreach (string secret in new[] { Program.Pin, Json.Str(Json.Obj(Program.Config, "obs"), "clave") }) if (secret != null && secret.Length > 3) s = s.Replace(secret, "••••");
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (home.Length > 3) s = System.Text.RegularExpressions.Regex.Replace(s, System.Text.RegularExpressions.Regex.Escape(home), "%USERPROFILE%", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return System.Text.RegularExpressions.Regex.Replace(s, "\\b(?!127\\.)\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b", "x.x.x.x");
+    }
+
+    public static string Report()
+    {
+        string win = "Windows";
+        try { using (var k = Registry.LocalMachine.OpenSubKey("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion")) if (k != null) win = k.GetValue("ProductName") + ", compilación " + k.GetValue("CurrentBuild"); } catch (Exception) { }
+        string atem = Atem.Address == "" ? "sin configurar" : Atem.Connected ? "conectado, " + Atem.Product : Atem.Status();
+        var lines = new string[0];
+        lock (gate) try { if (File.Exists(FileName)) lines = File.ReadAllLines(FileName, Encoding.UTF8); } catch (Exception) { }
+        int from = Math.Max(0, lines.Length - 80);
+        return Clean("Informe de MiDeck " + Updates.Version + "\r\n" + win + "\r\nAbierto desde: " + began.ToString("yyyy-MM-dd HH:mm") +
+            "\r\nOBS: " + (Program.Obs.Connected ? "conectado" : Program.Obs.Refused ? "contraseña rechazada" : "sin conexión") + "\r\nATEM: " + atem +
+            "\r\nBotones: " + Program.Buttons().Count + "\r\n\r\nÚltimos avisos:\r\n" + (lines.Length == 0 ? "Ninguno" : string.Join("\r\n", lines, from, lines.Length - from)) + "\r\n");
+    }
+}
+
+// Copias automáticas de los botones: una por cada día con cambios, las 14 últimas. No llevan la contraseña de OBS.
+static class Copies
+{
+    const int Most = 14;
+    static readonly object gate = new object();
+    static readonly string Dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "copias");
+
+    static bool Good(string day) { return System.Text.RegularExpressions.Regex.IsMatch(day, "^\\d{4}-\\d\\d-\\d\\d\\z"); }
+
+    // Los días que tienen copia, el más reciente primero.
+    static List<string> Days()
+    {
+        var res = new List<string>();
+        if (Directory.Exists(Dir)) foreach (string f in Directory.GetFiles(Dir, "*.json")) if (Good(Path.GetFileNameWithoutExtension(f))) res.Add(Path.GetFileNameWithoutExtension(f));
+        res.Sort(); res.Reverse();
+        return res;
+    }
+
+    public static void Keep(string config)
+    {
+        try
+        {
+            var c = Json.Parse(config); var o = Json.Obj(c, "obs");
+            if (o != null) o.Remove("clave");
+            string text = Json.Write(c);
+            lock (gate)
+            {
+                var days = Days();
+                if (days.Count > 0 && File.ReadAllText(Path.Combine(Dir, days[0] + ".json"), Encoding.UTF8) == text) return;
+                Directory.CreateDirectory(Dir);
+                string file = Path.Combine(Dir, DateTime.Now.ToString("yyyy-MM-dd") + ".json"), tmp = file + ".tmp";
+                File.WriteAllText(tmp, text, new UTF8Encoding(false));
+                File.Delete(file); File.Move(tmp, file);
+                days = Days();
+                for (int i = Most; i < days.Count; i++) File.Delete(Path.Combine(Dir, days[i] + ".json"));
+            }
+        }
+        catch (Exception e) { Program.Log("No se pudo guardar la copia del día: " + e.Message); }
+    }
+
+    public static List<object> List()
+    {
+        var res = new List<object>();
+        lock (gate)
+            foreach (string day in Days())
+                try
+                {
+                    var pages = Program.Items(Json.Parse(File.ReadAllText(Path.Combine(Dir, day + ".json"), Encoding.UTF8)), "paginas"); int n = 0;
+                    foreach (var p in pages) n += Program.Items(p, "botones").Count;
+                    res.Add(new Dictionary<string, object> { { "dia", day }, { "paginas", pages.Count }, { "botones", n } });
+                }
+                catch (Exception) { } // una copia dañada no se ofrece
+        return res;
+    }
+
+    public static string Get(string day)
+    {
+        lock (gate)
+        {
+            if (!Good(day) || !File.Exists(Path.Combine(Dir, day + ".json"))) throw new DeckException("Esa copia ya no existe");
+            return File.ReadAllText(Path.Combine(Dir, day + ".json"), Encoding.UTF8);
+        }
+    }
+
+    // Todo el texto de las copias, para no borrar un sonido que todavía use alguna.
+    public static string All()
+    {
+        var s = new StringBuilder();
+        lock (gate) foreach (string day in Days()) s.Append(File.ReadAllText(Path.Combine(Dir, day + ".json"), Encoding.UTF8));
+        return s.ToString();
+    }
+}
+
+// Página «Favoritos»: los botones marcados en el editor y los que más se usan. No está en config.json.
+// Los más usados se eligen una vez al día, para que no cambien de sitio mientras se trabaja.
+static class Favs
+{
+    const int Most = 12, Least = 4; const double Enough = 3;
+    static readonly object gate = new object();
+    static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "usos.json");
+    static readonly Dictionary<string, double> count = new Dictionary<string, double>();
+    static HashSet<string> chosen = new HashSet<string>();
+    static string day = ""; static bool dirty; static DateTime saved;
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Dictionary<string, object>, string> keys = new System.Runtime.CompilerServices.ConditionalWeakTable<Dictionary<string, object>, string>();
+
+    static string Mode { get { return Json.Str(Program.Config, "favoritos"); } }
+    static string Key(Dictionary<string, object> b)
+    {
+        return keys.GetValue(b, x => { object v; x.TryGetValue("valor", out v); return Program.Hash(Json.Str(x, "tipo") + "\n" + Json.Write(v) + "\n" + Json.Str(x, "texto")); });
+    }
+    public static string Stamp { get { if (Mode != "") return ""; lock (gate) { var l = new List<string>(chosen); l.Sort(); return l.Count == 0 ? "" : "-" + Program.Hash(string.Join(",", l.ToArray())); } } }
+
+    public static void Load()
+    {
+        try
+        {
+            if (!File.Exists(FileName)) return;
+            var d = Json.Parse(File.ReadAllText(FileName, Encoding.UTF8)); object v;
+            lock (gate)
+            {
+                day = Json.Str(d, "dia");
+                var c = Json.Obj(d, "cuenta");
+                if (c != null) foreach (var one in c) count[one.Key] = Convert.ToDouble(one.Value, System.Globalization.CultureInfo.InvariantCulture);
+                if (d.TryGetValue("elegidos", out v) && v is System.Collections.IEnumerable && !(v is string)) foreach (var o in (System.Collections.IEnumerable)v) if (o is string) chosen.Add((string)o);
+            }
+        }
+        catch (Exception) { Program.Log("usos.json no se puede leer: la página Favoritos empieza de cero."); }
+    }
+
+    public static void Save(bool now)
+    {
+        lock (gate)
+        {
+            if (!dirty || (!now && (DateTime.UtcNow - saved).TotalSeconds < 30)) return;
+            dirty = false; saved = DateTime.UtcNow;
+            try { File.WriteAllText(FileName, Json.Write(new Dictionary<string, object> { { "dia", day }, { "cuenta", count }, { "elegidos", new List<string>(chosen) } }), new UTF8Encoding(false)); }
+            catch (Exception e) { Program.Log("No se pudo guardar usos.json: " + e.Message); }
+        }
+    }
+
+    public static void Used(Dictionary<string, object> b)
+    {
+        lock (gate) { double n; string k = Key(b); count.TryGetValue(k, out n); count[k] = n + 1; dirty = true; }
+        Save(false);
+    }
+
+    static void Choose(List<Dictionary<string, object>> all)
+    {
+        string today = DateTime.Now.ToString("yyyy-MM-dd");
+        if (day == today && (chosen.Count > 0 || !dirty)) return;
+        if (day != today)
+        {
+            // Lo que se usaba hace semanas va perdiendo peso.
+            if (day != "") foreach (string k in new List<string>(count.Keys)) if ((count[k] *= 0.95) < 0.3) count.Remove(k);
+            day = today; dirty = true;
+        }
+        var here = new HashSet<string>(); double n;
+        foreach (var b in all)
+        {
+            string t = Json.Str(b, "tipo"), k = Key(b);
+            if (t != "energia" && t != "info" && count.TryGetValue(k, out n) && n >= Enough) here.Add(k);
+        }
+        var best = new List<string>(here);
+        best.Sort((x, y) => count[y] != count[x] ? count[y].CompareTo(count[x]) : string.CompareOrdinal(x, y));
+        if (best.Count > Most) best.RemoveRange(Most, best.Count - Most);
+        var res = best.Count >= Least ? new HashSet<string>(best) : new HashSet<string>();
+        if (!res.SetEquals(chosen)) { chosen = res; dirty = true; }
+    }
+
+    // La pone la primera. Los botones van en el mismo orden que en sus páginas.
+    public static void Put(List<Dictionary<string, object>> pages, Func<Dictionary<string, object>, List<Dictionary<string, object>>> buttons)
+    {
+        string mode = Mode;
+        if (mode == "no") return;
+        var all = new List<Dictionary<string, object>>(); var seen = new HashSet<string>(); var list = new List<object>();
+        foreach (var p in pages) all.AddRange(buttons(p));
+        foreach (var b in all) if (Json.Str(b, "favorito") == "True" && list.Count < 24 && seen.Add(Key(b))) list.Add(b);
+        if (mode == "") lock (gate)
+        {
+            Choose(all);
+            foreach (var b in all) if (list.Count < Most && chosen.Contains(Key(b)) && seen.Add(Key(b))) list.Add(b);
+        }
+        if (list.Count == 0) return;
+        string name = pages.Exists(p => Json.Str(p, "nombre") == "Favoritos") ? "Más usados" : "Favoritos";
+        pages.Insert(0, new Dictionary<string, object> { { "nombre", name }, { "generada", true }, { "botones", list } });
+    }
+}
+
+// Botones deslizador: volumen del PC, de un programa o de una fuente de OBS, y brillo.
+static class Level
+{
+    public static void Check(string v)
+    {
+        if (v == "volumen" || v == "brillo" || (v.StartsWith("obs:") && v.Length > 4)) return;
+        if (v.StartsWith("programa:") && v.Length > 13 && v.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && v.IndexOfAny(Path.GetInvalidFileNameChars(), 9) < 0) return;
+        throw new DeckException("elige qué cambia el deslizador");
+    }
+
+    // Nivel de 0 a 100, o -1 si ahora no se puede cambiar. "apps" guarda la lista de programas mientras se atiende una consulta.
+    public static Dictionary<string, object> State(string v, ref Dictionary<string, int[]> apps)
+    {
+        var res = new[] { -1, 0 };
+        try
+        {
+            if (v == "volumen") res = new[] { Audio.Volume(), Audio.Muted(false) ? 1 : 0 };
+            else if (v == "brillo") res[0] = Bright.Quick();
+            else if (v.StartsWith("obs:")) res = Program.Obs.LevelOf(v.Substring(4));
+            else { if (apps == null) apps = Audio.ByExe(); int[] one; if (apps.TryGetValue(v.Substring(9).ToLowerInvariant(), out one)) res = one; }
+        }
+        catch (DeckException) { }
+        return new Dictionary<string, object> { { "v", res[0] }, { "mudo", res[1] == 1 } };
+    }
+
+    public static void Set(string v, int n)
+    {
+        n = Math.Max(0, Math.Min(100, n));
+        if (v == "volumen") Audio.SetVolume(n);
+        else if (v == "brillo") Bright.Set(0, n);
+        else if (v.StartsWith("obs:")) Program.Obs.Set("volumen", v.Substring(4), n, 0);
+        else Audio.SetExe(v.Substring(9), n);
+    }
+
+    // Un toque sin deslizar silencia o vuelve a activar.
+    public static void Toggle(string v)
+    {
+        if (v == "volumen") Audio.ToggleMute(false);
+        else if (v == "brillo") throw new DeckException("Desliza el dedo hacia arriba o abajo para cambiar el brillo");
+        else if (v.StartsWith("obs:")) Program.Obs.Do("silenciar:" + v.Substring(4));
+        else Audio.SetExe(v.Substring(9), -1);
+    }
+}
+
+// Avisa cuando en OBS se empieza o se deja de grabar o emitir, o cambia la escena.
+static class ObsWatch
+{
+    static bool known, rec, live; static string scene = ""; static DateTime lost = DateTime.MaxValue;
+
+    // Con cámaras o acciones unidas a escenas se mira más a menudo.
+    public static bool Fast { get { return AtemLink.Any || Auto.WantsScenes; } }
+
+    static void Recording(bool on) { if (rec == on) return; rec = on; Auto.Happened(on ? "graba" : "nograba", ""); }
+    static void Live(bool on) { if (live == on) return; live = on; Auto.Happened(on ? "emite" : "noemite", ""); }
+
+    public static void Step(bool r, bool l, string s)
+    {
+        lost = DateTime.MaxValue;
+        // La primera vez solo se apunta: lo que ya estaba en marcha no cuenta.
+        if (!known) { known = true; rec = r; live = l; scene = s; return; }
+        Recording(r); Live(l); Scene(s);
+    }
+
+    public static void Scene(string s)
+    {
+        if (s == "" || s == scene) return;
+        bool had = scene != ""; scene = s;
+        if (had) { AtemLink.Go(s); Auto.Happened("escenaobs", s); }
+    }
+
+    // Sin conexión. Si OBS no vuelve en 10 segundos, la grabación y el directo se dan por terminados.
+    public static void Gone()
+    {
+        if (!known) return;
+        scene = "";
+        if (lost == DateTime.MaxValue) lost = DateTime.UtcNow;
+        if ((DateTime.UtcNow - lost).TotalSeconds > 10) { Recording(false); Live(false); }
+    }
+}
+
+// Pone en el ATEM la cámara elegida para cada escena de OBS.
+static class AtemLink
+{
+    static readonly object gate = new object();
+    static string want; static bool busy;
+
+    static Dictionary<string, object> Map { get { return Json.Obj(Json.Obj(Program.Config, "atem"), "escenas"); } }
+    public static bool Any { get { var m = Map; return m != null && m.Count > 0 && Atem.Address != ""; } }
+
+    public static void Go(string scene)
+    {
+        if (!Any) return;
+        string id = Json.Str(Map, scene);
+        if (id == "") return;
+        lock (gate)
+        {
+            want = (Json.Str(Json.Obj(Program.Config, "atem"), "mezcla") == "True" ? "mezcla:" : "programa:") + id;
+            if (busy) return;
+            busy = true;
+        }
+        new Thread(Work) { IsBackground = true }.Start();
+    }
+
+    static void Work()
+    {
+        while (true)
+        {
+            string v;
+            lock (gate) { v = want; want = null; if (v == null) { busy = false; return; } }
+            // Durante una transición, el ATEM no acepta otra: se espera un poco, salvo que ya se pida otra cámara.
+            for (int i = 0; ; i++)
+            {
+                try { if (!Atem.On("programa:" + v.Split(':')[1])) Atem.Do(v); break; }
+                catch (DeckException e) { if (i >= 20 || !Atem.On("auto")) { Program.Log("Cámara según la escena: " + e.Message); break; } }
+                catch (Exception e) { Program.Log("Cámara según la escena: " + e.Message); break; }
+                lock (gate) if (want != null) break;
+                Thread.Sleep(150);
+            }
+        }
+    }
+}
+
+// Comprobación antes de emitir o grabar: cada línea dice si está bien, si conviene mirarla o si está mal.
+static class Review
+{
+    public static Dictionary<string, object> Get()
+    {
+        var rows = new List<object>();
+        Action<string, string, string> row = (name, state, text) => rows.Add(new Dictionary<string, object> { { "nombre", name }, { "estado", state }, { "texto", text } });
+        bool obs = false;
+        try { obs = Program.Obs.Review(row); }
+        catch (DeckException) { rows.Clear(); }
+        if (!obs) row("OBS", "mal", "No está conectado. Ábrelo en el PC.");
+        if (Atem.Address != "")
+        {
+            if (!Atem.Connected) row("ATEM", "mal", Atem.Status());
+            else if (Atem.On("negro")) row("ATEM", "mal", "La salida está fundida a negro.");
+            else row("ATEM", "bien", "Al aire: " + Atem.OnAir + ".");
+        }
+        return new Dictionary<string, object> { { "filas", rows }, { "conectado", obs }, { "grabando", Program.Obs.Recording }, { "directo", Program.Obs.Streaming } };
+    }
+}
+
 // Cliente mínimo de obs-websocket 5 (incluido en OBS 28 o posterior).
 class Obs
 {
@@ -493,12 +1000,18 @@ class Obs
             {
                 lock (gate) Drop();
                 var de = e as DeckException;
+                ObsWatch.Gone();
                 string msg = de != null ? de.Message : "";
                 if (msg != "" && msg != lastError) Program.Log("OBS: " + msg);
                 lastError = msg;
                 wake.WaitOne(3000);
             }
-            Thread.Sleep(700);
+            if (!Connected || !ObsWatch.Fast) { Thread.Sleep(700); continue; }
+            for (int i = 0; i < 5 && Connected; i++)
+            {
+                Thread.Sleep(130);
+                lock (gate) try { if (ws != null) Glance(); } catch (Exception) { Drop(); }
+            }
         }
     }
 
@@ -508,7 +1021,7 @@ class Obs
         if (Connected && (Streaming || Recording)) lostUntil = DateTime.UtcNow.AddSeconds(20);
         On = new HashSet<string>(); alerts = new List<string>(); quietSince = DateTime.MaxValue;
         Connected = false; Recording = false; Streaming = false; Dropping = false; Scene = "";
-        Muted = new HashSet<string>();
+        Muted = new HashSet<string>(); heardOf = null; nextLists = DateTime.MinValue;
         if (ws != null) { ws.Dispose(); ws = null; }
     }
 
@@ -594,9 +1107,35 @@ class Obs
         }
     }
 
+    // Cuenta las grabaciones, para que cada una tenga su lista de momentos.
+    int runs; bool wasRecording;
+    void Seen(bool on) { if (on && !wasRecording) runs++; wasRecording = on; }
+
+    static double Seconds(Dictionary<string, object> status)
+    {
+        if (Json.Str(status, "outputActive") != "True") return -1;
+        double s = 0, n;
+        foreach (string p in Json.Str(status, "outputTimecode").Split(':')) { double.TryParse(p, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out n); s = s * 60 + n; }
+        return s;
+    }
+
+    // Segundos que llevan la grabación y el directo (-1 si no están en marcha) y la carpeta de los vídeos, si es de este PC.
+    public void Times(out double rec, out double live, out int run, out string dir)
+    {
+        double a = -1, b = -1; int n = 0; string d = "";
+        Act(delegate
+        {
+            a = Seconds(Request("GetRecordStatus", null, false)); b = Seconds(Request("GetStreamStatus", null, false));
+            Seen(a >= 0); n = runs;
+            if (Here) d = Json.Str(Request("GetRecordDirectory", null, true), "recordDirectory");
+        });
+        rec = a; live = b; run = n; dir = d;
+    }
+
     void Refresh()
     {
         Recording = Json.Str(Request("GetRecordStatus", null, true), "outputActive") == "True";
+        Seen(Recording);
         var live = Request("GetStreamStatus", null, true);
         Streaming = Json.Str(live, "outputActive") == "True";
         Watch(live);
@@ -611,8 +1150,118 @@ class Obs
             if (Json.Str(r, "inputMuted") == "True") muted.Add(name);
         }
         Muted = muted;
+        Studio = Json.Str(Request("GetStudioModeEnabled", null, true), "studioModeEnabled") == "True";
+        Preview = Studio ? Json.Str(Request("GetCurrentPreviewScene", null, true), "currentPreviewSceneName") : "";
+        levels = ReadLevels();
         On = ReadOn();
+        ObsWatch.Step(Recording, Streaming, Scene);
         Look(live);
+        if (DateTime.UtcNow >= nextLists) { nextLists = DateTime.UtcNow.AddSeconds(3); Lists(); }
+    }
+
+    volatile bool Studio; volatile string Preview = "";
+    volatile Dictionary<string, int[]> levels = new Dictionary<string, int[]>();
+    DateTime prepared; volatile string preparedName = "";
+
+    // Volumen y silencio de las fuentes que tienen un botón deslizador.
+    Dictionary<string, int[]> ReadLevels()
+    {
+        var res = new Dictionary<string, int[]>();
+        foreach (var b in Program.Buttons())
+        {
+            string v = Json.Str(b, "valor");
+            if (Json.Str(b, "tipo") != "nivel" || !v.StartsWith("obs:") || res.ContainsKey(v.Substring(4))) continue;
+            var vol = Request("GetInputVolume", Arg("inputName", v.Substring(4)), true);
+            if (vol != null) res[v.Substring(4)] = new[] { Percent(vol), Json.Str(Request("GetInputMute", Arg("inputName", v.Substring(4)), true), "inputMuted") == "True" ? 1 : 0 };
+        }
+        return res;
+    }
+    static int Percent(Dictionary<string, object> vol) { return (int)Math.Round(Math.Min(1, Math.Pow(Num(vol, "inputVolumeMul"), 1 / 3.0)) * 100); }
+    public int[] LevelOf(string name) { int[] one; return Connected && levels.TryGetValue(name, out one) ? one : new[] { -1, 0 }; }
+
+    // Mira solo la escena, entre dos lecturas completas.
+    void Glance()
+    {
+        string s = Json.Str(Request("GetCurrentProgramScene", null, true), "currentProgramSceneName");
+        if (s == "") return;
+        Scene = s; ObsWatch.Scene(s);
+    }
+
+    // true si es la escena preparada en el modo estudio y todavía no está al aire.
+    public bool IsNext(string v)
+    {
+        string name = v.StartsWith("escena:") ? v.Substring(7) : v.StartsWith("preparar:") ? v.Substring(9) : "";
+        if (v.StartsWith("preparar:") && preparedName != name) return false; // con un toque más todavía no saldría al aire
+        return name != "" && Connected && Studio && Preview == name && Scene != name;
+    }
+
+    // El primer toque prepara la escena en el modo estudio; el segundo la pasa al aire.
+    // Al emitir, OBS deja preparada la escena anterior: esa no cuenta, para que nunca salga al aire con un solo toque.
+    void Prepare(string name)
+    {
+        if (Json.Str(Request("GetCurrentProgramScene", null, false), "currentProgramSceneName") == name) throw new DeckException("«" + name + "» ya está al aire");
+        bool on = Json.Str(Request("GetStudioModeEnabled", null, false), "studioModeEnabled") == "True";
+        if (on && preparedName == name && Json.Str(Request("GetCurrentPreviewScene", null, true), "currentPreviewSceneName") == name)
+        {
+            // Un doble toque sin querer no la pasa al aire.
+            if ((DateTime.UtcNow - prepared).TotalMilliseconds < 600) return;
+            Request("TriggerStudioModeTransition", null, false);
+            preparedName = "";
+            return;
+        }
+        if (!on) Request("SetStudioModeEnabled", Arg("studioModeEnabled", true), false);
+        Request("SetCurrentPreviewScene", Arg("sceneName", name), false);
+        preparedName = name; prepared = DateTime.UtcNow;
+    }
+
+    public bool Review(Action<string, string, string> row)
+    {
+        if (!Connected) return false;
+        Act(delegate
+        {
+            string scene = Json.Str(Request("GetCurrentProgramScene", null, false), "currentProgramSceneName"); object v; int all = 0, seen = 0;
+            var items = Request("GetSceneItemList", Arg("sceneName", scene), true);
+            if (items != null && items.TryGetValue("sceneItems", out v) && v is System.Collections.IEnumerable) foreach (var o in (System.Collections.IEnumerable)v) { all++; if (Json.Str(o as Dictionary<string, object>, "sceneItemEnabled") == "True") seen++; }
+            row("Escena", seen > 0 ? "bien" : "mal", "Al aire: «" + scene + "»" + (seen > 0 ? "." : all == 0 ? ", pero está vacía." : ", pero todos sus elementos están ocultos."));
+
+            var mics = new List<string>(); var off = new List<string>();
+            var special = Request("GetSpecialInputs", null, true);
+            for (int i = 1; i < 5; i++)
+            {
+                string name = Json.Str(special, "mic" + i);
+                if (name == "") continue;
+                mics.Add(name);
+                if (Json.Str(Request("GetInputMute", Arg("inputName", name), true), "inputMuted") == "True") off.Add(name);
+            }
+            bool win = false; try { win = Audio.Muted(true); } catch (DeckException) { }
+            if (win) row("Micrófono", "mal", "Está silenciado en Windows.");
+            else if (mics.Count == 0) row("Micrófono", "ojo", "No hay ninguno en Ajustes → Audio de OBS. Si lo has añadido a la escena, comprueba que se oye.");
+            else if (off.Count == mics.Count) row("Micrófono", "mal", "Está silenciado en OBS.");
+            else if (off.Count > 0) row("Micrófono", "ojo", "Silenciado en OBS: " + string.Join(", ", off.ToArray()) + ".");
+            else row("Micrófono", "bien", "Activado: " + string.Join(", ", mics.ToArray()) + ".");
+
+            double free = Num(Request("GetStats", null, true), "availableDiskSpace") / 1024;
+            if (free > 0) row("Espacio para grabar", free < 5 ? "mal" : free < 20 ? "ojo" : "bien", "Quedan " + Math.Floor(free) + " GB.");
+        });
+        return true;
+    }
+
+    DateTime nextLists; string heardOf; List<string> audible = new List<string>();
+
+    // Escenas y fuentes con sonido, para la página «Mi OBS». Solo se pregunta por el sonido cuando cambian las fuentes.
+    void Lists()
+    {
+        var scenes = new List<string>(); var inputs = new List<string>();
+        Collect(Request("GetSceneList", null, true), "scenes", "sceneName", scenes);
+        scenes.Reverse(); // OBS las da de abajo arriba
+        Collect(Request("GetInputList", null, true), "inputs", "inputName", inputs);
+        string all = string.Join("\n", inputs.ToArray());
+        if (all != heardOf)
+        {
+            audible = inputs.FindAll(n => Request("GetInputVolume", Arg("inputName", n), true) != null);
+            heardOf = all;
+        }
+        ObsPage.Take(scenes, audible);
     }
 
     volatile HashSet<string> On = new HashSet<string>();
@@ -929,6 +1578,8 @@ class Obs
                 {
                     Collect(Request("GetSceneList", null, true), "scenes", "sceneName", scenes);
                     Collect(Request("GetInputList", null, true), "inputs", "inputName", inputs);
+                    scenes.Reverse();
+                    if (ObsPage.Audio.Count > 0) inputs = inputs.FindAll(ObsPage.Audio.Contains); // solo las que suenan
                     foreach (string s in scenes) Collect(Request("GetSceneItemList", Arg("sceneName", s), true), "sceneItems", "sourceName", items);
                 }
             }
@@ -995,6 +1646,7 @@ class Obs
                 string scene = Json.Str(Request("GetCurrentProgramScene", null, false), "currentProgramSceneName");
                 if (Item(scene, v.Substring(9), false) < 0) throw new DeckException("«" + v.Substring(9) + "» no está en la escena actual");
             }
+            else if (v.StartsWith("preparar:")) Prepare(v.Substring(9));
             else if (v.StartsWith("escena:")) Request("SetCurrentProgramScene", Arg("sceneName", v.Substring(7)), false);
             else if (v.StartsWith("silenciar:")) Request("ToggleInputMute", Arg("inputName", v.Substring(10)), false);
             else throw new DeckException("Acción de OBS desconocida: " + v);
@@ -1007,6 +1659,7 @@ class Obs
         if (v == "stream") return Streaming;
         if (v == "grabar") return Recording;
         if (v.StartsWith("escena:")) return Scene == v.Substring(7);
+        if (v.StartsWith("preparar:")) return Scene == v.Substring(9);
         if (v.StartsWith("silenciar:")) return Muted.Contains(v.Substring(10));
         return On.Contains(v);
     }
@@ -1842,6 +2495,7 @@ static class Sounds
             if (!Directory.Exists(Dir)) return;
             string used = "", app = AppDomain.CurrentDomain.BaseDirectory;
             foreach (string f in new[] { "config.json", "config.respaldo.json" }) if (File.Exists(Path.Combine(app, f))) used += File.ReadAllText(Path.Combine(app, f), Encoding.UTF8);
+            used += Copies.All();
             foreach (string f in Directory.GetFiles(Dir))
                 if (Good(Path.GetFileName(f)) && !used.Contains(Path.GetFileName(f)) && DateTime.UtcNow - File.GetCreationTimeUtc(f) > TimeSpan.FromDays(1)) File.Delete(f);
         }
@@ -2013,6 +2667,24 @@ static class Bright
         }
     }
 
+    static volatile int quick = -1; static int asking; static DateTime askAt;
+
+    // Último brillo conocido, sin esperar al monitor: se pregunta aparte cada 15 segundos.
+    public static int Quick()
+    {
+        if (DateTime.UtcNow > askAt && Interlocked.Exchange(ref asking, 1) == 0)
+        {
+            askAt = DateTime.UtcNow.AddSeconds(15);
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { List(); lock (gate) { int n = -1; foreach (var m in known) n = Math.Max(n, m.Value); quick = n; } }
+                catch (Exception e) { Program.Log("Brillo: " + e.Message); }
+                finally { Interlocked.Exchange(ref asking, 0); }
+            });
+        }
+        return quick;
+    }
+
     // which 0: todos los monitores.
     public static void Set(int which, int level)
     {
@@ -2033,6 +2705,7 @@ static class Bright
                 known[k] = level; done = true;
             });
         }
+        if (done) quick = level;
         if (!done) throw new DeckException("El monitor no deja cambiar el brillo desde el PC. Mira si tiene DDC/CI en su menú y actívalo");
     }
 }
@@ -2154,7 +2827,7 @@ static class Macros
         switch (kind)
         {
             case "teclas": return "atajo"; case "abrir": return "abrir"; case "obs": case "esperarobs": return "OBS"; case "atem": return "ATEM";
-            case "microfono": return "micrófono"; case "audio": return "sonido"; case "salida": return "dispositivo de sonido"; default: return kind;
+            case "microfono": return "micrófono"; case "audio": return "sonido"; case "momento": return "marcar momento"; case "salida": return "dispositivo de sonido"; default: return kind;
         }
     }
 
@@ -2217,7 +2890,7 @@ static class Macros
             lock (running)
             {
                 running.Remove(key); j.Error = error; j.Ended = true;
-                if (j.Late && error != "") { failId++; failText = title + ". " + error; }
+                if (j.Late && error != "") { failId++; failText = title + ". " + error; Program.Log("Macro: " + error); }
             }
             j.End.Set();
         }) { IsBackground = true }.Start();
@@ -2238,6 +2911,280 @@ static class Macros
 
     // Último fallo de una macro larga, para que lo diga el teléfono.
     public static Dictionary<string, object> Fail() { lock (running) return new Dictionary<string, object> { { "id", failId }, { "texto", failText } }; }
+}
+
+// Momentos: apuntan el minuto de la grabación en un archivo de texto, uno por grabación, junto a los vídeos de OBS.
+// El valor es "segundos:nombre"; los segundos se restan, porque el botón se toca después de que pase algo.
+static class Moments
+{
+    static readonly object gate = new object();
+    static string session = "", file = ""; static int count; static double last;
+
+    static void Split(string v, out int back, out string label)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(v, "^(\\d{1,3}):(.*)$", System.Text.RegularExpressions.RegexOptions.Singleline);
+        back = m.Success ? int.Parse(m.Groups[1].Value) : 0;
+        label = (m.Success ? m.Groups[2].Value : v).Replace("\r", " ").Replace("\n", " ").Trim();
+        if (label == "") label = "Momento";
+    }
+
+    public static void Check(string v)
+    {
+        int back; string label; Split(v, out back, out label);
+        if (back > 120) throw new DeckException("un momento puede empezar 120 segundos antes como mucho");
+        if (label.Length > 100) throw new DeckException("el nombre del momento puede tener 100 letras como mucho");
+    }
+
+    static string Clock(double s) { var t = TimeSpan.FromSeconds(Math.Max(0, Math.Floor(s))); return ((int)t.TotalHours).ToString("00") + t.ToString("\\:mm\\:ss"); }
+
+    static string Folder(string dir)
+    {
+        try { if (dir != "" && Directory.Exists(dir)) return dir; } catch (Exception) { }
+        return Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+    }
+
+    public static string Add(string v)
+    {
+        int back; string label; Split(v, out back, out label);
+        lock (gate)
+        {
+            string dir; int run; double rec, live;
+            Program.Obs.Times(out rec, out live, out run, out dir);
+            if (rec < 0 && live < 0) throw new DeckException("No estás grabando ni en directo");
+            double at = rec >= 0 ? rec : live;
+            string now = (rec >= 0 ? "grabación " : "directo ") + run;
+            if (now != session || at < last)
+            {
+                var began = DateTime.Now.AddSeconds(-at);
+                file = Path.Combine(Folder(dir), "Momentos " + began.ToString("yyyy-MM-dd HH-mm-ss") + ".txt");
+                session = now; count = 0;
+            }
+            last = at;
+            string line = Clock(at - back) + "  " + label + (rec >= 0 && live >= 0 ? "  (en el directo, " + Clock(live - back) + ")" : "") + "\r\n";
+            try
+            {
+                if (!File.Exists(file)) line = "Momentos " + (rec >= 0 ? "de la grabación" : "del directo") + " del " + DateTime.Now.AddSeconds(-at).ToString("dd/MM/yyyy, HH:mm") + "\r\n\r\n" + line;
+                File.AppendAllText(file, line, new UTF8Encoding(false));
+            }
+            catch (Exception e)
+            {
+                Program.Log("Momentos: " + e.Message); session = "";
+                throw new DeckException("No se pudo guardar el momento en la carpeta de vídeos");
+            }
+            count++;
+            return label + (label == "Momento" ? " " + count : "") + ": " + Clock(at - back);
+        }
+    }
+
+    // Abre en el PC la lista más reciente.
+    public static string Show()
+    {
+        string dir = ""; int run; double rec, live;
+        try { Program.Obs.Times(out rec, out live, out run, out dir); } catch (DeckException) { }
+        var best = file != "" && File.Exists(file) ? new FileInfo(file) : null;
+        try { foreach (var f in new DirectoryInfo(Folder(dir)).GetFiles("Momentos ????-??-?? ??-??-??.txt")) if (best == null || f.LastWriteTimeUtc > best.LastWriteTimeUtc) best = f; }
+        catch (Exception) { }
+        if (best == null) throw new DeckException("Todavía no has marcado ningún momento");
+#if !PRUEBA
+        Program.Open(best.FullName);
+#endif
+        return best.FullName;
+    }
+}
+
+// Chat de Twitch, solo para leer. Entra sin cuenta, como permite Twitch, y solo mientras algún teléfono lo mira.
+static class Chat
+{
+    const int Keep = 150;
+    class Msg { public int N; public string Id, Login, Who, Color, Text, Kind; }
+    class Room
+    {
+        public string Name, State = "Conectando con Twitch…"; public DateTime Asked; public bool Joined;
+        public readonly List<Msg> List = new List<Msg>(); public int Next = 1;
+        public long Stamp = (long)(DateTime.UtcNow - new DateTime(2020, 1, 1)).TotalMilliseconds; // cambia al borrar mensajes
+    }
+    static readonly Dictionary<string, Room> rooms = new Dictionary<string, Room>();
+
+    public static void Check(string v)
+    {
+        if (v == "") throw new DeckException("escribe el nombre del canal de Twitch");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(v, "^[a-z0-9_]{2,25}\\z")) throw new DeckException("ese nombre de canal de Twitch no es válido");
+    }
+
+    static bool Used(string name)
+    {
+        foreach (var b in Program.Buttons())
+            foreach (var a in new[] { b, Program.Hold(b) }) if (Json.Str(a, "tipo") == "chat" && Json.Str(a, "valor") == name) return true;
+        return false;
+    }
+
+    public static Dictionary<string, object> Read(string name, int from, long stamp)
+    {
+        if (!Used(name)) throw new DeckException("Ese chat ya no existe");
+        lock (rooms)
+        {
+            Room r;
+            if (!rooms.TryGetValue(name, out r))
+            {
+                rooms[name] = r = new Room { Name = name, Asked = DateTime.UtcNow };
+                var mine = r;
+                new Thread(delegate() { Loop(mine); }) { IsBackground = true }.Start();
+            }
+            r.Asked = DateTime.UtcNow;
+            bool all = stamp != r.Stamp || from >= r.Next;
+            var res = new List<object>();
+            foreach (var m in r.List)
+                if (all || m.N > from) res.Add(new Dictionary<string, object> { { "quien", m.Who }, { "color", m.Color }, { "texto", m.Text }, { "tipo", m.Kind } });
+            return new Dictionary<string, object> { { "estado", r.State }, { "n", r.Next - 1 }, { "marca", r.Stamp }, { "todo", all }, { "mensajes", res } };
+        }
+    }
+
+    static bool Idle(Room r) { lock (rooms) return (DateTime.UtcNow - r.Asked).TotalMinutes > 3; }
+
+    static void Loop(Room r)
+    {
+        int wait = 2;
+        while (true)
+        {
+            r.Joined = false;
+            try { Listen(r); } catch (Exception) { }
+            if (r.Joined) wait = 2;
+            lock (rooms)
+            {
+                if ((DateTime.UtcNow - r.Asked).TotalMinutes > 3) { rooms.Remove(r.Name); return; }
+                r.State = "Sin conexión con Twitch. Reintentando…";
+            }
+            Thread.Sleep(wait * 1000);
+            wait = Math.Min(30, wait * 2);
+        }
+    }
+
+    static void Listen(Room r)
+    {
+        using (var c = new TcpClient())
+        {
+#if PRUEBA
+            string host = "127.0.0.1"; int port = 6667;
+#else
+            string host = "irc.chat.twitch.tv"; int port = 6697;
+#endif
+            if (!c.ConnectAsync(host, port).Wait(8000)) throw new IOException();
+            Stream s = c.GetStream();
+#if !PRUEBA
+            var tls = new System.Net.Security.SslStream(s); s = tls;
+            if (!tls.AuthenticateAsClientAsync(host, null, (System.Security.Authentication.SslProtocols)3072, true).Wait(8000)) throw new IOException(); // TLS 1.2
+#endif
+            using (s)
+            using (var read = new StreamReader(s, new UTF8Encoding(false)))
+            {
+                Say(s, "CAP REQ :twitch.tv/tags twitch.tv/commands\r\nNICK justinfan" + new Random().Next(10000, 99999) + "\r\nJOIN #" + r.Name + "\r\n");
+                DateTime began = DateTime.UtcNow, heard = began;
+                while (true)
+                {
+                    var next = read.ReadLineAsync();
+                    while (!next.Wait(500))
+                    {
+                        if (Idle(r)) return;
+                        var now = DateTime.UtcNow;
+                        if ((now - heard).TotalMinutes > 7) throw new IOException(); // Twitch pregunta cada cinco minutos
+                        if (!r.Joined && (now - began).TotalSeconds > 10) lock (rooms) r.State = "Twitch no responde para «" + r.Name + "». Revisa el nombre del canal en el editor.";
+                    }
+                    if (next.Result == null) throw new IOException();
+                    heard = DateTime.UtcNow;
+                    if (next.Result.StartsWith("PING")) Say(s, "PONG" + next.Result.Substring(4) + "\r\n");
+                    else if (!Take(r, next.Result)) throw new IOException();
+                    if (Idle(r)) return;
+                }
+            }
+        }
+    }
+
+    static void Say(Stream s, string t) { var b = Encoding.ASCII.GetBytes(t); s.Write(b, 0, b.Length); s.Flush(); }
+
+    // Una línea: "@etiquetas :nombre!… ORDEN #canal :texto". Devuelve false si Twitch pide conectar de nuevo.
+    static bool Take(Room r, string line)
+    {
+        var tags = new Dictionary<string, string>(); int k;
+        if (line.StartsWith("@"))
+        {
+            if ((k = line.IndexOf(' ')) < 0) return true;
+            foreach (string t in line.Substring(1, k - 1).Split(';')) { int e = t.IndexOf('='); if (e > 0) tags[t.Substring(0, e)] = t.Substring(e + 1); }
+            line = line.Substring(k + 1);
+        }
+        string login = "", text = null;
+        if (line.StartsWith(":"))
+        {
+            if ((k = line.IndexOf(' ')) < 0) return true;
+            login = line.Substring(1, k - 1).Split('!')[0]; line = line.Substring(k + 1);
+        }
+        if ((k = line.IndexOf(" :")) >= 0) { text = line.Substring(k + 2); line = line.Substring(0, k); }
+        string order = line.Split(' ')[0];
+        if (order == "RECONNECT") return false;
+        lock (rooms)
+        {
+            if (order == "ROOMSTATE") { r.Joined = true; r.State = ""; }
+            else if (order == "PRIVMSG" && text != null)
+            {
+                string kind = "", badges = Tag(tags, "badges");
+                if (text.StartsWith("\u0001ACTION ")) text = text.Substring(8);
+                if (badges.Contains("broadcaster/")) kind = "canal"; else if (badges.Contains("moderator/")) kind = "mod";
+                if (text.IndexOf("@" + r.Name, StringComparison.OrdinalIgnoreCase) >= 0) kind += " mio";
+                string who = Tag(tags, "display-name");
+                Put(r, new Msg { Id = Tag(tags, "id"), Login = login, Who = Clean(who == "" ? login : who, 40), Color = Bright(Tag(tags, "color"), login), Text = Clean(text, 500), Kind = kind.Trim() });
+            }
+            else if (order == "USERNOTICE")
+            {
+                string say = Clean(Tag(tags, "system-msg") + (text == null ? "" : ": " + text), 500);
+                if (say != "") Put(r, new Msg { Id = Tag(tags, "id"), Login = Tag(tags, "login"), Who = "", Color = "", Text = say, Kind = "aviso" });
+            }
+            else if (order == "CLEARCHAT") { if (r.List.RemoveAll(m => text == null || m.Login == text) > 0) r.Stamp++; }
+            else if (order == "CLEARMSG") { string id = Tag(tags, "target-msg-id"); if (id != "" && r.List.RemoveAll(m => m.Id == id) > 0) r.Stamp++; }
+        }
+        return true;
+    }
+
+    static void Put(Room r, Msg m) { m.N = r.Next++; r.List.Add(m); if (r.List.Count > Keep) r.List.RemoveAt(0); }
+
+    static string Tag(Dictionary<string, string> tags, string k)
+    {
+        string v; if (!tags.TryGetValue(k, out v)) return "";
+        var b = new StringBuilder();
+        for (int i = 0; i < v.Length; i++)
+        {
+            if (v[i] != '\\') { b.Append(v[i]); continue; }
+            if (++i >= v.Length) break;
+            b.Append(v[i] == 's' ? ' ' : v[i] == ':' ? ';' : v[i] == 'r' || v[i] == 'n' ? ' ' : v[i]);
+        }
+        return b.ToString();
+    }
+
+    static string Clean(string s, int most)
+    {
+        var b = new StringBuilder();
+        foreach (char c in s) if (!char.IsControl(c)) b.Append(c);
+        if (b.Length > most) b.Length = char.IsHighSurrogate(b[most - 1]) ? most - 1 : most;
+        return b.ToString().Trim();
+    }
+
+    // Cada persona elige su color en Twitch. Los oscuros se aclaran para leerlos sobre negro.
+    static string Bright(string hex, string login)
+    {
+        int n;
+        if (hex.Length != 7 || !int.TryParse(hex.Substring(1), System.Globalization.NumberStyles.HexNumber, null, out n))
+        {
+            n = 0; foreach (char c in login) n = (n * 31 + c) & 0xffffff;
+            n = new[] { 0xff8a95, 0xff9f43, 0xf5b83d, 0x3ecf8e, 0x4da3ff, 0x8b93ff, 0xe59cff }[n % 7];
+        }
+        double[] p = { n >> 16 & 255, n >> 8 & 255, n & 255 };
+        for (int i = 0; i < 20; i++)
+        {
+            double light = 0; double[] weight = { .2126, .7152, .0722 };
+            for (int j = 0; j < 3; j++) { double x = p[j] / 255; light += weight[j] * (x <= .04045 ? x / 12.92 : Math.Pow((x + .055) / 1.055, 2.4)); }
+            if ((light + .05) / .05 >= 6) break;
+            for (int j = 0; j < 3; j++) p[j] += (255 - p[j]) * .12;
+        }
+        return "#" + ((int)p[0]).ToString("x2") + ((int)p[1]).ToString("x2") + ((int)p[2]).ToString("x2");
+    }
 }
 
 // Contadores. El valor del botón es "clave:texto para OBS". Las cuentas están en contadores.json
@@ -2680,12 +3627,28 @@ class ObsForm : CornerForm
         Box.Controls.Add(row);
         AcceptButton = go;
         key.TextChanged += delegate { failed = ""; };
+        var mine = new WF.CheckBox { Text = "Mostrar en el teléfono la página «Mi OBS»", AutoSize = true, Checked = ObsPage.Wanted, Margin = new WF.Padding(0, 14, 0, 0) };
+        mine.CheckedChanged += delegate
+        {
+            if (mine.Checked == ObsPage.Wanted) return;
+            try { Program.SaveObs("pagina", mine.Checked ? null : (object)false); failed = ""; }
+            catch (Exception) { failed = "No se pudo guardar. Inténtalo otra vez."; mine.Checked = ObsPage.Wanted; }
+        };
+        Box.Controls.Add(mine);
+        var careful = new WF.CheckBox { Text = "En «Mi OBS», preparar la escena con un toque y emitirla con otro", AutoSize = true, Checked = ObsPage.Careful, Margin = new WF.Padding(0, 6, 0, 0) };
+        careful.CheckedChanged += delegate
+        {
+            if (careful.Checked == ObsPage.Careful) return;
+            try { Program.SaveObs("preparar", careful.Checked ? (object)true : null); failed = ""; }
+            catch (Exception) { failed = "No se pudo guardar. Inténtalo otra vez."; careful.Checked = ObsPage.Careful; }
+        };
+        Box.Controls.Add(careful);
 
         Action draw = delegate
         {
             bool any, here = Program.Obs.Here, ok = Program.Obs.Connected; Find(out any);
             string t = failed != "" ? failed
-                : ok ? "OBS está conectado."
+                : ok ? ObsPage.Text()
                 : Program.Obs.Refused ? (Program.Obs.HasKey ? "La contraseña no es correcta." : "OBS está listo. Falta la contraseña.")
                 : DateTime.UtcNow < until ? "Conectando…"
                 : here && !any ? "OBS no está abierto."
@@ -2913,6 +3876,7 @@ static class Atem
     }
 
     public static string Status() { lock (gate) return State(); }
+    public static string OnAir { get { lock (gate) { Source one; return sources.TryGetValue(program, out one) ? one.Name : "entrada " + program; } } }
     public static string Product { get { lock (gate) return product; } }
 
     static readonly string[] Plain = { "cut", "auto", "negro" };
@@ -3203,7 +4167,9 @@ static class Wins
 // (silenciar, no "cambiar"), porque nadie mira el resultado cuando se ejecutan.
 static class Auto
 {
-    static readonly string[] Plain = { "grabar", "parar", "repeticion", "silenciarmic", "activarmic", "silenciar", "sonido", "bloquear", "suspender", "apagar" };
+    static readonly string[] Plain = { "grabar", "parar", "repeticion", "silenciarmic", "activarmic", "silenciar", "sonido", "avisos", "avisossi", "bloquear", "suspender", "apagar" };
+    static readonly string[] FromObs = { "graba", "nograba", "emite", "noemite", "escenaobs" };
+    static readonly Dictionary<string, Queue<DateTime>> recent = new Dictionary<string, Queue<DateTime>>();
     static readonly Dictionary<string, string> results = new Dictionary<string, string>();
     static readonly Dictionary<string, bool> known = new Dictionary<string, bool>();
     static readonly Dictionary<string, int> missing = new Dictionary<string, int>();
@@ -3219,10 +4185,11 @@ static class Auto
             if (!Time(a, out t)) throw new DeckException("elige la hora");
             if (Json.Str(a, "dias") == "ninguno") throw new DeckException("elige algún día");
         }
+        else if (Array.IndexOf(FromObs, when) >= 0) { if (when == "escenaobs" && Json.Str(a, "escena").Trim() == "") throw new DeckException("elige la escena de OBS que la activa"); }
         else if (when != "abre" && when != "cierra") throw new DeckException("elige cuándo se ejecuta");
         else if (!exe.EndsWith(".exe") || exe.Length < 5 || exe.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) throw new DeckException("elige el programa, por ejemplo obs64.exe");
         a.TryGetValue("valor", out v);
-        if (what == "abrir" || what == "macro" || what == "audio") { Program.CheckAction(what, v); return; }
+        if (what == "abrir" || what == "macro" || what == "audio" || what == "atem") { Program.CheckAction(what, v); return; }
         if (what == "escena") { if (Json.Str(a, "valor").Trim() == "") throw new DeckException("falta el nombre de la escena"); return; }
         if (what == "volumen") { if (!int.TryParse(Json.Str(a, "valor"), out n) || n < 0 || n > 100) throw new DeckException("el volumen va de 0 a 100"); return; }
         if (Array.IndexOf(Plain, what) < 0) throw new DeckException("elige qué hacer");
@@ -3260,7 +4227,7 @@ static class Auto
                     // Si el PC estaba suspendido a esa hora, no se ejecuta tarde.
                     if (before < at && now >= at && now - at < TimeSpan.FromMinutes(2) && Today(a, now)) Fire(a);
                 }
-                if (turn % 2 == 0) Watch(rules.FindAll(a => Json.Str(a, "cuando") != "hora"));
+                if (turn % 2 == 0) Watch(rules.FindAll(a => Json.Str(a, "cuando") == "abre" || Json.Str(a, "cuando") == "cierra"));
             }
             catch (Exception e) { Program.Log("Acciones automáticas: " + e.Message); }
             before = now;
@@ -3285,6 +4252,24 @@ static class Auto
             if (!on && ++missing[name] < 2) continue;
             known[name] = on;
             foreach (var a in rules) if (Exe(a) == name && Json.Str(a, "cuando") == (on ? "abre" : "cierra")) Fire(a);
+        }
+    }
+
+    public static bool WantsScenes { get { return Program.Autos().Exists(a => Json.Str(a, "activa") == "True" && Json.Str(a, "cuando") == "escenaobs"); } }
+
+    // Algo ha cambiado en OBS.
+    public static void Happened(string when, string scene)
+    {
+        foreach (var a in Program.Autos())
+        {
+            if (Json.Str(a, "activa") != "True" || Json.Str(a, "cuando") != when || (when == "escenaobs" && Json.Str(a, "escena") != scene)) continue;
+            // Dos acciones que cambian de escena podrían llamarse una a otra sin fin.
+            string id = Json.Str(a, "id"); Queue<DateTime> q;
+            if (!recent.TryGetValue(id, out q)) recent[id] = q = new Queue<DateTime>();
+            while (q.Count > 0 && (DateTime.UtcNow - q.Peek()).TotalSeconds > 10) q.Dequeue();
+            if (q.Count >= 5) { lock (results) results[id] = DateTime.Now.ToString("dd'/'MM HH:mm") + ", parada porque se repetía sin fin"; Program.Log("Acción automática parada: se repetía sin fin."); continue; }
+            q.Enqueue(DateTime.UtcNow);
+            Fire(a);
         }
     }
 
@@ -3319,6 +4304,7 @@ static class Auto
         }
         if (what == "silenciarmic" || what == "activarmic") Mute(true, what == "silenciarmic");
         else if (what == "silenciar" || what == "sonido") Mute(false, what == "silenciar");
+        else if (what == "avisos" || what == "avisossi") Audio.MuteSystem(what == "avisos");
         else if (what == "volumen") Audio.SetVolume(int.Parse(v));
         else if (what == "audio") Sounds.Play(v, true);
         else if (what == "suspender" || what == "apagar") Power.Start(what);
@@ -4059,7 +5045,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "4.1.0";
+    public const string Version = "5.0.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -4279,6 +5265,7 @@ class Window : WF.Form
         row.Controls.Add(Btn("Conectar ATEM", false, delegate { AtemForm.Go(); }));
         row.Controls.Add(Btn("Copiar dirección", false, delegate { try { WF.Clipboard.SetText(getAddress().Split('\n')[0]); } catch (ExternalException) { } }));
         row.Controls.Add(Btn("Teléfonos", false, delegate { ShowPhones(); }));
+        row.Controls.Add(Btn("Copiar informe", false, delegate { CopyReport(); }));
         box.Controls.Add(row);
 
         auto.Text = "Iniciar con Windows"; auto.AutoSize = true; auto.Margin = new WF.Padding(0, 0, 0, 10);
@@ -4295,6 +5282,7 @@ class Window : WF.Form
         menu.Items.Add(autoItem);
         menu.Items.Add("Teléfonos autorizados", null, delegate { ShowPhones(); });
         menu.Items.Add("Buscar versión nueva", null, delegate { LookNew(); });
+        menu.Items.Add("Copiar informe de errores", null, delegate { CopyReport(); });
         menu.Items.Add(new WF.ToolStripSeparator());
         menu.Items.Add("Salir", null, delegate { quitting = true; Close(); });
         menu.Opening += delegate { ReadAuto(); };
@@ -4343,6 +5331,12 @@ class Window : WF.Form
         var w = current;
         if (w == null) return;
         try { w.BeginInvoke(what); } catch (InvalidOperationException) { }
+    }
+
+    void CopyReport()
+    {
+        try { WF.Clipboard.SetText(Diary.Report()); Notify("Informe copiado", "Pégalo con Ctrl+V donde lo necesites. No lleva el PIN ni la contraseña de OBS. Léelo antes de enviarlo."); }
+        catch (ExternalException) { Notify("MiDeck", "No se pudo copiar el informe. Inténtalo otra vez."); }
     }
 
     void ShowPhones() { Reveal(); using (var f = new PhonesForm()) f.ShowDialog(this); }
@@ -4689,12 +5683,15 @@ static class Program
         string v = value as string ?? "";
         if (t == "microfono" && v != "" && v != "si" && v != "no") throw new DeckException("elige qué hacer con el micrófono");
         if (t == "volumen") { int p; if (!int.TryParse(v, out p) || p < 0 || p > 100) throw new DeckException("el volumen va de 0 a 100"); return; }
-        if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "ventanas" || t == "control" || t == "enviar" || t == "carpeta") return;
+        if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "ventanas" || t == "control" || t == "enviar" || t == "carpeta" || t == "revisar") return;
         if (t == "atem") { Atem.Check(v); return; }
         if (t == "salida") { Endpoints.Check(v); return; }
         if (t == "brillo") { int b; if (!int.TryParse(v, out b) || b < 5 || b > 100) throw new DeckException("el brillo va de 5 a 100"); return; }
         if (t == "audio") { Sounds.Check(v); return; }
         if (t == "contador") { Counters.Check(v); return; }
+        if (t == "momento") { Moments.Check(v); return; }
+        if (t == "chat") { Chat.Check(v); return; }
+        if (t == "nivel") { Level.Check(v); return; }
         if (t == "nota")
         {
             if (v.Trim() == "") throw new DeckException("escribe la nota");
@@ -4714,7 +5711,7 @@ static class Program
                 string kind, arg; Macros.Split(s, out kind, out arg);
                 if (kind == "esperarobs") continue;
                 if (kind == "macro") throw new DeckException("una macro no puede contener otra");
-                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
+                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
                 if (kind != "esperar") { CheckAction(kind, arg); continue; }
                 if (!int.TryParse(arg, out ms) || ms < 0 || ms > Macros.MostWait || (wait += ms) > Macros.MostWait) throw new DeckException("las esperas deben sumar como mucho 60 segundos");
             }
@@ -4727,7 +5724,7 @@ static class Program
         if (v.Trim() == "") throw new DeckException(t == "teclas" ? "falta el atajo" : t == "texto" ? "falta el texto" : t == "abrir" ? "falta el programa o la web" : "falta la acción de OBS");
         if (t == "teclas") Keys.Parse(v);
         if (t == "obs" && System.Text.RegularExpressions.Regex.IsMatch(v, "^(stream|grabar|repeticion|camara|estudio):(si|no)\\z")) return;
-        if (t == "obs" && Array.IndexOf(new[] { "stream", "grabar", "pausa", "repeticion", "guardar", "camara", "estudio", "pasar" }, v) < 0 && !(v.StartsWith("elemento:") && v.Length > 9) && !(v.StartsWith("escena:") && v.Length > 7) && !(v.StartsWith("silenciar:") && v.Length > 10))
+        if (t == "obs" && Array.IndexOf(new[] { "stream", "grabar", "pausa", "repeticion", "guardar", "camara", "estudio", "pasar" }, v) < 0 && !(v.StartsWith("elemento:") && v.Length > 9) && !(v.StartsWith("escena:") && v.Length > 7) && !(v.StartsWith("preparar:") && v.Length > 9) && !(v.StartsWith("silenciar:") && v.Length > 10))
             throw new DeckException("falta el nombre de la escena, fuente o elemento de OBS");
     }
 
@@ -4751,7 +5748,7 @@ static class Program
         int res = -1;
         for (int i = 0; i < pages.Count; i++)
         {
-            if (i == n || !Items(pages[i], "botones").Exists(b => Folder(pages, b) == n || Folder(pages, Hold(b)) == n)) continue;
+            if (i == n || Json.Str(pages[i], "generada") == "True" || !Items(pages[i], "botones").Exists(b => Folder(pages, b) == n || Folder(pages, Hold(b)) == n)) continue;
             if (Json.Str(pages[i], "carpeta") == "") return i;
             if (res < 0) res = i;
         }
@@ -4775,12 +5772,15 @@ static class Program
                     var hold = Hold(b);
                     if (hold == null) continue;
                     second = true;
+                    if (Json.Str(hold, "tipo") == "nivel") throw new DeckException("un deslizador no puede ser la segunda función");
                     hold.TryGetValue("valor", out v);
                     CheckAction(Json.Str(hold, "tipo"), v);
                     if (Json.Str(hold, "tipo") == "carpeta" && Folder(pages, hold) < 0) throw new DeckException("elige una carpeta");
                 }
                 catch (DeckException e) { throw new DeckException("«" + Json.Str(b, "texto") + "» en " + Json.Str(p, "nombre") + (second ? ", al mantener pulsado: " : ": ") + e.Message); }
             }
+        var link = Json.Obj(Json.Obj(c, "atem"), "escenas"); int input;
+        if (link != null) foreach (var one in link) if (!int.TryParse(one.Value as string ?? "" + one.Value, out input) || input < 0 || input > 65535) throw new DeckException("Cámara según la escena: elige una cámara para «" + one.Key + "»");
         var autos = Items(c, "automaticas");
         if (autos.Count > 30) throw new DeckException("Puede haber 30 acciones automáticas como mucho");
         for (int i = 0; i < autos.Count; i++)
@@ -4801,6 +5801,7 @@ static class Program
             File.WriteAllText(tmp, text, new UTF8Encoding(false));
             File.Replace(tmp, file, Path.Combine(Dir, "config.respaldo.json"));
             LoadConfig();
+            Copies.Keep(text);
         }
     }
 
@@ -4812,10 +5813,30 @@ static class Program
             LoadConfig();
             string from = version;
             var c = Json.Parse(Json.Write(Config));
-            c["atem"] = new Dictionary<string, object> { { "direccion", address } };
+            var a = Json.Obj(c, "atem");
+            if (a == null) c["atem"] = a = new Dictionary<string, object>();
+            a["direccion"] = address;
             Save(Json.Write(c), from);
         }
     }
+
+    // Cambia un ajuste de la conexión con OBS; con null, lo quita.
+    public static void SaveObs(string key, object value)
+    {
+        lock (saveGate)
+        {
+            LoadConfig();
+            string from = version;
+            var c = Json.Parse(Json.Write(Config));
+            var o = Json.Obj(c, "obs");
+            if (o == null) c["obs"] = o = new Dictionary<string, object> { { "direccion", "ws://127.0.0.1:4455" }, { "clave", "" } };
+            if (value == null) o.Remove(key); else o[key] = value;
+            Save(Json.Write(c), from);
+        }
+    }
+
+    // Lo que cambia en el teléfono: los botones guardados y la página «Mi OBS».
+    static string PanelVersion { get { return version + ObsPage.Stamp + Favs.Stamp; } }
 
     // Cambia solo la contraseña de OBS y conserva todo lo demás.
     public static void SaveObsKey(string key)
@@ -4882,6 +5903,10 @@ static class Program
             string key = r.Path.Substring(21);
             return Json.Write(new Dictionary<string, object> { { "archivo", Counters.FileOf(key) }, { "n", Counters.Get(key) } });
         }
+        if (r.Method == "POST" && r.Path == "/api/editor/momentos") return Json.Write(new Dictionary<string, object> { { "archivo", Moments.Show() } });
+        if (r.Method == "GET" && r.Path == "/api/editor/copias") return Json.Write(Copies.List());
+        if (r.Method == "GET" && r.Path.StartsWith("/api/editor/copias/")) return Copies.Get(r.Path.Substring(19));
+        if (r.Method == "GET" && r.Path == "/api/editor/sonando") return Json.Write(Audio.Exes());
         if (r.Method == "GET" && r.Path == "/api/editor/automaticas") return Json.Write(Auto.Results());
         if (r.Method == "POST" && r.Path == "/api/editor/automaticas/probar")
         {
@@ -4904,7 +5929,7 @@ static class Program
         throw new DeckException("No encontrado");
     }
 
-    static List<Dictionary<string, object>> Items(Dictionary<string, object> from, string key)
+    public static List<Dictionary<string, object>> Items(Dictionary<string, object> from, string key)
     {
         var res = new List<Dictionary<string, object>>();
         object v;
@@ -4917,7 +5942,10 @@ static class Program
     {
         var c = Config;
         // El formato antiguo, con "botones" sueltos, es una sola página.
-        return c.ContainsKey("paginas") ? Items(c, "paginas") : new List<Dictionary<string, object>> { c };
+        var res = c.ContainsKey("paginas") ? Items(c, "paginas") : new List<Dictionary<string, object>> { c };
+        ObsPage.Put(res, p => Items(p, "botones"));
+        Favs.Put(res, p => Items(p, "botones"));
+        return res;
     }
 
     // Minutos sin uso hasta el modo reposo; 0 lo desactiva.
@@ -4978,19 +6006,22 @@ static class Program
         }
         else if (t == "audio") Sounds.Play(v, false);
         else if (t == "contador") Counters.Add(v);
+        else if (t == "momento") Moments.Add(v);
         else if (t == "salida") Endpoints.Use(v);
         else if (t == "atem") Atem.Do(v);
         else if (t == "brillo") Bright.Set(0, int.Parse(v));
         else if (t == "energia") Power.Toggle(v);
         else if (t == "tiempo") throw new DeckException("El temporizador se inicia desde el teléfono");
-        else if (t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "ventanas" || t == "control" || t == "enviar" || t == "nota" || t == "carpeta" || t == "info") throw new DeckException("Esta función se abre desde el teléfono");
+        else if (t == "nivel") Level.Toggle(v);
+        else if (t == "raton" || t == "revisar" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "ventanas" || t == "control" || t == "enviar" || t == "nota" || t == "chat" || t == "carpeta" || t == "info") throw new DeckException("Esta función se abre desde el teléfono");
         else if (t == "visor") throw new DeckException("El visor se abre desde el teléfono");
         else throw new DeckException("Tipo de botón desconocido: " + t);
     }
 
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
-    public static void Log(string s) { try { Console.WriteLine(s); } catch (IOException) { } }
+    public static string Pin { get { return pin; } }
+    public static void Log(string s) { Diary.Add(s, 500); try { Console.WriteLine(s); } catch (IOException) { } }
     public static void Open(string what)
     {
         try { using (Process.Start(new ProcessStartInfo(what) { UseShellExecute = true })) { } } catch (Exception) { }
@@ -5002,6 +6033,8 @@ static class Program
     static int Main(string[] args)
     {
         bool local = Array.IndexOf(args, "--local") >= 0, hidden = Array.IndexOf(args, "--oculto") >= 0;
+        AppDomain.CurrentDomain.UnhandledException += (o, e) => Diary.Add("ERROR GRAVE: " + e.ExceptionObject, 4000);
+        WF.Application.ThreadException += (o, e) => Diary.Add("ERROR: " + e.Exception, 4000);
         SetProcessDPIAware();
         WF.Application.EnableVisualStyles();
         WF.Application.SetCompatibleTextRenderingDefault(false);
@@ -5031,7 +6064,11 @@ static class Program
         catch (SocketException) { return Fail("Otro programa está usando el puerto " + port + ".\nSi es una versión anterior de MiDeck, ciérrala primero."); }
         catch (UnauthorizedAccessException) { return Fail("MiDeck no puede guardar en su carpeta.\nMuévela a Documentos, por ejemplo."); }
 
+        Log("MiDeck " + Updates.Version + " abierto.");
+        Copies.Keep(File.ReadAllText(Path.Combine(Dir, "config.json"), Encoding.UTF8));
         Phones.Load();
+        ObsPage.Load();
+        Favs.Load();
         new Thread(Obs.Loop) { IsBackground = true }.Start();
         new Thread(Atem.Loop) { IsBackground = true }.Start();
         Sounds.Clean();
@@ -5067,6 +6104,8 @@ static class Program
             }
         }) { IsBackground = true }.Start();
         WF.Application.Run(window);
+        Favs.Save(true);
+        Log("MiDeck cerrado.");
         GC.KeepAlive(show);
         return 0;
     }
@@ -5155,6 +6194,7 @@ static class Program
                 catch (DeckException e)
                 {
                     if (code == 200) code = 400;
+                    if (code == 400 && r.Path.StartsWith("/api/pulsar/")) Program.Log("Un botón no funcionó: " + e.Message);
                     var err = new Dictionary<string, object> { { "error", e.Message } };
                     if (e is WaitException) err["espera"] = ((WaitException)e).Code;
                     body = Json.Write(err);
@@ -5475,6 +6515,7 @@ static class Program
             LoadConfig(); // así basta con recargar la página tras editar config.json
             var pages = new List<object>();
             int id = 0;
+            string shown = PanelVersion; // antes que las páginas: si cambian entre medias, el teléfono las pide otra vez
             var all = Pages();
             foreach (var p in all)
             {
@@ -5485,11 +6526,11 @@ static class Program
                     res.Add(new Dictionary<string, object> {
                         {"largo",Json.Str(b,"tipo")=="contador" ? "" : hold == null ? null : Json.Str(hold,"texto")},
                         {"id",id++},{"texto",Json.Str(b,"texto")},{"icono",IsPicture(b)?"auto":Json.Str(b,"icono")},{"lleno",Json.Str(b,"lleno")=="True"&&Json.Str(b,"icono").StartsWith("img:")},{"color",Json.Str(b,"color")},
-                        {"carpeta",Folder(all,b)},{"obs",Json.Str(b,"tipo")=="obs"},{"info",Json.Str(b,"tipo")=="info"||Json.Str(b,"tipo")=="contador"},{"energia",Json.Str(b,"tipo")=="energia"},{"confirmar",Json.Str(b,"confirmar")=="True"||(Json.Str(b,"tipo")=="energia"&&(Json.Str(b,"valor")=="apagar"||Json.Str(b,"valor")=="reiniciar"))} });
+                        {"carpeta",Folder(all,b)},{"obs",Json.Str(b,"tipo")=="obs"},{"nivel",Json.Str(b,"tipo")=="nivel"},{"info",Json.Str(b,"tipo")=="info"||Json.Str(b,"tipo")=="contador"},{"energia",Json.Str(b,"tipo")=="energia"},{"confirmar",Json.Str(b,"confirmar")=="True"||(Json.Str(b,"tipo")=="energia"&&(Json.Str(b,"valor")=="apagar"||Json.Str(b,"valor")=="reiniciar"))} });
                 }
                 pages.Add(new Dictionary<string, object> { { "nombre", Json.Str(p, "nombre") }, { "padre", Json.Str(p, "carpeta") == "" ? -1 : Parent(all, pages.Count) }, { "botones", res } });
             }
-            return Json.Write(new Dictionary<string, object> { { "paginas", pages }, { "version", version }, { "reposo", RestMinutes() }, { "reposoVisor", RestSignal() }, { "tema", Json.Str(Config, "tema") } });
+            return Json.Write(new Dictionary<string, object> { { "paginas", pages }, { "version", shown }, { "reposo", RestMinutes() }, { "reposoVisor", RestSignal() }, { "tema", Json.Str(Config, "tema") } });
         }
         if (method == "GET" && path == "/api/version") return Json.Write(Updates.State());
         if (method == "POST" && (path == "/api/version/buscar" || path == "/api/version/instalar"))
@@ -5504,6 +6545,7 @@ static class Program
             try { mic = Audio.Muted(true); } catch (DeckException) { }
             var act = new List<bool>();
             var left = new Dictionary<string, object>(); var data = new Dictionary<string, object>();
+            var levels = new Dictionary<string, object>(); var next = new List<int>(); Dictionary<string, int[]> apps = null;
             foreach (var b in Buttons())
             {
                 string t = Json.Str(b, "tipo");
@@ -5513,10 +6555,12 @@ static class Program
                 if (rest >= 0) left[act.Count.ToString()] = rest;
                 if (t == "contador") data[act.Count.ToString()] = new Dictionary<string, object> { { "v", Counters.Get(Json.Str(b, "valor")).ToString() }, { "alto", false } };
                 if (t == "info") { var one = Info.Get(Json.Str(b, "valor")); data[act.Count.ToString()] = new Dictionary<string, object> { { "v", one.Text }, { "alto", one.High } }; }
+                if (t == "nivel") levels[act.Count.ToString()] = Level.State(Json.Str(b, "valor"), ref apps);
+                if (t == "obs" && Obs.IsNext(Json.Str(b, "valor"))) next.Add(act.Count);
                 object raw; b.TryGetValue("valor", out raw);
                 act.Add(t == "microfono" ? mic : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
             }
-            return Json.Write(new Dictionary<string, object> { { "version", version }, { "obs", Obs.Connected }, { "avisos", Obs.Alerts() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "pagina", AutoPage() },
+            return Json.Write(new Dictionary<string, object> { { "version", PanelVersion }, { "obs", Obs.Connected }, { "avisos", Obs.Alerts() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "niveles", levels }, { "previos", next }, { "pagina", AutoPage() },
                 { "volumen", vol }, { "silencio", mute }, { "cpu", Sys.Cpu }, { "ram", Sys.Ram() },
                 { "hora", DateTime.Now.ToString("HH:mm") }, { "fecha", DateTime.Now.ToString("dddd, d 'de' MMMM", Spanish) }, { "media", Media.State() } });
         }
@@ -5550,11 +6594,41 @@ static class Program
             try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
             return Json.Write(new Dictionary<string, object> { { "n", Counters.Change(Json.Str(q, "clave"), Json.Str(q, "accion")) } });
         }
+        if (method == "POST" && path == "/api/chat")
+        {
+            Dictionary<string, object> q; int from; long stamp;
+            try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+            int.TryParse(Json.Str(q, "desde"), out from); long.TryParse(Json.Str(q, "marca"), out stamp);
+            return Json.Write(Chat.Read(Json.Str(q, "canal"), from, stamp));
+        }
         if (method == "POST" && (path == "/api/nota" || path == "/api/nota/marcar"))
         {
             Dictionary<string, object> q;
             try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
             return Json.Write(Notes.Get(q, path == "/api/nota/marcar"));
+        }
+        if (method == "POST" && path.StartsWith("/api/nivel/") && int.TryParse(path.Substring(11), out n))
+        {
+            var list = Buttons(); Dictionary<string, object> q; int to;
+            if (r.Version != "" && r.Version != PanelVersion) { code = 409; throw new DeckException("El panel acaba de cambiar"); }
+            try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+            if (n < 0 || n >= list.Count || Json.Str(list[n], "tipo") != "nivel" || !int.TryParse(Json.Str(q, "valor"), out to)) throw new DeckException("Ese deslizador ya no existe. Recarga la página.");
+            Level.Set(Json.Str(list[n], "valor"), to);
+            return "{\"ok\":true}";
+        }
+        if (path == "/api/revisar")
+        {
+            if (!Has("revisar")) throw new DeckException("Añade antes un botón de comprobación en el editor");
+            if (method == "GET") return Json.Write(Review.Get());
+            if (method == "POST")
+            {
+                Dictionary<string, object> q;
+                try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+                string what = Json.Str(q, "que");
+                if (what != "directo" && what != "grabar") throw new DeckException("Orden desconocida");
+                Obs.Set(what, "", 1, 0);
+                return "{\"ok\":true}";
+            }
         }
         if (path == "/api/atem")
         {
@@ -5622,12 +6696,13 @@ static class Program
         if (method == "POST" && path.StartsWith("/api/pulsar/") && int.TryParse(path.Substring(12, path.Length - 12 - (held ? 6 : 0)), out n))
         {
             // Si el panel cambió, el número podría ser ya el de otro botón.
-            if (r.Version != "" && r.Version != version) { code = 409; throw new DeckException("El panel acaba de cambiar"); }
             var list = Buttons();
+            if (r.Version != "" && r.Version != PanelVersion) { code = 409; throw new DeckException("El panel acaba de cambiar"); }
             if (n < 0 || n >= list.Count) throw new DeckException("Ese botón ya no existe. Recarga la página.");
             // Mantener pulsado un contador abre sus opciones: restar y poner a cero.
             if (held && Json.Str(list[n], "tipo") == "contador") return Json.Write(Counters.Open(Json.Str(list[n], "texto"), Json.Str(list[n], "valor")));
             var act = held ? Hold(list[n]) : list[n];
+            if (!held) Favs.Used(list[n]);
             if (act == null) throw new DeckException("Ese botón no tiene segunda función. Recarga la página.");
             object v;
             act.TryGetValue("valor", out v);
@@ -5637,7 +6712,11 @@ static class Program
             if (Json.Str(act, "tipo") == "info") return Json.Write(new Dictionary<string, object> { { "mensaje", Info.Get(v as string ?? "").Detail } });
             if (Json.Str(act, "tipo") == "panelobs") return "{\"panelobs\":true}";
             if (Json.Str(act, "tipo") == "macro") return Json.Write(new Dictionary<string, object> { { "ok", true }, { "pronto", true }, { "mensaje", Macros.Press(v, Json.Str(act, "texto")) } });
+            if (Json.Str(act, "tipo") == "revisar") return "{\"revisar\":true}";
+            if (Json.Str(act, "tipo") == "nivel") { Level.Toggle(Json.Str(act, "valor")); return "{\"pronto\":true}"; }
             if (Json.Str(act, "tipo") == "panelatem") return "{\"panelatem\":true}";
+            if (Json.Str(act, "tipo") == "momento") return Json.Write(new Dictionary<string, object> { { "mensaje", Moments.Add(v as string ?? "") } });
+            if (Json.Str(act, "tipo") == "chat") return Json.Write(new Dictionary<string, object> { { "chat", v as string ?? "" } });
             if (Json.Str(act, "tipo") == "atem") { Atem.Do(Json.Str(act, "valor")); return "{\"pronto\":true}"; }
             if (Json.Str(act, "tipo") == "control") return "{\"control\":true}";
             if (Json.Str(act, "tipo") == "ventanas") return "{\"ventanas\":true}";

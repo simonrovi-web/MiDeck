@@ -20,6 +20,7 @@ var ICONS = {
   musica: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   juego: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.500 12.500h5M15 14h.01M18 11h.01"/>',
   cubo: '<path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',
+  marca: '<path d="M6 21V4h13l-3 4 3 4H6"/>',
   chat: '<path d="M4 4h16v12H10l-6 5z"/>',
   carpeta: '<path d="M3 6h6l2 3h10v10H3z"/>',
   candado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',

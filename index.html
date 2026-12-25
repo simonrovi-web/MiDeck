@@ -47,12 +47,13 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .app.muted button b { display: block; }
 .app.muted img, .app.muted svg { opacity: .4; }
 .app.muted .fill { background: #555b64; }
-#tabs { position: absolute; left: 4px; right: 4px; bottom: 0; height: 48px; display: -webkit-flex; display: flex; }
-#tabs button { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; padding: 0; border: 0; border-top: 3px solid #2a2e35; background: none;
+#tabs { position: absolute; left: 4px; right: 4px; bottom: 0; height: 48px; display: -webkit-flex; display: flex; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; -ms-overflow-style: none; scrollbar-width: none; }
+#tabs::-webkit-scrollbar { display: none; }
+#tabs button { -webkit-flex: 1 0 0px; flex: 1 0 0px; min-width: 68px; height: 48px; padding: 0 2px; overflow: hidden; border: 0; border-top: 3px solid #2a2e35; background: none;
   color: #a3a8b0; font: inherit; font-size: 13px; outline: none; }
 #tabs button.on { color: #fff; border-top-color: #fff; font-weight: 600; }
 #tabs #crumb { display: none; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#tabs.in button { display: none; } #tabs.in #crumb { display: block; }
+#tabs.in button { display: none; } #tabs.in #crumb { display: block; -webkit-flex: 1 1 0px; flex: 1 1 0px; min-width: 0; }
 #crumb svg { width: 20px; height: 20px; margin-right: 10px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 @media (max-height: 420px) {
   #deck, #mix { bottom: 52px; }
@@ -147,6 +148,16 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #cnum { height: 40%; font-size: 72px; font-weight: 600; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
 #cbody button { float: left; width: 49%; height: 27%; min-height: 56px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 32px; outline: none; }
 #cbody #cplus { float: right; background: #3ecf8e; border-color: #3ecf8e; color: #04150d; } #cbody #czero { width: 100%; height: 52px; min-height: 0; margin-top: 12px; font-size: 15px; } #cbody #czero.arm { background: #ff4d5e; border-color: #ff4d5e; color: #000; }
+/* Chat de Twitch */
+#chatp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#chatp .head span { display: block; margin: 0 92px 0 16px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#chbody { position: absolute; left: 0; right: 0; top: 52px; bottom: 56px; padding: 8px 12px; overflow-x: hidden; overflow-y: auto; }
+#chnote { padding: 24px 8px; text-align: center; color: #a3a8b0; font-size: 16px; line-height: 24px; }
+#chlist p { padding: 4px 6px; line-height: 1.35; word-wrap: break-word; } #chlist b { font-weight: 600; } #chlist i { font-style: normal; font-size: .75em; color: #a3a8b0; }
+#chlist .mio { background: #2a2e35; border-radius: 6px; } #chlist .aviso { color: #ffc457; }
+#chbar { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: #111317; }
+#chbar button { float: left; width: 20%; height: 56px; padding: 0; border: 0; background: none; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; } #chbar button:disabled { opacity: .4; }
+#chbar #chend { float: right; width: 60%; background: #2a2e35; font-weight: 600; display: none; }
 /* Notas */
 #notep { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
 #notep .head span { display: block; margin: 0 92px 0 16px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -223,6 +234,23 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .cell .more { position: absolute; right: 14px; top: 12px; width: 16px; height: 4px; pointer-events: none; }
 .cell .more i { float: left; width: 4px; height: 4px; margin-left: 1px; border-radius: 50%; background: #a3a8b0; }
 .cell button:focus { border-color: #8a909a; }
+/* Escena preparada en el modo estudio, todavía sin emitir. */
+.cell button.next { border-color: #3ecf8e; border-style: dashed; }
+/* Deslizador: se llena de abajo arriba y se mueve con el dedo en vertical. */
+.cell .lvl { position: absolute; left: 0; right: 0; bottom: 0; height: 0; opacity: .38; pointer-events: none; }
+.cell .pct { position: relative; display: block; margin-bottom: 4px; font-size: 24px; line-height: 32px; font-weight: 600; pointer-events: none; } .cell button.level svg { position: absolute; left: 6px; top: 6px; width: 16px; height: 16px; margin: 0; }
+.cell button.level { -ms-touch-action: none; touch-action: none; } .cell button.level span { position: relative; }
+/* Botones más grandes que la pantalla: la página se desplaza. */
+#deck.roll { overflow-y: auto; -webkit-overflow-scrolling: touch; -ms-touch-action: pan-y; touch-action: pan-y; }
+.big2 .cell button { font-size: 18px; } .big2 .cell .val, .big2 .cell .pct { font-size: 34px; line-height: 42px; } .big2 .cell svg { width: 52px; height: 52px; } .big2 .cell .ico { width: 58px; height: 58px; }
+#checkp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#kbody { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; overflow-y: auto; } #kbody .in { max-width: 520px; margin: 0 auto; padding: 4px 16px 24px; }
+.krow { position: relative; padding: 12px 0 12px 48px; border-bottom: 1px solid #2a2e35; font-size: 15px; line-height: 21px; color: #a3a8b0; }
+.krow b { display: block; font-size: 16px; font-weight: 600; color: #f2f3f5; } .krow i { position: absolute; left: 0; top: 16px; width: 32px; height: 32px; border-radius: 50%; line-height: 32px; text-align: center; font-style: normal; font-weight: 600; font-size: 18px; color: #000; }
+.krow .bien { background: #3ecf8e; } .krow .ojo { background: #f5b83d; } .krow .mal { background: #ff4d5e; }
+#ksum { padding: 14px 0 2px; font-size: 18px; line-height: 25px; font-weight: 600; }
+#kbody button { display: block; width: 100%; height: 56px; margin-top: 12px; border: 2px solid #2a2e35; border-radius: 12px; background: #111317; color: #f2f3f5; font: inherit; font-size: 16px; outline: none; }
+#kbody button.on { background: #ff4d5e; border-color: #ff4d5e; color: #000; } #kbody button.arm { border-color: #f5b83d; color: #f5b83d; } #kbody button:disabled { opacity: 1; }
 .cell button.off { opacity: .45; }
 .cell button.down { background: #2a2e35; }
 .cell svg { display: block; width: 38px; height: 38px; margin: 0 auto 8px; fill: none; stroke: currentColor;
@@ -389,7 +417,9 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div id="shbar"><i></i></div><p id="shnote"></p></div></div>
 <div id="atemp"><div class="head"><span id="atitle">ATEM</span><button id="aclose" type="button">Cerrar</button></div><div id="abody"><p id="await"></p><div id="aall"><h3>Programa</h3><div id="apgm"></div><h3>Previo</h3><div id="apvw"></div><div id="ago"><button id="acut" type="button">CUT</button><button id="aauto" type="button">AUTO</button></div><h3>Transición</h3><div id="astyle"></div><h3>Rótulos y negro</h3><div id="akeys"></div><button id="amore" type="button"></button></div></div></div>
 <div id="pcp"><div class="head"><span>Control del PC</span><button id="pcclose" type="button">Cerrar</button></div><div id="pcbody"><p id="pcwait">Leyendo el PC…</p><div id="pcall"><h3>Suena por</h3><div id="pcout"></div><h3>Micrófono</h3><div id="pcmic"></div><h3>Brillo</h3><div id="pclum"></div><h3>Programas abiertos</h3><div id="pcapps"></div></div></div></div>
+<div id="checkp"><div class="head"><span>Antes de emitir</span><button id="kclose" type="button">Cerrar</button></div><div id="kbody"><div class="in"><p id="ksum"></p><div id="krows"></div><div id="kgo"><button id="krec" type="button"></button><button id="klive" type="button"></button></div></div></div></div>
 <div id="countp"><div class="head"><span id="ctitle"></span><button id="cclose" type="button">Cerrar</button></div><div id="cbody"><div id="cnum"></div><button id="cminus" type="button" aria-label="Restar uno">−1</button><button id="cplus" type="button" aria-label="Sumar uno">+1</button><button id="czero" type="button">Poner a cero</button></div></div>
+<div id="chatp"><div class="head"><span id="chtitle"></span><button id="chclose" type="button">Cerrar</button></div><div id="chbody"><p id="chnote"></p><div id="chlist"></div></div><div id="chbar"><button id="chsmall" type="button" aria-label="Letra más pequeña">A−</button><button id="chbig" type="button" aria-label="Letra más grande">A+</button><button id="chend" type="button">Ver lo último</button></div></div>
 <div id="notep"><div class="head"><span id="ntitle"></span><button id="nclose" type="button">Cerrar</button></div>
 <div id="nbody"><div id="nlines"></div><button id="nclear" type="button">Desmarcar todas las tareas</button></div>
 <div id="nbar"><button id="nsmall" type="button" aria-label="Letra más pequeña">A−</button><button id="nbig" type="button" aria-label="Letra más grande">A+</button><button id="nplay" type="button">Avanzar solo</button><button id="nslow" type="button">Lento</button><button id="nfast" type="button">Rápido</button></div></div>
@@ -416,6 +446,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div id="setp"><div class="head"><span>Ajustes</span><button id="sclose" type="button">Cerrar</button></div><div id="setin"><div class="in">
   <div id="spagebox"><h2>Páginas en este teléfono</h2><p>Toca una para quitarla o ponerla.</p><div id="spages" class="chips"></div></div>
   <button id="sauto" class="wide" type="button"></button>
+  <h2>Tamaño de los botones</h2><p>Si no caben todos, la página se desplaza con el dedo.</p><div id="ssize" class="chips"></div>
   <h2>Tema de color</h2><div id="stheme" class="chips"></div>
   <h2>Pasar al reloj de reposo</h2><div id="srest" class="chips"></div>
   <h2>Pantalla</h2><button id="sdim" class="wide" type="button"></button><button id="sfull" class="wide" type="button">Pantalla completa</button>
@@ -487,7 +518,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     } catch (e) {}
     return v || '';
   }
-  function apply() { theme(pref('tema') || base.tema); restAfter = pref('reposo') === '' ? base.reposo : parseInt(pref('reposo'), 10) || 0; }
+  function apply() { layout(); theme(pref('tema') || base.tema); restAfter = pref('reposo') === '' ? base.reposo : parseInt(pref('reposo'), 10) || 0; }
   function chips(box, key, list) {
     box.innerHTML = '';
     list.forEach(function (o) {
@@ -503,6 +534,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   function drawSet() {
     var themes = [['', 'El del PC']], root = document.documentElement, k;
     for (k in THEMES) themes.push([k, THEMES[k].nombre]);
+    chips($('ssize'), 'tamano', [['', 'Automático'], ['3', 'Grandes'], ['2', 'Muy grandes']]);
     chips($('stheme'), 'tema', themes);
     chips($('srest'), 'reposo', [['', 'El del PC'], ['0', 'Nunca'], ['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['30', '30 min']]);
     drawPages();
@@ -597,7 +629,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     waitTimer = setTimeout(start, 2000);
   }
   function askPin(err) {
-    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeNote(); closeCount(); closeShare();
+    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeNote(); closeChat(); closeCount(); closeCheck(); closeShare();
     polling = false; closeView(); closeTouch(); closeMidi(); closeSet(); $('how').style.display = 'none'; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
   }
 
@@ -605,11 +637,19 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     var n = cells.length; if (!n) return;
     var w = $('deck').clientWidth, h = $('deck').clientHeight, best = 1, score = 0, c;
     for (c = 1; c <= n; c++) { var s = Math.min(w / c, h / Math.ceil(n / c)); if (s > score) { score = s; best = c; } }
-    var rows = Math.ceil(n / best);
+    var rows = Math.ceil(n / best), want = parseInt(pref('tamano'), 10) || 0, tall = 0;
+    // Tamaño elegido: columnas con el teléfono de pie, y el doble tumbado. Solo si con el automático saldrían más pequeños.
+    if (want) {
+      if (w > h) want *= 2;
+      if (want < best) { best = want; rows = Math.ceil(n / best); tall = Math.max(h / rows, Math.min(w / best * (w > h ? 1 : want === 2 ? 0.75 : 1), h * 0.85)); }
+      else if (want === best && w / best > h / rows * 1.05) tall = Math.max(h / rows, Math.min(w / best, h * 0.85));
+      if (tall * rows <= h + 1) tall = 0;
+    }
+    $('deck').className = (tall ? 'roll' : '') + (pref('tamano') === '2' && w / best > 130 ? ' big2' : '');
     for (var i = 0; i < n; i++) {
       var st = cells[i].parentNode.style;
-      st.width = 100 / best + '%'; st.height = 100 / rows + '%';
-      st.left = (i % best) * 100 / best + '%'; st.top = Math.floor(i / best) * 100 / rows + '%';
+      st.width = 100 / best + '%'; st.height = tall ? tall + 'px' : 100 / rows + '%';
+      st.left = (i % best) * 100 / best + '%'; st.top = tall ? Math.floor(i / best) * tall + 'px' : Math.floor(i / best) * 100 / rows + '%';
     }
   }
   function dataOf(id) { return last && last.datos && last.datos[id] || { v: '—', alto: false }; }
@@ -621,7 +661,9 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     if (buttons[i].info) { var it = dataOf(buttons[i].id); if (b.firstChild.textContent !== it.v) b.firstChild.textContent = it.v; b.firstChild.style.fontSize = it.v.length > 9 ? '16px' : it.v.length > 7 ? '19px' : ''; if (it.alto && !mono) b.firstChild.style.color = '#ff4d5e'; }
     var left = last && last.tiempos ? last.tiempos[buttons[i].id] : undefined, t = left === undefined ? buttons[i].texto : left > 0 ? clockOf(left) : '¡Tiempo!';
     if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
-    b.className = off ? 'off' : '';
+    var next = !active && last && last.previos && last.previos.indexOf(buttons[i].id) >= 0;
+    b.className = off ? 'off' : next ? 'next' : '';
+    if (b.level) { b.level(off ? null : last && last.niveles && last.niveles[buttons[i].id], color); b.className = (b.className + ' level').trim(); }
     if (buttons[i].obs) b.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
   // "auto" es el icono real del programa; si no hay, queda el dibujo genérico.
@@ -636,6 +678,43 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     if (key in pngs) return put(pngs[key]);
     call('GET', '/api/icono/' + id, function (s, d) { if (s === 200 && d) { pngs[key] = d.png; put(d.png); } });
   }
+  // Botón deslizador: arrastrar en vertical cambia el nivel desde donde esté; un toque lo silencia.
+  function slide(b, d) {
+    var fill = document.createElement('div'), num = document.createElement('b'), now = -1, x0 = 0, y0 = 0, v0 = 0, down = false, moved = false, busy = false, release, wanted = -1, sending = false;
+    fill.className = 'lvl'; num.className = 'pct'; b.insertBefore(fill, b.lastChild); b.insertBefore(num, b.lastChild);
+    function put(v, mute) { now = v; fill.style.height = Math.max(0, v) + '%'; num.textContent = v < 0 ? '—' : mute ? 'Mudo' : v; b.setAttribute('aria-label', d.texto + ': ' + (v < 0 ? 'no disponible' : mute ? 'silenciado' : v + ' %')); }
+    function flush() {
+      if (sending || wanted < 0) return;
+      var v = wanted; wanted = -1; sending = true;
+      call('POST', '/api/nivel/' + d.id, function (s, r) { sending = false; if (s === 409) { wanted = -1; start(); return; } fail(s, r); flush(); }, JSON.stringify({ valor: v }));
+    }
+    function begin(x, y) { wake(); clearTimeout(release); down = true; moved = false; x0 = x; y0 = y; v0 = now; }
+    function go(x, y) {
+      if (!down) return;
+      if (!moved) { if (Math.abs(y - y0) < 8) return; moved = busy = true; if (v0 < 0) say('Ahora no se puede cambiar'); }
+      if (v0 < 0) return;
+      var v = Math.max(0, Math.min(100, Math.round(v0 + (y0 - y) * 100 / Math.max(110, b.clientHeight * 1.2))));
+      if (v !== now) { put(v, false); wanted = v; flush(); }
+    }
+    function end() { if (!down) return; down = false; if (moved) { swiped = Date.now(); release = setTimeout(function () { busy = false; }, 1200); } }
+    // Que el dedo mueva el nivel y no la página.
+    if (window.PointerEvent) {
+      b.addEventListener('pointerdown', function (e) { e.stopPropagation(); if (e.button > 0) return; try { b.setPointerCapture(e.pointerId); } catch (x) {} begin(e.clientX, e.clientY); });
+      b.addEventListener('pointermove', function (e) { go(e.clientX, e.clientY); });
+      b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+    } else {
+      b.addEventListener('touchstart', function (e) { e.stopPropagation(); begin(e.touches[0].clientX, e.touches[0].clientY); });
+      b.addEventListener('touchmove', function (e) { e.preventDefault(); go(e.touches[0].clientX, e.touches[0].clientY); });
+      b.addEventListener('touchend', end); b.addEventListener('touchcancel', end);
+    }
+    b.level = function (o, color) {
+      fill.style.background = o && o.mudo ? '#8a909a' : color;
+      if (!busy) put(o ? o.v : -1, !!(o && o.mudo));
+      if (!o || o.v < 0) b.className = 'off';
+    };
+    put(-1, false);
+  }
+  var shownKey = '';
   function build(list) {
     armed = -1; buttons = list; cells = []; $('deck').innerHTML = '';
     list.forEach(function (d, i) {
@@ -643,6 +722,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       cell.className = 'cell'; b.type = 'button';
       b.innerHTML = d.info ? '<div class="val">—</div><span></span>' : '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[d.icono] || ICONS.app) + '</svg><span></span>';
       b.lastChild.textContent = d.texto;
+      if (d.nivel) { slide(b, d); d.largo = null; }
       if (d.largo !== null) hold(b, d); else b.onclick = function () { press(i); };
       if (d.largo !== null) { var more = document.createElement('div'); more.className = 'more'; more.innerHTML = '<i></i><i></i><i></i>'; cell.appendChild(more); b.setAttribute('aria-label', d.texto + '. Al mantener pulsado: ' + (d.largo || 'segunda función')); }
       cell.insertBefore(b, cell.firstChild); $('deck').appendChild(cell); cells.push(b);
@@ -688,9 +768,16 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     for (var i = 0; i < pages.length; i++) t[i].className = i === page ? 'on' : '';
     $('tabs').className = inside ? 'in' : '';
     if (inside) { t[pages.length].lastChild.textContent = pages[page].nombre || 'Carpeta'; t[pages.length].setAttribute('aria-label', 'Volver. Estás en ' + (pages[page].nombre || 'Carpeta')); }
-    build(pages[page].botones);
+    // Si las pestañas no caben, se ve siempre la elegida, con un trozo de la anterior y la siguiente.
+    if (!inside) { var bar = $('tabs'), me = t[page]; bar.scrollLeft = me.offsetLeft - (bar.clientWidth - me.offsetWidth) / 2; }
+    // Si es la misma página, se queda a la altura en la que estaba.
+    var key = pageKey(page), top = key === shownKey ? $('deck').scrollTop : 0;
+    shownKey = key; try { localStorage.setItem('paginaNombre', key); } catch (e) {}
+    build(pages[page].botones); $('deck').scrollTop = top;
   }
   function setup(list) {
+    // Si han aparecido o desaparecido páginas, se queda en la misma aunque cambie de número.
+    var was = pages[page] ? pageKey(page) : null;
     pages = list; $('tabs').innerHTML = '';
     list.forEach(function (p, i) {
       var b = document.createElement('button');
@@ -703,7 +790,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     c.onclick = function () { wake(); closeMix(); leave(); };
     $('tabs').appendChild(c);
     findOff(); if (setOn) drawPages();
-    var saved = 0; try { saved = parseInt(localStorage.getItem('pagina'), 10) || 0; } catch (e) {}
+    var saved = 0; try { saved = parseInt(localStorage.getItem('pagina'), 10) || 0; if (was === null) was = localStorage.getItem('paginaNombre'); } catch (e) {}
+    if (was !== null) pages.some(function (p, i) { if (pageKey(i) === was) { saved = i; return true; } });
     show(saved);
   }
   // En reposo se ven también los cuatro primeros datos.
@@ -1054,6 +1142,87 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     });
   }
   $("pcclose").onclick = function () { closePc(); wake(); };
+  // Chat de Twitch: solo para leer. Sigue lo último mientras no se suba a mano.
+  var chNow = "", chTimer, chTurn = 0, chFrom = 0, chStamp = 0, chStick = true;
+  function chSize() { return parseInt(pref("chletra"), 10) || 18; }
+  function chLook() { $("chlist").style.fontSize = chSize() + "px"; $("chsmall").disabled = chSize() <= 14; $("chbig").disabled = chSize() >= 38; }
+  function chDown() { chStick = true; $("chend").style.display = "none"; $("chbody").scrollTop = $("chbody").scrollHeight; }
+  function openChat(name) { closeChat(); chNow = name; viewing = true; wake(); closeMix(); rest(false); chFrom = chStamp = 0; $("chtitle").textContent = "Chat de " + name; $("chlist").innerHTML = ""; $("chnote").textContent = "Conectando con Twitch…"; $("chnote").style.display = "block"; $("chatp").style.display = "block"; chLook(); chDown(); readChat(); }
+  function closeChat() { if (!chNow) return; chNow = ""; viewing = false; chTurn++; clearTimeout(chTimer); $("chatp").style.display = "none"; }
+  function chLine(m) {
+    var p = document.createElement("p"), b, i; p.className = m.tipo;
+    if (m.quien) {
+      if (/canal|mod/.test(m.tipo)) { i = document.createElement("i"); i.textContent = /canal/.test(m.tipo) ? "Canal " : "Mod "; p.appendChild(i); }
+      b = document.createElement("b"); b.textContent = m.quien + ": "; b.style.color = m.color; p.appendChild(b);
+    }
+    p.appendChild(document.createTextNode(m.texto)); return p;
+  }
+  function readChat() {
+    clearTimeout(chTimer);
+    if (!chNow) return;
+    if (document.hidden) { chTimer = setTimeout(readChat, 1000); return; }
+    var turn = ++chTurn;
+    call("POST", "/api/chat", function (s, d) {
+      if (!chNow || turn !== chTurn) return;
+      chTimer = setTimeout(readChat, s === 200 ? 1000 : 3000);
+      var note = $("chnote"), list = $("chlist"), box = $("chbody");
+      if (s !== 200 || !d) { if (s === 401) return fail(s, d); note.textContent = d && d.error ? d.error : "Sin conexión con el PC"; note.style.display = "block"; if (chStick) chDown(); return; }
+      if (d.todo) list.innerHTML = "";
+      chFrom = d.n; chStamp = d.marca;
+      if (d.mensajes.length) { var f = document.createDocumentFragment(); d.mensajes.forEach(function (m) { f.appendChild(chLine(m)); }); list.appendChild(f); }
+      // Mientras se lee lo de arriba no se quita nada, para que el texto no salte.
+      while (list.children.length > (chStick ? 150 : 600)) list.removeChild(list.firstChild);
+      note.textContent = d.estado || "Conectado. Los mensajes nuevos saldrán aquí."; note.style.display = d.estado || !list.children.length ? "block" : "none";
+      if (chStick) box.scrollTop = box.scrollHeight;
+    }, JSON.stringify({ canal: chNow, desde: chFrom, marca: chStamp }));
+  }
+  $("chbody").onscroll = function () { var b = $("chbody"), near = b.scrollHeight - b.clientHeight - b.scrollTop < 40; if (near !== chStick) { chStick = near; $("chend").style.display = near ? "none" : "block"; } };
+  $("chend").onclick = function () { wake(); chDown(); };
+  $("chclose").onclick = function () { closeChat(); wake(); };
+  [["chsmall", -4], ["chbig", 4]].forEach(function (k) { $(k[0]).onclick = function () { wake(); var stick = chStick; pref("chletra", String(chSize() + k[1])); chLook(); if (stick) chDown(); }; });
+  // Comprobación antes de emitir: se actualiza sola mientras está abierta.
+  var kOpen = false, kTimer, kArm = '', kArmTimer, kTurn = 0, kBad = false;
+  function openCheck() { closeCheck(); kOpen = viewing = true; wake(); closeMix(); rest(false); $('krows').innerHTML = ''; $('ksum').textContent = 'Comprobando…'; $('kgo').style.display = 'none'; $('kbody').scrollTop = 0; $('checkp').style.display = 'block'; readCheck(); }
+  function closeCheck() { if (!kOpen) return; kOpen = viewing = false; kTurn++; kArm = ''; clearTimeout(kTimer); clearTimeout(kArmTimer); $('checkp').style.display = 'none'; }
+  function readCheck() {
+    clearTimeout(kTimer);
+    if (!kOpen) return;
+    if (document.hidden) { kTimer = setTimeout(readCheck, 1000); return; }
+    var turn = ++kTurn;
+    call('GET', '/api/revisar', function (s, d) {
+      if (!kOpen || turn !== kTurn) return;
+      kTimer = setTimeout(readCheck, 1500);
+      if (s !== 200 || !d) { $('krows').innerHTML = ''; $('kgo').style.display = 'none'; $('ksum').textContent = 'Sin conexión con el PC'; return fail(s, d); }
+      drawCheck(d);
+    });
+  }
+  function drawCheck(d) {
+    var bad = 0, look = 0, box = $('krows'); box.innerHTML = '';
+    d.filas.forEach(function (f) {
+      var r = document.createElement('div'), i = document.createElement('i'), b = document.createElement('b'), t = document.createElement('span');
+      if (f.estado === 'mal') bad++; if (f.estado === 'ojo') look++;
+      r.className = 'krow'; i.className = f.estado; i.textContent = f.estado === 'bien' ? '✓' : f.estado === 'ojo' ? '!' : '✕'; i.setAttribute('aria-label', f.estado === 'bien' ? 'Bien' : f.estado === 'ojo' ? 'Revisar' : 'Mal');
+      b.textContent = f.nombre; t.textContent = f.texto; r.appendChild(i); r.appendChild(b); r.appendChild(t); box.appendChild(r);
+    });
+    kBad = bad > 0;
+    $('ksum').textContent = bad ? (bad === 1 ? 'Hay 1 problema que arreglar' : 'Hay ' + bad + ' problemas que arreglar') : look ? 'Todo listo, pero revisa lo marcado' : 'Todo listo';
+    $('kgo').style.display = d.conectado ? '' : 'none';
+    kBtn($('krec'), 'grabar', d.grabando, 'Empezar a grabar', 'Grabando'); kBtn($('klive'), 'directo', d.directo, 'Empezar el directo', 'En directo');
+  }
+  function kBtn(b, what, on, text, now) { b.disabled = on; b.className = on ? 'on' : kArm === what ? 'arm' : ''; b.textContent = on ? now : kArm !== what ? text : kBad ? 'Hay problemas. Toca otra vez para empezar' : 'Toca otra vez para empezar el directo'; }
+  function kGo(what) {
+    wake(); clearTimeout(kArmTimer);
+    // El directo es público: siempre pide un segundo toque. Grabar, solo si algo está mal.
+    if ((kBad || what === 'directo') && kArm !== what) {
+      kArm = what; var b = $(what === 'grabar' ? 'krec' : 'klive'); b.className = 'arm'; b.textContent = kBad ? 'Hay problemas. Toca otra vez para empezar' : 'Toca otra vez para empezar el directo';
+      kArmTimer = setTimeout(function () { kArm = ''; readCheck(); }, 4000);
+      return;
+    }
+    kArm = '';
+    call('POST', '/api/revisar', function (s, d) { fail(s, d); setTimeout(readCheck, 400); }, JSON.stringify({ que: what }));
+  }
+  $('kclose').onclick = function () { closeCheck(); wake(); };
+  $('krec').onclick = function () { kGo('grabar'); }; $('klive').onclick = function () { kGo('directo'); };
   // Contador: un toque en su botón suma; al mantenerlo se abre esto.
   var cNow = "", cTimer, cArm = 0, cTurn = 0;
   function openCount(o) { closeCount(); cNow = o.clave; viewing = true; wake(); closeMix(); rest(false); $("ctitle").textContent = o.titulo || "Contador"; $("cnum").textContent = o.n; cRest(); $("countp").style.display = "block"; cTimer = setTimeout(function () { cAsk("ver"); }, 1500); }
@@ -1667,6 +1836,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       else if (d && d.ventanas) openWins();
       else if (d && d.control) openPc();
       else if (d && d.panelatem) openAtem();
+      else if (d && d.revisar) openCheck();
+      else if (d && d.chat) openChat(d.chat);
       else if (d && d.pronto) setTimeout(function () { read(function () {}); }, 80);
       else if (d && d.enviar) openShare();
       else if (d && d.nota) openNote(d.nota);
@@ -1800,7 +1971,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   // Botón Atrás del teléfono: cierra lo que esté abierto o vuelve a la página de botones anterior.
   // Cada apertura y cada cambio de página a mano deja una entrada en el historial. Al cerrar con "Cerrar",
   // la entrada queda como sobrante (dead): se reutiliza en la próxima apertura o se salta al volver.
-  var panels = ['setp', 'how', 'sharep', 'notep', 'countp', 'pcp', 'atemp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
+  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'pcp', 'atemp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
   function anyOpen() { return panels.some(function (id) { return $(id).style.display === 'block'; }); }
   function note(s, add) { try { history[add ? 'pushState' : 'replaceState'](s, ''); } catch (e) {} }
   function settle() { var s = history.state || {}, on = anyOpen(); note({ page: page, open: on && !!s.open, dead: !on && !!(s.dead || s.open) }); }
@@ -1825,7 +1996,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     if (leaving && s.page === page) return leave();
     leaving = false;
     if (anyOpen()) {
-      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeCount(); closePc(); closeAtem(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
+      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closePc(); closeAtem(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
       note({ page: page, dead: !!s.dead });
     } else if (s.page !== page && s.page < pages.length) { show(s.page); wake(); }
     else history.back(); // entrada sobrante: no cambia nada, sigue hacia atrás
