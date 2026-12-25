@@ -25,6 +25,12 @@ using WF = System.Windows.Forms;
 [assembly: System.Reflection.AssemblyFileVersion(Updates.Version + ".0")]
 
 class DeckException : Exception { public DeckException(string m) : base(m) { } }
+// El teléfono espera a que lo autoricen en el PC. Code es el número que muestran los dos.
+class WaitException : DeckException
+{
+    public readonly string Code;
+    public WaitException(string code) : base("Autoriza este teléfono en el PC") { Code = code; }
+}
 
 static class Json
 {
@@ -84,6 +90,9 @@ static class Keys
     [StructLayout(LayoutKind.Sequential)] struct Input { public uint Type; public KeyInput Ki; public int Pad1, Pad2; }
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, Input[] inputs, int size);
 
+    // Entrada vacía de ratón: no mueve ni pulsa nada.
+    public static void Nudge() { SendInput(1, new Input[1], Marshal.SizeOf(typeof(Input))); }
+
     public static void Type(string text)
     {
         lock (Gate)
@@ -115,6 +124,23 @@ static class Keys
             Thread.Sleep(30);
             for (int i = codes.Count - 1; i >= 0; i--) Send(codes[i], true);
         }
+    }
+
+    // Hace algo con Ctrl pulsado, como el zoom con la rueda.
+    public static void WithCtrl(Action what)
+    {
+        lock (Gate)
+        {
+            Send(0x11, false);
+            try { what(); } finally { Send(0x11, true); }
+        }
+    }
+
+    // Nombre de una tecla, o null si no se puede usar en un atajo.
+    public static string NameOf(int vk)
+    {
+        foreach (var k in Map) if (k.Value == vk) return k.Key;
+        return null;
     }
 
     public static List<byte> Parse(string combo)
@@ -277,7 +303,7 @@ static class Audio
     class App { public string Path, Name; public float Level; public bool Muted = true; }
     static readonly Dictionary<string, string> names = new Dictionary<string, string>();
 
-    static string NameOf(string path)
+    public static string NameOf(string path)
     {
         if (path == "") return "Sonidos de Windows";
         lock (names)
@@ -421,9 +447,34 @@ class Obs
     public volatile bool Connected;
     public volatile bool Recording;
     public volatile bool Streaming;
+    public volatile bool Dropping;
+    readonly Queue<long[]> frames = new Queue<long[]>();
     public volatile string Scene = "";
     public volatile HashSet<string> Muted = new HashSet<string>();
     string lastError = "";
+    volatile string refusedKey; // última contraseña que OBS rechazó
+    readonly AutoResetEvent wake = new AutoResetEvent(false);
+
+    static string Key() { return Json.Str(Json.Obj(Program.Config, "obs"), "clave"); }
+    public bool HasKey { get { return Key() != ""; } }
+    public bool Refused { get { return !Connected && refusedKey != null && refusedKey == Key(); } }
+    // true si OBS está en este PC y no en otro de la red.
+    public bool Here
+    {
+        get
+        {
+            Uri u;
+            string a = Json.Str(Json.Obj(Program.Config, "obs"), "direccion");
+            return a == "" || !Uri.TryCreate(a, UriKind.Absolute, out u) || u.IsLoopback;
+        }
+    }
+
+    // Corta la conexión actual y prueba enseguida con los datos nuevos.
+    public void Retry()
+    {
+        refusedKey = null;
+        ThreadPool.QueueUserWorkItem(delegate { lock (gate) Drop(); wake.Set(); });
+    }
 
     public void Loop()
     {
@@ -436,7 +487,7 @@ class Obs
                     if (ws == null) Connect();
                     Refresh();
                 }
-                if (!Connected) { Connected = true; lastError = ""; Program.Log("OBS conectado."); }
+                if (!Connected) { Connected = true; refusedKey = null; lastError = ""; Program.Log("OBS conectado."); }
             }
             catch (Exception e)
             {
@@ -445,7 +496,7 @@ class Obs
                 string msg = de != null ? de.Message : "";
                 if (msg != "" && msg != lastError) Program.Log("OBS: " + msg);
                 lastError = msg;
-                Thread.Sleep(3000);
+                wake.WaitOne(3000);
             }
             Thread.Sleep(700);
         }
@@ -454,34 +505,44 @@ class Obs
     void Drop()
     {
         if (Connected) Program.Log("OBS desconectado.");
-        Connected = false; Recording = false; Streaming = false; Scene = "";
+        if (Connected && (Streaming || Recording)) lostUntil = DateTime.UtcNow.AddSeconds(20);
+        On = new HashSet<string>(); alerts = new List<string>(); quietSince = DateTime.MaxValue;
+        Connected = false; Recording = false; Streaming = false; Dropping = false; Scene = "";
         Muted = new HashSet<string>();
         if (ws != null) { ws.Dispose(); ws = null; }
     }
 
     void Connect()
     {
+        ws = new ClientWebSocket();
+        Hello(ws, 0);
+    }
+
+    // Conecta y se identifica. "events" dice qué avisos manda OBS por su cuenta: 0, ninguno.
+    void Hello(ClientWebSocket ws, int events)
+    {
         var cfg = Json.Obj(Program.Config, "obs");
         string url = Json.Str(cfg, "direccion");
         if (url == "") url = "ws://127.0.0.1:4455";
-        ws = new ClientWebSocket();
         using (var cts = new CancellationTokenSource(3000)) ws.ConnectAsync(new Uri(url), cts.Token).GetAwaiter().GetResult();
-        var hello = Json.Obj(Receive(), "d");
-        var id = new Dictionary<string, object> { { "rpcVersion", 1 }, { "eventSubscriptions", 0 } };
+        var hello = Json.Obj(Receive(ws), "d");
+        var id = new Dictionary<string, object> { { "rpcVersion", 1 }, { "eventSubscriptions", events } };
         var auth = Json.Obj(hello, "authentication");
+        string key = Json.Str(cfg, "clave");
+        if (auth == null) refusedKey = null;
         if (auth != null)
         {
-            string secret = Hash(Json.Str(cfg, "clave") + Json.Str(auth, "salt"));
+            string secret = Hash(key + Json.Str(auth, "salt"));
             id["authentication"] = Hash(secret + Json.Str(auth, "challenge"));
         }
-        Transmit(new Dictionary<string, object> { { "op", 1 }, { "d", id } });
+        Transmit(ws, new Dictionary<string, object> { { "op", 1 }, { "d", id } });
         try
         {
-            if (Json.Str(Receive(), "op") != "2") throw new DeckException("no aceptó la conexión");
+            if (Json.Str(Receive(ws), "op") != "2") throw new DeckException("no aceptó la conexión");
         }
         catch (DeckException)
         {
-            if (auth != null) throw new DeckException("la clave de config.json no es correcta");
+            if (auth != null) { refusedKey = key; throw new DeckException("la contraseña no es correcta"); }
             throw;
         }
     }
@@ -491,14 +552,14 @@ class Obs
         using (var h = SHA256.Create()) return Convert.ToBase64String(h.ComputeHash(Encoding.UTF8.GetBytes(s)));
     }
 
-    void Transmit(object o)
+    static void Transmit(ClientWebSocket ws, object o)
     {
         var b = Encoding.UTF8.GetBytes(Json.Write(o));
         using (var cts = new CancellationTokenSource(3000))
             ws.SendAsync(new ArraySegment<byte>(b), WebSocketMessageType.Text, true, cts.Token).GetAwaiter().GetResult();
     }
 
-    Dictionary<string, object> Receive()
+    static Dictionary<string, object> Receive(ClientWebSocket ws)
     {
         var buf = new byte[8192];
         using (var cts = new CancellationTokenSource(3000))
@@ -520,10 +581,10 @@ class Obs
         string id = (++nextId).ToString();
         var d = new Dictionary<string, object> { { "requestType", type }, { "requestId", id } };
         if (data != null) d["requestData"] = data;
-        Transmit(new Dictionary<string, object> { { "op", 6 }, { "d", d } });
+        Transmit(ws, new Dictionary<string, object> { { "op", 6 }, { "d", d } });
         while (true)
         {
-            var r = Json.Obj(Receive(), "d");
+            var r = Json.Obj(Receive(ws), "d");
             if (Json.Str(r, "requestId") != id) continue;
             var st = Json.Obj(r, "requestStatus");
             if (Json.Str(st, "result") == "True") return Json.Obj(r, "responseData") ?? new Dictionary<string, object>();
@@ -536,7 +597,9 @@ class Obs
     void Refresh()
     {
         Recording = Json.Str(Request("GetRecordStatus", null, true), "outputActive") == "True";
-        Streaming = Json.Str(Request("GetStreamStatus", null, true), "outputActive") == "True";
+        var live = Request("GetStreamStatus", null, true);
+        Streaming = Json.Str(live, "outputActive") == "True";
+        Watch(live);
         Scene = Json.Str(Request("GetCurrentProgramScene", null, true), "currentProgramSceneName");
         var muted = new HashSet<string>();
         foreach (var b in Program.Buttons())
@@ -548,12 +611,316 @@ class Obs
             if (Json.Str(r, "inputMuted") == "True") muted.Add(name);
         }
         Muted = muted;
+        On = ReadOn();
+        Look(live);
     }
+
+    volatile HashSet<string> On = new HashSet<string>();
+    volatile List<string> alerts = new List<string>();
+    DateTime quietSince = DateTime.MaxValue, lostUntil;
+
+    // Botones encendidos de pausa, repetición, cámara virtual, modo estudio y elementos. Solo pregunta por los que existen.
+    HashSet<string> ReadOn()
+    {
+        var on = new HashSet<string>(); var seen = new HashSet<string>();
+        foreach (var b in Program.Buttons())
+        {
+            string v = Json.Str(b, "valor");
+            if (Json.Str(b, "tipo") != "obs" || !seen.Add(v)) continue;
+            bool yes = v == "pausa" ? Json.Str(Request("GetRecordStatus", null, true), "outputPaused") == "True"
+                : v == "repeticion" ? Json.Str(Request("GetReplayBufferStatus", null, true), "outputActive") == "True"
+                : v == "camara" ? Json.Str(Request("GetVirtualCamStatus", null, true), "outputActive") == "True"
+                : v == "estudio" ? Json.Str(Request("GetStudioModeEnabled", null, true), "studioModeEnabled") == "True"
+                : v.StartsWith("elemento:") && Item(Scene, v.Substring(9), true) == 1;
+            if (yes) on.Add(v);
+        }
+        return on;
+    }
+
+    // Estado de un elemento de una escena: 1 visible, 0 oculto y -1 si no está. Si "read" es false, lo cambia.
+    int Item(string scene, string name, bool read)
+    {
+        var d = Arg("sceneName", scene); d["sourceName"] = name;
+        var found = Request("GetSceneItemId", d, true);
+        if (found == null) return -1;
+        var q = Arg("sceneName", scene); q["sceneItemId"] = (int)Num(found, "sceneItemId");
+        bool on = Json.Str(Request("GetSceneItemEnabled", q, true), "sceneItemEnabled") == "True";
+        if (read) return on ? 1 : 0;
+        q["sceneItemEnabled"] = !on;
+        Request("SetSceneItemEnabled", q, false);
+        return on ? 0 : 1;
+    }
+
+    // Problemas mientras se emite o se graba, para avisar en el teléfono.
+    void Look(Dictionary<string, object> live)
+    {
+        var res = new List<string>();
+        if (Streaming || Recording)
+        {
+            if (Dropping) res.Add("OBS está perdiendo fotogramas.");
+            if (Json.Str(live, "outputReconnecting") == "True") res.Add("El directo se ha cortado. OBS está intentando reconectar.");
+            if (!Quiet()) quietSince = DateTime.MaxValue;
+            else if (quietSince == DateTime.MaxValue) quietSince = DateTime.UtcNow;
+            else if ((DateTime.UtcNow - quietSince).TotalSeconds >= 15) res.Add("Tu micrófono está silenciado.");
+            double free = Recording ? Num(Request("GetStats", null, true), "availableDiskSpace") : 0;
+            if (free > 0 && free < 5120) res.Add("Queda poco espacio para grabar.");
+        }
+        else quietSince = DateTime.MaxValue;
+        alerts = res;
+    }
+
+    // true si está silenciado el micrófono de Windows o todos los que OBS usa como principales.
+    bool Quiet()
+    {
+        try { if (Audio.Muted(true)) return true; } catch (DeckException) { }
+        var special = Request("GetSpecialInputs", null, true);
+        int mics = 0, off = 0;
+        for (int i = 1; i < 5; i++)
+        {
+            string name = Json.Str(special, "mic" + i);
+            if (name == "") continue;
+            mics++;
+            if (Json.Str(Request("GetInputMute", Arg("inputName", name), true), "inputMuted") == "True") off++;
+        }
+        return mics > 0 && mics == off;
+    }
+
+    public List<string> Alerts()
+    {
+        if (!Connected && DateTime.UtcNow < lostUntil) return new List<string> { "Se perdió la conexión con OBS mientras emitía o grababa." };
+        return Connected ? alerts : new List<string>();
+    }
+
+    // Avisa si en los últimos 10 segundos de directo se ha perdido un 2 % o más de los fotogramas.
+    void Watch(Dictionary<string, object> live)
+    {
+        long lost, total, now = DateTime.UtcNow.Ticks;
+        if (!Streaming || !long.TryParse(Json.Str(live, "outputSkippedFrames"), out lost) || !long.TryParse(Json.Str(live, "outputTotalFrames"), out total)) { frames.Clear(); Dropping = false; return; }
+        while (frames.Count > 0 && (now - frames.Peek()[0] > 10 * TimeSpan.TicksPerSecond || frames.Peek()[2] > total)) frames.Dequeue();
+        if (frames.Count > 0)
+        {
+            var old = frames.Peek();
+            Dropping = total - old[2] >= 60 && (lost - old[1]) * 50 >= total - old[2];
+        }
+        frames.Enqueue(new[] { now, lost, total });
+    }
+
+    static Dictionary<string, object> Arg(string k, object v) { return new Dictionary<string, object> { { k, v } }; }
+
+    // Todo lo que muestra el panel de OBS del teléfono. Se consulta solo mientras está abierto.
+    public Dictionary<string, object> Panel()
+    {
+        var res = new Dictionary<string, object> { { "conectado", false } };
+        if (!Connected) return res;
+        lock (gate)
+        {
+            if (ws == null) return res;
+            try
+            {
+                var live = Request("GetStreamStatus", null, true);
+                var rec = Request("GetRecordStatus", null, true);
+                res["directo"] = Json.Str(live, "outputActive") == "True";
+                res["directoTiempo"] = Json.Str(live, "outputTimecode").Split('.')[0];
+                res["reconectando"] = Json.Str(live, "outputReconnecting") == "True";
+                long lost, total;
+                long.TryParse(Json.Str(live, "outputSkippedFrames"), out lost); long.TryParse(Json.Str(live, "outputTotalFrames"), out total);
+                res["perdidos"] = total > 0 ? Math.Round(lost * 100.0 / total, 1) : 0;
+                res["perdiendo"] = Dropping;
+                res["grabando"] = Json.Str(rec, "outputActive") == "True";
+                res["grabandoTiempo"] = Json.Str(rec, "outputTimecode").Split('.')[0];
+                var scenes = new List<string>();
+                var list = Request("GetSceneList", null, true);
+                Collect(list, "scenes", "sceneName", scenes);
+                scenes.Reverse(); // OBS las da de abajo arriba
+                res["escenas"] = scenes;
+                res["escena"] = Json.Str(list, "currentProgramSceneName");
+                var inputs = new List<string>(); var audio = new List<object>();
+                Collect(Request("GetInputList", null, true), "inputs", "inputName", inputs);
+                foreach (string name in inputs)
+                {
+                    var vol = Request("GetInputVolume", Arg("inputName", name), true);
+                    if (vol == null) continue; // no tiene sonido
+                    double mul = Convert.ToDouble(vol["inputVolumeMul"], System.Globalization.CultureInfo.InvariantCulture);
+                    audio.Add(new Dictionary<string, object> { { "nombre", name }, { "volumen", (int)Math.Round(Math.Min(1, Math.Pow(mul, 1 / 3.0)) * 100) },
+                        { "silencio", Json.Str(Request("GetInputMute", Arg("inputName", name), true), "inputMuted") == "True" } });
+                }
+                res["audio"] = audio;
+                More(res, live, rec, list);
+                res["conectado"] = true;
+                return res;
+            }
+            catch (Exception) { Drop(); return new Dictionary<string, object> { { "conectado", false } }; }
+        }
+    }
+
+    static double Num(Dictionary<string, object> d, string k)
+    {
+        object v;
+        return d != null && d.TryGetValue(k, out v) && v != null ? Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture) : 0;
+    }
+
+    double lastBytes; long lastTicks; int kbps;
+
+    // Elementos de la escena, modo estudio, transición, repetición, cámara virtual y estado.
+    // Lo que OBS no tiene disponible va como null.
+    void More(Dictionary<string, object> res, Dictionary<string, object> live, Dictionary<string, object> rec, Dictionary<string, object> list)
+    {
+        res["pausa"] = Json.Str(rec, "outputPaused") == "True";
+        foreach (var k in new[] { "repeticion:GetReplayBufferStatus", "camara:GetVirtualCamStatus" })
+        {
+            var one = k.Split(':');
+            var r = Request(one[1], null, true);
+            res[one[0]] = r == null ? null : (object)(Json.Str(r, "outputActive") == "True");
+        }
+        bool studio = Json.Str(Request("GetStudioModeEnabled", null, true), "studioModeEnabled") == "True";
+        res["estudio"] = studio;
+        res["previa"] = studio ? Json.Str(list, "currentPreviewSceneName") : "";
+        string scene = studio && Json.Str(list, "currentPreviewSceneName") != "" ? Json.Str(list, "currentPreviewSceneName") : Json.Str(list, "currentProgramSceneName");
+        res["escenaElementos"] = scene;
+        var items = new List<object>();
+        object v;
+        var found = Request("GetSceneItemList", Arg("sceneName", scene), true);
+        if (found != null && found.TryGetValue("sceneItems", out v) && v is System.Collections.IEnumerable)
+            foreach (var o in (System.Collections.IEnumerable)v)
+            {
+                var d = o as Dictionary<string, object>;
+                items.Add(new Dictionary<string, object> { { "id", (int)Num(d, "sceneItemId") }, { "nombre", Json.Str(d, "sourceName") }, { "visible", Json.Str(d, "sceneItemEnabled") == "True" } });
+            }
+        items.Reverse(); // como en OBS: arriba lo que tapa a lo demás
+        res["elementos"] = items;
+        var names = new List<string>();
+        var all = Request("GetSceneTransitionList", null, true);
+        Collect(all, "transitions", "transitionName", names);
+        res["transiciones"] = names;
+        res["transicion"] = Json.Str(all, "currentSceneTransitionName");
+        var now = Request("GetCurrentSceneTransition", null, true);
+        res["duracion"] = now == null || Json.Str(now, "transitionFixed") == "True" || Json.Str(now, "transitionDuration") == "" ? null : (object)(int)Num(now, "transitionDuration");
+        var st = Request("GetStats", null, true);
+        res["fps"] = Math.Round(Num(st, "activeFps"), 1);
+        res["cpu"] = Math.Round(Num(st, "cpuUsage"), 1);
+        res["libresGB"] = Math.Round(Num(st, "availableDiskSpace") / 1024, 1);
+        // Velocidad real de subida, medida entre dos consultas.
+        double bytes = Num(live, "outputBytes"); long ticks = DateTime.UtcNow.Ticks;
+        double secs = (ticks - lastTicks) / (double)TimeSpan.TicksPerSecond;
+        if (Json.Str(live, "outputActive") != "True" || bytes < lastBytes || secs > 10) { kbps = 0; lastBytes = bytes; lastTicks = ticks; }
+        else if (secs >= 2) { kbps = (int)((bytes - lastBytes) * 8 / 1000 / secs); lastBytes = bytes; lastTicks = ticks; }
+        res["kbps"] = kbps;
+    }
+
+    // Imagen de una escena, tal como la ve OBS. null si no se puede.
+    public string Picture(string scene, int width)
+    {
+        string img = "";
+        Act(delegate
+        {
+            var d = Arg("sourceName", scene);
+            d["imageFormat"] = "jpg"; d["imageWidth"] = width > 240 ? 640 : 240; d["imageCompressionQuality"] = 60;
+            img = Json.Str(Request("GetSourceScreenshot", d, true), "imageData");
+        });
+        int k = img.IndexOf(";base64,");
+        return k > 0 && img.StartsWith("data:image/") ? "data:image/jpeg" + img.Substring(k) : null;
+    }
+
+    // Órdenes del panel de OBS. Dicen el estado que se quiere, para que un toque repetido no lo deshaga.
+    public void Set(string what, string name, int v, int id)
+    {
+        Act(delegate
+        {
+            if (what == "pausa") Request(v > 0 ? "PauseRecord" : "ResumeRecord", null, false);
+            else if (what == "guardar") Request("SaveReplayBuffer", null, false);
+            else if (what == "repeticion" || what == "camara")
+            {
+                string kind = what == "camara" ? "VirtualCam" : "ReplayBuffer";
+                bool on = Json.Str(Request("Get" + kind + "Status", null, false), "outputActive") == "True";
+                if (on != (v > 0)) Request((v > 0 ? "Start" : "Stop") + kind, null, false);
+            }
+            else if (what == "estudio") Request("SetStudioModeEnabled", Arg("studioModeEnabled", v > 0), false);
+            else if (what == "previa") Request("SetCurrentPreviewScene", Arg("sceneName", name), false);
+            else if (what == "pasar") Request("TriggerStudioModeTransition", null, false);
+            else if (what == "transicion") Request("SetCurrentSceneTransition", Arg("transitionName", name), false);
+            else if (what == "duracion") Request("SetCurrentSceneTransitionDuration", Arg("transitionDuration", Math.Max(50, Math.Min(20000, v))), false);
+            else if (what == "elemento")
+            {
+                var d = Arg("sceneName", name);
+                d["sceneItemId"] = id; d["sceneItemEnabled"] = v > 0;
+                Request("SetSceneItemEnabled", d, false);
+            }
+            else if (what == "directo" || what == "grabar")
+            {
+                string kind = what == "directo" ? "Stream" : "Record";
+                bool on = Json.Str(Request("Get" + kind + "Status", null, false), "outputActive") == "True";
+                if (on != (v > 0)) Request((v > 0 ? "Start" : "Stop") + kind, null, false);
+            }
+            else if (what == "escena") Request("SetCurrentProgramScene", Arg("sceneName", name), false);
+            else
+            {
+                var d = Arg("inputName", name);
+                if (what == "volumen") d["inputVolumeMul"] = Math.Pow(Math.Max(0, Math.Min(100, v)) / 100.0, 3);
+                else d["inputMuted"] = v > 0;
+                Request(what == "volumen" ? "SetInputVolume" : "SetInputMute", d, false);
+            }
+        });
+    }
+
+    // Nivel de sonido de cada fuente, unas diez veces por segundo. Va por otra conexión, abierta solo mientras se mira,
+    // para que estos avisos no se mezclen con las respuestas de la principal.
+    public void Meters(Func<bool> ended, Action<string> send)
+    {
+        while (!ended())
+        {
+            if (!Connected) { Thread.Sleep(300); continue; }
+            try
+            {
+                using (var w = new ClientWebSocket())
+                {
+                    Hello(w, 1 << 16);
+                    var top = new Dictionary<string, double[]>();
+                    var last = DateTime.UtcNow;
+                    while (!ended() && Connected)
+                    {
+                        var d = Json.Obj(Receive(w), "d");
+                        if (Json.Str(d, "eventType") != "InputVolumeMeters") continue;
+                        Peaks(Json.Obj(d, "eventData"), top);
+                        if ((DateTime.UtcNow - last).TotalMilliseconds < 90) continue;
+                        var res = new List<object>();
+                        foreach (var k in top) res.Add(new object[] { k.Key, Decibels(k.Value[0]), Decibels(k.Value[1]) });
+                        send(Json.Write(new Dictionary<string, object> { { "niveles", res } }));
+                        top.Clear(); last = DateTime.UtcNow;
+                    }
+                }
+            }
+            catch (Exception) { for (int i = 0; i < 10 && !ended(); i++) Thread.Sleep(200); }
+        }
+    }
+
+    // De cada canal llegan la media, el pico tras el volumen (0 si está silenciada) y el pico de entrada.
+    static void Peaks(Dictionary<string, object> data, Dictionary<string, double[]> top)
+    {
+        object v;
+        if (data == null || !data.TryGetValue("inputs", out v) || !(v is System.Collections.IEnumerable)) return;
+        foreach (var o in (System.Collections.IEnumerable)v)
+        {
+            var one = o as Dictionary<string, object>;
+            string name = Json.Str(one, "inputName");
+            if (name == "") continue;
+            double[] max;
+            if (!top.TryGetValue(name, out max)) top[name] = max = new double[2];
+            if (!one.TryGetValue("inputLevelsMul", out v) || !(v is System.Collections.IEnumerable)) continue;
+            foreach (var channel in (System.Collections.IEnumerable)v)
+            {
+                var l = channel as System.Collections.IList;
+                if (l == null || l.Count < 3) continue;
+                for (int i = 0; i < 2; i++) max[i] = Math.Max(max[i], Convert.ToDouble(l[i + 1], System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+    }
+
+    static double Decibels(double mul) { return mul <= 0.00001 ? -100 : Math.Floor(200 * Math.Log10(mul)) / 10; }
 
     // Nombres de escenas y fuentes de audio, para el editor.
     public Dictionary<string, object> Names()
     {
-        var scenes = new List<string>(); var inputs = new List<string>();
+        var scenes = new List<string>(); var inputs = new List<string>(); var items = new List<string>();
         if (Connected) lock (gate)
         {
             try
@@ -562,11 +929,12 @@ class Obs
                 {
                     Collect(Request("GetSceneList", null, true), "scenes", "sceneName", scenes);
                     Collect(Request("GetInputList", null, true), "inputs", "inputName", inputs);
+                    foreach (string s in scenes) Collect(Request("GetSceneItemList", Arg("sceneName", s), true), "sceneItems", "sourceName", items);
                 }
             }
             catch (Exception) { Drop(); }
         }
-        return new Dictionary<string, object> { { "conectado", Connected }, { "escenas", scenes }, { "fuentes", inputs } };
+        return new Dictionary<string, object> { { "conectado", Connected }, { "escenas", scenes }, { "fuentes", inputs }, { "elementos", new List<string>(new SortedSet<string>(items)) } };
     }
 
     static void Collect(Dictionary<string, object> r, string list, string key, List<string> to)
@@ -577,25 +945,60 @@ class Obs
         if (e != null) foreach (var o in e) to.Add(Json.Str(o as Dictionary<string, object>, key));
     }
 
-    public void Do(string v)
+    void Act(Action what)
     {
         if (!Connected) throw new DeckException("OBS no está conectado");
         lock (gate)
         {
             if (ws == null) throw new DeckException("OBS no está conectado");
-            try
-            {
-                if (v == "stream") Request("ToggleStream", null, false);
-                else if (v == "grabar") Request("ToggleRecord", null, false);
-                else if (v.StartsWith("escena:"))
-                    Request("SetCurrentProgramScene", new Dictionary<string, object> { { "sceneName", v.Substring(7) } }, false);
-                else if (v.StartsWith("silenciar:"))
-                    Request("ToggleInputMute", new Dictionary<string, object> { { "inputName", v.Substring(10) } }, false);
-                else throw new DeckException("Acción de OBS desconocida: " + v);
-            }
+            try { what(); }
             catch (DeckException) { throw; }
             catch (Exception) { Drop(); throw new DeckException("Se perdió la conexión con OBS"); }
         }
+    }
+
+    public void Do(string v)
+    {
+        // Con :si o :no se dice el estado que se quiere; repetirlo no lo deshace.
+        var p = v.Split(':');
+        if (p.Length == 2 && (p[1] == "si" || p[1] == "no") && Array.IndexOf(new[] { "stream", "grabar", "repeticion", "camara", "estudio" }, p[0]) >= 0) { Set(p[0] == "stream" ? "directo" : p[0], "", p[1] == "si" ? 1 : 0, 0); return; }
+        Act(delegate
+        {
+            if (v == "stream") Request("ToggleStream", null, false);
+            else if (v == "grabar") Request("ToggleRecord", null, false);
+            else if (v == "pausa")
+            {
+                if (Json.Str(Request("GetRecordStatus", null, false), "outputActive") != "True") throw new DeckException("No estás grabando");
+                Request("ToggleRecordPause", null, false);
+            }
+            else if (v == "repeticion" || v == "guardar")
+            {
+                var r = Request("GetReplayBufferStatus", null, true);
+                if (r == null) throw new DeckException("Activa el búfer de repetición en los ajustes de salida de OBS");
+                if (v == "guardar" && Json.Str(r, "outputActive") != "True") throw new DeckException("Enciende antes la repetición en OBS");
+                Request(v == "guardar" ? "SaveReplayBuffer" : "ToggleReplayBuffer", null, false);
+            }
+            else if (v == "camara")
+            {
+                if (Request("GetVirtualCamStatus", null, true) == null) throw new DeckException("La cámara virtual no está disponible en OBS");
+                Request("ToggleVirtualCam", null, false);
+            }
+            else if (v == "estudio" || v == "pasar")
+            {
+                bool on = Json.Str(Request("GetStudioModeEnabled", null, false), "studioModeEnabled") == "True";
+                if (v == "estudio") Request("SetStudioModeEnabled", Arg("studioModeEnabled", !on), false);
+                else if (!on) throw new DeckException("Enciende antes el modo estudio");
+                else Request("TriggerStudioModeTransition", null, false);
+            }
+            else if (v.StartsWith("elemento:"))
+            {
+                string scene = Json.Str(Request("GetCurrentProgramScene", null, false), "currentProgramSceneName");
+                if (Item(scene, v.Substring(9), false) < 0) throw new DeckException("«" + v.Substring(9) + "» no está en la escena actual");
+            }
+            else if (v.StartsWith("escena:")) Request("SetCurrentProgramScene", Arg("sceneName", v.Substring(7)), false);
+            else if (v.StartsWith("silenciar:")) Request("ToggleInputMute", Arg("inputName", v.Substring(10)), false);
+            else throw new DeckException("Acción de OBS desconocida: " + v);
+        });
     }
 
     public bool IsActive(string v)
@@ -605,7 +1008,7 @@ class Obs
         if (v == "grabar") return Recording;
         if (v.StartsWith("escena:")) return Scene == v.Substring(7);
         if (v.StartsWith("silenciar:")) return Muted.Contains(v.Substring(10));
-        return false;
+        return On.Contains(v);
     }
 }
 
@@ -830,6 +1233,2453 @@ static class Icons
             }
         }
         finally { DeleteObject(bmp); }
+    }
+}
+
+// Imágenes propias para los botones. Cada una se guarda con la huella de su contenido como nombre.
+static class Images
+{
+    static readonly string Dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "imagenes");
+    const string Head = "data:image/png;base64,";
+
+    static string FileOf(string name)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(name, "^[0-9a-f]{16}\\z")) throw new DeckException("Esa imagen no existe");
+        return Path.Combine(Dir, name + ".png");
+    }
+
+    public static string Get(string name)
+    {
+        string f = FileOf(name);
+        return File.Exists(f) ? Head + Convert.ToBase64String(File.ReadAllBytes(f)) : "";
+    }
+
+    public static string Add(string url)
+    {
+        try
+        {
+            if (!url.StartsWith(Head)) throw new FormatException();
+            byte[] data = Convert.FromBase64String(url.Substring(Head.Length));
+            using (var ms = new MemoryStream(data))
+            using (var img = Dr.Image.FromStream(ms))
+                if (img.RawFormat.Guid != Dr.Imaging.ImageFormat.Png.Guid || img.Width > 512 || img.Height > 512) throw new FormatException();
+            string name;
+            using (var h = SHA256.Create()) name = BitConverter.ToString(h.ComputeHash(data), 0, 8).Replace("-", "").ToLowerInvariant();
+            Directory.CreateDirectory(Dir);
+            if (!File.Exists(FileOf(name))) File.WriteAllBytes(FileOf(name), data);
+            return name;
+        }
+        catch (FormatException) { throw new DeckException("Esa imagen no es válida"); }
+        catch (ArgumentException) { throw new DeckException("Esa imagen no es válida"); }
+        catch (UnauthorizedAccessException) { throw new DeckException("MiDeck no puede guardar en su carpeta"); }
+    }
+}
+
+// Icono de MiDeck para la pantalla de inicio del teléfono. No lleva datos privados, así que no pide PIN.
+static class HomeIcon
+{
+    static readonly int[] Sizes = { 70, 144, 150, 180, 192, 310, 512 };
+    static readonly Dictionary<int, byte[]> made = new Dictionary<int, byte[]>();
+
+    public const string Manifest = "{\"name\":\"MiDeck\",\"short_name\":\"MiDeck\",\"lang\":\"es\",\"start_url\":\"/\",\"scope\":\"/\",\"display\":\"standalone\",\"background_color\":\"#000000\",\"theme_color\":\"#000000\",\"icons\":[" +
+        "{\"src\":\"/icono-192.png\",\"sizes\":\"192x192\",\"type\":\"image/png\",\"purpose\":\"any\"},{\"src\":\"/icono-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"any\"},{\"src\":\"/icono-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"maskable\"}]}";
+
+    // Imagen para una ruta como /icono-192.png, o null si no existe ese tamaño.
+    public static byte[] Get(string path)
+    {
+        int n;
+        if (!path.StartsWith("/icono-") || !path.EndsWith(".png") || !int.TryParse(path.Substring(7, path.Length - 11), out n) || Array.IndexOf(Sizes, n) < 0) return null;
+        lock (made)
+        {
+            byte[] b;
+            if (!made.TryGetValue(n, out b)) made[n] = b = Draw(n);
+            return b;
+        }
+    }
+
+    // Los cuatro cuadros quedan dentro del círculo que Android puede recortar.
+    static byte[] Draw(int n)
+    {
+        using (var bmp = new Dr.Bitmap(n, n))
+        using (var g = Dr.Graphics.FromImage(bmp))
+        using (var ms = new MemoryStream())
+        {
+            g.SmoothingMode = Dr.Drawing2D.SmoothingMode.AntiAlias;
+            g.Clear(Dr.Color.FromArgb(0x11, 0x13, 0x17));
+            string[] colors = { "#ff4d5e", "#f5b83d", "#3ecf8e", "#4da3ff" };
+            float side = n * .25f, d = n * .13f;
+            for (int i = 0; i < 4; i++)
+            {
+                float x = n * (i % 2 == 0 ? .22f : .53f), y = n * (i < 2 ? .22f : .53f);
+                using (var p = new Dr.Drawing2D.GraphicsPath())
+                using (var brush = new Dr.SolidBrush(Dr.ColorTranslator.FromHtml(colors[i])))
+                {
+                    p.AddArc(x, y, d, d, 180, 90);
+                    p.AddArc(x + side - d, y, d, d, 270, 90);
+                    p.AddArc(x + side - d, y + side - d, d, d, 0, 90);
+                    p.AddArc(x, y + side - d, d, d, 90, 90);
+                    p.CloseFigure();
+                    g.FillPath(brush, p);
+                }
+            }
+            bmp.Save(ms, Dr.Imaging.ImageFormat.Png);
+            return ms.ToArray();
+        }
+    }
+}
+
+// Datos que muestran los botones de información. "Alto" los pinta en rojo.
+static class Info
+{
+    public class Value { public string Text = "—", Detail = ""; public bool High; }
+    class Weather { public Value Last = new Value { Text = "…", Detail = "Consultando el clima" }; public DateTime Next, Good; public bool Busy; }
+
+    [DllImport("nvml.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern int nvmlInit_v2();
+    [DllImport("nvml.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern int nvmlDeviceGetHandleByIndex_v2(uint n, out IntPtr dev);
+    [DllImport("nvml.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern int nvmlDeviceGetTemperature(IntPtr dev, int sensor, out uint t);
+    [DllImport("nvml.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] static extern int nvmlDeviceGetUtilizationRates(IntPtr dev, out Rates r);
+    [StructLayout(LayoutKind.Sequential)] struct Rates { public uint Gpu, Memory; }
+
+    static readonly System.Globalization.CultureInfo Spanish = new System.Globalization.CultureInfo("es-ES"), Neutral = System.Globalization.CultureInfo.InvariantCulture;
+    static readonly object gate = new object();
+    static readonly Dictionary<string, Weather> places = new Dictionary<string, Weather>();
+    static IntPtr gpu;
+    static int ready; // 0 sin probar, 1 funciona, -1 no hay gráfica NVIDIA
+    static uint temp, use;
+    static DateTime gpuAt;
+
+    static string Arg(string v) { int k = v.IndexOf(':'); return k < 0 ? "" : v.Substring(k + 1); }
+    static bool Date(string s, out DateTime d) { return DateTime.TryParseExact(s, "yyyy-MM-dd", Neutral, System.Globalization.DateTimeStyles.None, out d); }
+
+    static bool Place(string s, out double lat, out double lon, out string name)
+    {
+        var p = s.Split(new[] { ',' }, 3);
+        lat = lon = 0; name = p.Length == 3 ? p[2].Trim() : "";
+        var n = System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint;
+        return name != "" && double.TryParse(p[0], n, Neutral, out lat) && double.TryParse(p[1], n, Neutral, out lon) && Math.Abs(lat) <= 90 && Math.Abs(lon) <= 180;
+    }
+
+    public static void Check(string v)
+    {
+        DateTime d; double a, b; string n;
+        if (v == "cpu" || v == "ram" || v == "gpu" || v == "gpuuso") return;
+        if (v.StartsWith("disco:")) { if (v.Length == 7 && char.ToUpperInvariant(v[6]) >= 'A' && char.ToUpperInvariant(v[6]) <= 'Z') return; throw new DeckException("falta el disco"); }
+        if (v.StartsWith("fecha:")) { if (Date(Arg(v), out d)) return; throw new DeckException("falta la fecha"); }
+        if (v.StartsWith("clima:")) { if (Place(Arg(v), out a, out b, out n)) return; throw new DeckException("falta elegir la ciudad"); }
+        throw new DeckException("falta elegir qué información mostrar");
+    }
+
+    public static Value Get(string v)
+    {
+        try
+        {
+            if (v == "cpu") return Percent(Sys.Cpu, "Uso del procesador");
+            if (v == "ram") return Percent(Sys.Ram(), "Memoria en uso");
+            if (v == "gpu" || v == "gpuuso") return Gpu(v == "gpu");
+            if (v.StartsWith("disco:")) return Disk(char.ToUpperInvariant(v[6]));
+            DateTime d;
+            if (v.StartsWith("fecha:") && Date(Arg(v), out d))
+            {
+                int n = (d - DateTime.Today).Days;
+                string when = d.ToString("d 'de' MMMM 'de' yyyy", Spanish);
+                return new Value { Text = n == 0 ? "¡Hoy!" : n == 1 ? "1 día" : n > 1 ? n + " días" : "Hace " + -n + " d", Detail = n == 0 ? "Es hoy, " + when : when };
+            }
+            if (v.StartsWith("clima:")) return Sky(Arg(v));
+        }
+        catch (Exception) { }
+        return new Value { Detail = "No se puede leer este dato" };
+    }
+
+    static Value Percent(int n, string what) { return new Value { Text = n + " %", Detail = what + ": " + n + " %", High = n >= 90 }; }
+
+    static Value Gpu(bool heat)
+    {
+        lock (gate)
+        {
+            if (ready == 0)
+            {
+                ready = -1;
+                try { if (nvmlInit_v2() == 0 && nvmlDeviceGetHandleByIndex_v2(0, out gpu) == 0) ready = 1; }
+                catch (DllNotFoundException) { }
+                catch (EntryPointNotFoundException) { }
+            }
+            if (ready < 0) return new Value { Detail = "Solo funciona con gráficas NVIDIA" };
+            if (DateTime.UtcNow - gpuAt > TimeSpan.FromSeconds(1.5))
+            {
+                Rates r;
+                if (nvmlDeviceGetTemperature(gpu, 0, out temp) != 0) return new Value { Detail = "La gráfica no responde" };
+                use = nvmlDeviceGetUtilizationRates(gpu, out r) == 0 ? r.Gpu : 0;
+                gpuAt = DateTime.UtcNow;
+            }
+            return new Value { Text = heat ? temp + " °C" : use + " %", Detail = "Gráfica: " + temp + " °C, " + use + " % de uso", High = heat && temp >= 85 };
+        }
+    }
+
+    static string Size(double bytes)
+    {
+        double gb = bytes / (1L << 30);
+        return gb >= 1000 ? (gb / 1024).ToString("0.0", Spanish) + " TB" : gb.ToString("0", Spanish) + " GB";
+    }
+
+    static Value Disk(char c)
+    {
+        var d = new DriveInfo(c.ToString());
+        if (!d.IsReady) return new Value { Detail = "El disco " + c + " no está disponible" };
+        return new Value { Text = Size(d.AvailableFreeSpace), Detail = "Disco " + c + ": " + Size(d.AvailableFreeSpace) + " libres de " + Size(d.TotalSize), High = d.AvailableFreeSpace < d.TotalSize / 10 };
+    }
+
+    // El clima se pide a Open-Meteo cada media hora, solo mientras un teléfono lo muestra.
+    static Value Sky(string place)
+    {
+        lock (gate)
+        {
+            Weather w;
+            if (!places.TryGetValue(place, out w)) { if (places.Count > 50) places.Clear(); places[place] = w = new Weather(); }
+            if (!w.Busy && DateTime.UtcNow >= w.Next) { w.Busy = true; ThreadPool.QueueUserWorkItem(delegate { Fetch(place, w); }); }
+            return w.Last;
+        }
+    }
+
+    static void Fetch(string place, Weather w)
+    {
+        Value got = null;
+        try
+        {
+            double lat, lon; string name;
+            if (Place(place, out lat, out lon, out name))
+                using (var c = Updates.Client())
+                {
+                    var now = Json.Obj(Json.Parse(c.DownloadString("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&latitude=" + lat.ToString("0.00", Neutral) + "&longitude=" + lon.ToString("0.00", Neutral))), "current");
+                    int t = (int)Math.Round(Convert.ToDouble(now["temperature_2m"], Neutral), MidpointRounding.AwayFromZero);
+                    got = new Value { Text = t + " °C", Detail = name + ": " + Words(Convert.ToInt32(now["weather_code"], Neutral)) + ", " + t + " °C" };
+                }
+        }
+        catch (Exception) { }
+        lock (gate)
+        {
+            w.Busy = false;
+            w.Next = DateTime.UtcNow.AddMinutes(got == null ? 3 : 30);
+            if (got != null) { w.Last = got; w.Good = DateTime.UtcNow; }
+            else if (DateTime.UtcNow - w.Good > TimeSpan.FromHours(3)) w.Last = new Value { Detail = "No se pudo consultar el clima" };
+        }
+    }
+
+    static string Words(int c)
+    {
+        return c == 0 ? "despejado" : c <= 2 ? "algo nublado" : c == 3 ? "nublado" : c <= 48 ? "niebla" : c <= 57 ? "llovizna" : c <= 67 ? "lluvia" : c <= 77 ? "nieve" : c <= 82 ? "chubascos" : c <= 86 ? "chubascos de nieve" : "tormenta";
+    }
+
+    // Ciudades que coinciden con un nombre, para elegir una en el editor.
+    public static List<object> Cities(string name)
+    {
+        name = name.Trim();
+        if (name.Length < 2 || name.Length > 60) throw new DeckException("Escribe el nombre de la ciudad");
+        var res = new List<object>();
+        try
+        {
+            object v;
+            using (var c = Updates.Client())
+                if (!Json.Parse(c.DownloadString("https://geocoding-api.open-meteo.com/v1/search?count=6&language=es&format=json&name=" + Uri.EscapeDataString(name))).TryGetValue("results", out v)) return res;
+            foreach (var o in (System.Collections.IEnumerable)v)
+            {
+                var d = o as Dictionary<string, object>;
+                string city = Json.Str(d, "name").Replace(',', ' ');
+                var where = new List<string> { city };
+                foreach (var k in new[] { "admin1", "country" }) if (Json.Str(d, k) != "") where.Add(Json.Str(d, k));
+                res.Add(new Dictionary<string, object> { { "nombre", city }, { "sitio", string.Join(", ", where) },
+                    { "valor", "clima:" + Convert.ToDouble(d["latitude"], Neutral).ToString("0.00", Neutral) + "," + Convert.ToDouble(d["longitude"], Neutral).ToString("0.00", Neutral) + "," + city } });
+            }
+            return res;
+        }
+        catch (Exception) { throw new DeckException("No se pudo buscar la ciudad. Comprueba tu conexión."); }
+    }
+
+    public static List<string> Disks()
+    {
+        var res = new List<string>();
+        foreach (var d in DriveInfo.GetDrives()) if (d.DriveType == DriveType.Fixed) res.Add(d.Name.Substring(0, 1));
+        return res;
+    }
+}
+
+// Graba lo que se teclea para crear una macro. Solo se inicia desde el editor, siempre con un aviso a la vista,
+// dura un minuto como mucho y no guarda nada en el disco: los pasos van al editor.
+static class Recorder
+{
+    delegate IntPtr Proc(int n, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int id, Proc p, IntPtr m, uint t);
+    [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int n, IntPtr w, IntPtr l);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
+    [DllImport("user32.dll")] static extern int ToUnicodeEx(uint vk, uint scan, byte[] state, [Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder sb, int size, uint flags, IntPtr layout);
+    [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, IntPtr pid);
+    [DllImport("user32.dll")] static extern short GetKeyState(int vk);
+
+    const int Most = 30;
+    static readonly object gate = new object();
+    static readonly Proc proc = Hook; // si se recoge, Windows llamaría a una función que ya no existe
+    static readonly List<string> steps = new List<string>();
+    static readonly HashSet<int> down = new HashSet<int>();
+    static IntPtr hook;
+    static RecordForm form;
+    static bool active, canceled, winAlone;
+    static string text = "";
+    static char dead;
+    static int skipped;
+    static DateTime began, last, polled;
+
+    public static void Start()
+    {
+        lock (gate)
+        {
+            if (active) throw new DeckException("Ya hay una grabación en marcha");
+            active = true; canceled = false; steps.Clear(); down.Clear(); text = ""; dead = '\0'; skipped = 0;
+            began = polled = last = DateTime.UtcNow;
+        }
+        Window.Do(delegate
+        {
+            hook = SetWindowsHookEx(13, proc, GetModuleHandle(null), 0);
+            if (hook == IntPtr.Zero) { lock (gate) { active = false; canceled = true; } return; }
+            form = new RecordForm();
+            form.Show();
+        });
+    }
+
+    public static void Stop(bool cancel)
+    {
+        Window.Do(delegate
+        {
+            if (hook != IntPtr.Zero) { UnhookWindowsHookEx(hook); hook = IntPtr.Zero; }
+            if (form != null) { var f = form; form = null; f.Close(); f.Dispose(); }
+            lock (gate)
+            {
+                if (!active) return;
+                Flush();
+                if (cancel) { steps.Clear(); canceled = true; }
+                Tidy();
+                active = false;
+            }
+        });
+    }
+
+    public static Dictionary<string, object> State()
+    {
+        lock (gate)
+        {
+            polled = DateTime.UtcNow;
+            return new Dictionary<string, object> { { "activo", active }, { "cancelado", canceled }, { "cuenta", Count() }, { "omitidas", skipped }, { "pasos", active ? new List<string>() : new List<string>(steps) } };
+        }
+    }
+
+    public static int Count() { lock (gate) return steps.FindAll(s => !s.StartsWith("esperar:")).Count + (text == "" ? 0 : 1); }
+
+    // Se para solo al minuto, al llegar al máximo de pasos o si se cierra el editor.
+    public static void Tick()
+    {
+        bool end, lost;
+        lock (gate) { end = DateTime.UtcNow - began > TimeSpan.FromSeconds(60) || steps.Count >= Most; lost = DateTime.UtcNow - polled > TimeSpan.FromSeconds(10); }
+        if (end || lost) Stop(lost);
+    }
+
+    static void Flush() { if (text != "") { steps.Add("texto:" + text); text = ""; } dead = '\0'; }
+
+    // Quita el cambio de ventana inicial y ajusta las esperas al máximo de 6 segundos.
+    static void Tidy()
+    {
+        while (steps.Count > 0 && (steps[0] == "teclas:Alt+Tab" || steps[0].StartsWith("esperar:"))) steps.RemoveAt(0);
+        if (steps.Count > Most) steps.RemoveRange(Most, steps.Count - Most);
+        while (steps.Count > 0 && steps[steps.Count - 1].StartsWith("esperar:")) steps.RemoveAt(steps.Count - 1);
+        int sum = 0;
+        foreach (var s in steps) if (s.StartsWith("esperar:")) sum += int.Parse(s.Substring(8));
+        if (sum > Macros.MostWait) for (int i = 0; i < steps.Count; i++) if (steps[i].StartsWith("esperar:")) steps[i] = "esperar:" + (long)int.Parse(steps[i].Substring(8)) * Macros.MostWait / sum;
+    }
+
+    static IntPtr Hook(int n, IntPtr w, IntPtr l)
+    {
+        if (n >= 0)
+            try
+            {
+                int vk = Marshal.ReadInt32(l), scan = Marshal.ReadInt32(l, 4), flags = Marshal.ReadInt32(l, 8), m = (int)w;
+                bool typed = (flags & 0x10) != 0; // en pruebas, solo teclas simuladas
+#if !PRUEBA
+                typed = (flags & 0x10) == 0; // lo que envían MiDeck u otros programas no se graba
+#endif
+                if (typed) lock (gate) if (active) { if (m == 0x100 || m == 0x104) Down(vk, scan); else Up(vk, scan); }
+            }
+            catch (Exception) { }
+        return CallNextHookEx(IntPtr.Zero, n, w, l);
+    }
+
+    static bool Is(params int[] vks) { foreach (int v in vks) if (down.Contains(v)) return true; return false; }
+
+    static void Up(int vk, int scan)
+    {
+        down.Remove(vk);
+        if ((vk == 0x5B || vk == 0x5C) && winAlone) { winAlone = false; Step("teclas:Win"); }
+    }
+
+    static void Step(string s)
+    {
+        Flush();
+        Wait();
+        steps.Add(s);
+        last = DateTime.UtcNow;
+    }
+
+    static void Wait()
+    {
+        int ms = (int)Math.Min(1500, (DateTime.UtcNow - last).TotalMilliseconds) / 100 * 100;
+        if (ms >= 400 && steps.Count > 0) steps.Add("esperar:" + ms);
+    }
+
+    static void Down(int vk, int scan)
+    {
+        if (vk == 0xA2 && scan == 0x21D) return; // Ctrl falso que acompaña a AltGr
+        bool repeat = !down.Add(vk);
+        if (vk == 0x5B || vk == 0x5C) { if (!repeat) winAlone = true; return; }
+        winAlone = false;
+        if (vk >= 0xA0 && vk <= 0xA5 || vk >= 0x10 && vk <= 0x12 || vk == 0x14 || vk == 0x90) return;
+        bool shift = Is(0x10, 0xA0, 0xA1), ctrl = Is(0x11, 0xA2, 0xA3), alt = Is(0x12, 0xA4), gr = Is(0xA5), win = Is(0x5B, 0x5C);
+        if (!ctrl && !alt && !win)
+        {
+            if (vk == 0x08 && text != "") { text = text.Substring(0, text.Length - 1); last = DateTime.UtcNow; return; }
+            string c = Char(vk, scan, shift, gr);
+            if (c != null)
+            {
+                if (c == "") return; // tilde a la espera de su letra
+                if (text == "") Wait();
+                text += c; last = DateTime.UtcNow;
+                return;
+            }
+        }
+        if (repeat && (ctrl || alt || win)) return;
+        string name = Keys.NameOf(vk);
+        if (name == null) { skipped++; return; }
+        Step("teclas:" + (ctrl ? "Ctrl+" : "") + (shift ? "Shift+" : "") + (alt || gr ? "Alt+" : "") + (win ? "Win+" : "") + name);
+    }
+
+    // Texto que escribe una tecla con el teclado actual. null si no escribe nada; "" si es una tilde suelta.
+    static string Char(int vk, int scan, bool shift, bool gr)
+    {
+        var state = new byte[256];
+        if (shift) state[0x10] = 0x80;
+        if (gr) state[0x11] = state[0x12] = 0x80;
+        if ((GetKeyState(0x14) & 1) != 0) state[0x14] = 1;
+        if (vk >= 0x60 && vk <= 0x6F) state[0x90] = 1;
+        var sb = new StringBuilder(8);
+        // El 4 evita que esta consulta cambie las tildes que el usuario está escribiendo.
+        int n = ToUnicodeEx((uint)vk, (uint)scan, state, sb, 8, 4, GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero)));
+        if (n == 0) return null;
+        char c = sb.Length > 0 ? sb[0] : '\0';
+        if (n < 0) { dead = c; return ""; }
+        if (c < ' ' || c == 127) return null;
+        string s = sb.ToString(0, Math.Min(n, sb.Length));
+        if (dead == '\0') return s;
+        int k = "´`^¨~".IndexOf(dead);
+        string both = k < 0 ? "" : (s + "\u0301\u0300\u0302\u0308\u0303"[k]).Normalize(NormalizationForm.FormC), alone = dead.ToString();
+        dead = '\0';
+        return both.Length == 1 ? both : c == ' ' ? alone : alone + s;
+    }
+}
+
+// Teléfonos autorizados. Cada uno crea una clave propia al azar; aquí solo se guarda su huella.
+// Sonidos de los botones. Se copian en la carpeta "sonidos", con su huella como nombre.
+// El valor de un botón es "archivo:volumen:nombre original", o "parar" para callarlos todos.
+static class Sounds
+{
+    public const int Max = 20 << 20;
+    static readonly string Dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sonidos");
+    static readonly string[] Kinds = { "mp3", "wav", "wma" };
+    static readonly System.Collections.Concurrent.BlockingCollection<Action> jobs = new System.Collections.Concurrent.BlockingCollection<Action>();
+    // Cada sonido abierto y el estado que da Windows mientras suena (el texto puede depender del idioma).
+    static readonly Dictionary<string, string> playing = new Dictionary<string, string>();
+    static Thread worker;
+    static int count;
+
+    [DllImport("winmm.dll", CharSet = CharSet.Unicode)] static extern int mciSendString(string cmd, StringBuilder res, int size, IntPtr callback);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetShortPathName(string path, StringBuilder res, int size);
+
+    static bool Good(string name) { return System.Text.RegularExpressions.Regex.IsMatch(name, "^[0-9a-f]{16}\\.(mp3|wav|wma)\\z"); }
+
+    static string FileOf(string name)
+    {
+        string f = Path.Combine(Dir, name);
+        if (!Good(name) || !File.Exists(f)) throw new DeckException("Falta el archivo de ese sonido. Elígelo otra vez en el editor.");
+        return f;
+    }
+
+    static string Name(string v) { return v.Split(':')[0]; }
+
+    static int Volume(string v)
+    {
+        int n;
+        var p = v.Split(':');
+        return p.Length > 1 && int.TryParse(p[1], out n) && n >= 0 && n <= 100 ? n : -1;
+    }
+
+    public static void Check(string v)
+    {
+        if (v == "parar") return;
+        if (v == "") throw new DeckException("elige un archivo de sonido");
+        if (!Good(Name(v)) || Volume(v) < 0) throw new DeckException("ese sonido no es válido");
+    }
+
+    // Windows exige usar cada sonido desde el mismo hilo que lo abrió.
+    static void Do(Action what)
+    {
+        lock (jobs) if (worker == null) { worker = new Thread(Work) { IsBackground = true }; worker.SetApartmentState(ApartmentState.STA); worker.Start(); }
+        Exception bad = null;
+        var end = new ManualResetEvent(false);
+        jobs.Add(delegate { try { what(); } catch (Exception e) { bad = e; } end.Set(); });
+        if (!end.WaitOne(8000)) throw new DeckException("Windows tarda demasiado en abrir el sonido");
+        if (bad != null) throw bad is DeckException ? bad : new DeckException("No se pudo reproducir el sonido: " + bad.Message);
+    }
+
+    static void Work()
+    {
+        while (true)
+        {
+            Action a;
+            if (jobs.TryTake(out a, playing.Count > 0 ? 200 : -1)) a();
+            string now;
+            foreach (string id in new List<string>(playing.Keys)) if (!Send("status " + id + " mode", out now) || now != playing[id]) Close(id);
+        }
+    }
+
+    static bool Send(string cmd) { string res; return Send(cmd, out res); }
+    static bool Send(string cmd, out string res)
+    {
+        var sb = new StringBuilder(256);
+        int e = mciSendString(cmd, sb, sb.Capacity, IntPtr.Zero);
+        res = sb.ToString();
+        return e == 0;
+    }
+
+    static bool Open(string file, string id)
+    {
+        if (file.Length > 120)
+        {
+            var sb = new StringBuilder(600);
+            if (GetShortPathName(file, sb, sb.Capacity) > 0) file = sb.ToString();
+        }
+        return Send("open \"" + file + "\" type mpegvideo alias " + id);
+    }
+
+    static void Close(string id) { Send("close " + id); lock (playing) playing.Remove(id); }
+
+    static string Id(string name) { return "s" + name.Substring(0, 16); }
+
+    public static bool On(string v)
+    {
+        if (!Good(Name(v))) return false;
+        lock (playing) return playing.ContainsKey(Id(Name(v)));
+    }
+
+    // Un toque lo inicia y otro lo para. Con "restart", empieza siempre desde el principio.
+    public static void Play(string v, bool restart)
+    {
+        if (v == "parar") { Do(delegate { foreach (string id in new List<string>(playing.Keys)) Close(id); }); return; }
+        string file = FileOf(Name(v)), me = Id(Name(v));
+        Do(delegate
+        {
+            bool was = playing.ContainsKey(me);
+            if (was) Close(me);
+            if (was && !restart) return;
+            string mode;
+            if (!Open(file, me)) throw new DeckException("Windows no puede reproducir ese sonido");
+            if (!Send("setaudio " + me + " volume to " + Math.Max(0, Volume(v)) * 10) || !Send("play " + me) || !Send("status " + me + " mode", out mode)) { Close(me); throw new DeckException("Windows no puede reproducir ese sonido"); }
+            lock (playing) playing[me] = mode;
+        });
+    }
+
+    // Guarda el archivo que manda el editor y comprueba que Windows sabe reproducirlo.
+    public static Dictionary<string, object> Add(Stream s, ref int left, string kind)
+    {
+        if (Array.IndexOf(Kinds, kind) < 0) throw new DeckException("Usa un archivo MP3, WAV o WMA");
+        if (left > Max) throw new DeckException("Ese sonido pesa demasiado. El máximo son 20 MB.");
+        var data = new byte[left];
+        int n = 0, k;
+        while (left > 0) { if ((k = s.Read(data, n, left)) <= 0) throw new IOException("envío cortado"); n += k; left -= k; }
+        string name;
+        using (var h = SHA256.Create()) name = BitConverter.ToString(h.ComputeHash(data), 0, 8).Replace("-", "").ToLowerInvariant() + "." + kind;
+        string file = Path.Combine(Dir, name);
+        bool made = false;
+        try
+        {
+            Directory.CreateDirectory(Dir);
+            if (!File.Exists(file)) { File.WriteAllBytes(file, data); made = true; }
+        }
+        catch (Exception e)
+        {
+            if (!(e is IOException) && !(e is UnauthorizedAccessException)) throw;
+            throw new DeckException("MiDeck no puede guardar en su carpeta");
+        }
+        int ms = 0;
+        try
+        {
+            Do(delegate
+            {
+                string id = "prueba" + count++, len = "";
+                bool ok = Open(file, id) && Send("set " + id + " time format milliseconds") && Send("status " + id + " length", out len);
+                Send("close " + id);
+                if (!ok || !int.TryParse(len, out ms) || ms < 1) throw new DeckException("Windows no puede reproducir ese archivo. Prueba con un MP3 o un WAV.");
+            });
+        }
+        catch (DeckException) { if (made) try { File.Delete(file); } catch (Exception) { } throw; }
+        return new Dictionary<string, object> { { "nombre", name }, { "ms", ms } };
+    }
+
+    // Para la copia de seguridad. Se escribe a mano porque el conversor a JSON limita el tamaño.
+    public static string Get(string name) { return "{\"datos\":\"" + Convert.ToBase64String(File.ReadAllBytes(FileOf(name))) + "\"}"; }
+
+    // Al arrancar, borra las copias que ya no usa ningún botón, ni en la configuración anterior.
+    public static void Clean()
+    {
+        try
+        {
+            if (!Directory.Exists(Dir)) return;
+            string used = "", app = AppDomain.CurrentDomain.BaseDirectory;
+            foreach (string f in new[] { "config.json", "config.respaldo.json" }) if (File.Exists(Path.Combine(app, f))) used += File.ReadAllText(Path.Combine(app, f), Encoding.UTF8);
+            foreach (string f in Directory.GetFiles(Dir))
+                if (Good(Path.GetFileName(f)) && !used.Contains(Path.GetFileName(f)) && DateTime.UtcNow - File.GetCreationTimeUtc(f) > TimeSpan.FromDays(1)) File.Delete(f);
+        }
+        catch (Exception e) { Program.Log("Limpieza de sonidos: " + e.Message); }
+    }
+}
+
+// Dispositivos de sonido: cuáles hay y cuál usa Windows. Cambiarlo afecta a todos los programas
+// que siguen al predeterminado, incluidas las llamadas.
+static class Endpoints
+{
+    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerator { }
+    [ComImport, Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")] class Policy { }
+    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IEnumerator
+    {
+        void EnumAudioEndpoints(int flow, int mask, out ICollection devices);
+        void GetDefaultAudioEndpoint(int flow, int role, out IDevice device);
+    }
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ICollection { void GetCount(out int n); void Item(int i, out IDevice device); }
+    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDevice
+    {
+        void Activate(ref Guid iid, int ctx, IntPtr p, out IntPtr o);
+        void OpenPropertyStore(int access, out IStore store);
+        void GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    }
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] struct PropKey { public Guid Set; public int Id; }
+    [StructLayout(LayoutKind.Sequential)] struct PropValue { public short Type; short a, b, c; public IntPtr P, Q; }
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IStore { void GetCount(out int n); void GetAt(int i, out PropKey k); void GetValue(ref PropKey k, out PropValue v); }
+    [ComImport, Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPolicy
+    {
+        void X1(); void X2(); void X3(); void X4(); void X5(); void X6(); void X7(); void X8(); void X9(); void X10();
+        [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, int role);
+    }
+    [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropValue v);
+
+    static T With<T>(Func<IEnumerator, T> f)
+    {
+        object e = new Enumerator();
+        try { return f((IEnumerator)e); } finally { Marshal.ReleaseComObject(e); }
+    }
+
+    static string IdOf(IDevice d) { try { string id; d.GetId(out id); return id; } finally { Marshal.ReleaseComObject(d); } }
+
+    static string Default(IEnumerator e, bool mic)
+    {
+        IDevice d;
+        try { e.GetDefaultAudioEndpoint(mic ? 1 : 0, 0, out d); } catch (Exception) { return ""; } // no hay ninguno
+        return IdOf(d);
+    }
+
+    static string NameOf(IDevice d)
+    {
+        IStore st; d.OpenPropertyStore(0, out st);
+        try
+        {
+            var k = new PropKey { Set = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), Id = 14 }; PropValue v;
+            st.GetValue(ref k, out v);
+            try { return v.Type == 31 ? Marshal.PtrToStringUni(v.P) : "Dispositivo de sonido"; } finally { PropVariantClear(ref v); }
+        }
+        finally { Marshal.ReleaseComObject(st); }
+    }
+
+    public static List<object> List(bool mic)
+    {
+        return With(e =>
+        {
+            var res = new List<object>();
+            string now = Default(e, mic);
+            ICollection all; e.EnumAudioEndpoints(mic ? 1 : 0, 1, out all);
+            try
+            {
+                int n; all.GetCount(out n);
+                for (int i = 0; i < n; i++)
+                {
+                    IDevice d; all.Item(i, out d);
+                    string name; try { name = NameOf(d); } catch (COMException) { Marshal.ReleaseComObject(d); continue; }
+                    string id = IdOf(d);
+                    res.Add(new Dictionary<string, object> { { "id", id }, { "nombre", name }, { "activo", id == now } });
+                }
+            }
+            finally { Marshal.ReleaseComObject(all); }
+            return res;
+        });
+    }
+
+    static bool IsMic(string id) { return id.StartsWith("{0.0.1."); }
+
+    public static void Check(string id)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^\\{0\\.0\\.[01]\\.0{8}\\}\\.\\{[0-9a-fA-F-]{36}\\}\\z")) throw new DeckException("elige un dispositivo de sonido");
+    }
+
+    public static bool On(string id) { try { return id != "" && With(e => Default(e, IsMic(id))) == id; } catch (COMException) { return false; } }
+
+    public static void Use(string id)
+    {
+        Check(id);
+        if (!List(IsMic(id)).Exists(o => (string)((Dictionary<string, object>)o)["id"] == id)) throw new DeckException("Ese dispositivo de sonido no está conectado");
+#if PRUEBA
+        File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control.log"), "sonido " + id + "\r\n");
+        if (!On(id)) return; // en las pruebas no se cambia el sonido del PC
+#endif
+        object p = new Policy();
+        try { for (int role = 0; role < 3; role++) if (((IPolicy)p).SetDefaultEndpoint(id, role) != 0) throw new DeckException("Windows no dejó cambiar el dispositivo de sonido"); }
+        finally { Marshal.ReleaseComObject(p); }
+    }
+}
+
+// Brillo de los monitores por su cable (DDC/CI). Leerlo es lento: se recuerda unos segundos.
+static class Bright
+{
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Monitor { public IntPtr H; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Name; }
+    delegate bool EnumProc(IntPtr m, IntPtr dc, IntPtr r, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr r, EnumProc f, IntPtr l);
+    [DllImport("dxva2.dll")] static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr m, out uint n);
+    [DllImport("dxva2.dll", CharSet = CharSet.Unicode)] static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr m, uint n, [Out] Monitor[] list);
+    [DllImport("dxva2.dll")] static extern bool DestroyPhysicalMonitors(uint n, Monitor[] list);
+    [DllImport("dxva2.dll")] static extern bool GetMonitorBrightness(IntPtr h, out uint low, out uint now, out uint high);
+    [DllImport("dxva2.dll")] static extern bool SetMonitorBrightness(IntPtr h, uint v);
+
+    const int Least = 5; // con 0 algunos monitores quedan negros
+    static readonly object gate = new object();
+    static SortedDictionary<int, int> known = new SortedDictionary<int, int>();
+    static DateTime until;
+
+    static void Each(Action<int, IntPtr> f)
+    {
+        var all = new List<IntPtr>(); int k = 0;
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate(IntPtr m, IntPtr dc, IntPtr r, IntPtr l) { all.Add(m); return true; }, IntPtr.Zero);
+        foreach (var m in all)
+        {
+            uint n;
+            if (!GetNumberOfPhysicalMonitorsFromHMONITOR(m, out n) || n == 0) { k++; continue; }
+            var list = new Monitor[n];
+            if (!GetPhysicalMonitorsFromHMONITOR(m, n, list)) { k++; continue; }
+            try { foreach (var one in list) f(++k, one.H); } finally { DestroyPhysicalMonitors(n, list); }
+        }
+    }
+
+    static bool Read(IntPtr h, out uint low, out uint now, out uint high)
+    {
+        // El monitor a veces no contesta a la primera.
+        for (int i = 0; ; i++)
+        {
+            if (GetMonitorBrightness(h, out low, out now, out high) && high > low) return true;
+            if (i == 1) return false;
+            Thread.Sleep(40);
+        }
+    }
+
+    public static List<object> List()
+    {
+        lock (gate)
+        {
+            if (DateTime.UtcNow > until)
+            {
+                var res = new SortedDictionary<int, int>();
+                Each((k, h) => { uint a, b, c; if (Read(h, out a, out b, out c)) res[k] = (int)Math.Round((b - a) * 100.0 / (c - a)); });
+                known = res; until = DateTime.UtcNow.AddSeconds(15);
+            }
+            var list = new List<object>();
+            foreach (var m in known) list.Add(new Dictionary<string, object> { { "id", m.Key.ToString() }, { "nivel", m.Value } });
+            return list;
+        }
+    }
+
+    // which 0: todos los monitores.
+    public static void Set(int which, int level)
+    {
+        level = Math.Max(Least, Math.Min(100, level));
+        bool done = false;
+        lock (gate)
+        {
+            Each((k, h) =>
+            {
+                uint a, b, c;
+                if ((which != 0 && k != which) || !Read(h, out a, out b, out c)) return;
+                uint v = a + (uint)Math.Round((c - a) * level / 100.0);
+#if PRUEBA
+                File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control.log"), "brillo " + k + " " + v + "\r\n");
+                if (v != b) { known[k] = level; done = true; return; } // en las pruebas no se cambia el monitor
+#endif
+                if (!SetMonitorBrightness(h, v)) { Thread.Sleep(40); if (!SetMonitorBrightness(h, v)) return; }
+                known[k] = level; done = true;
+            });
+        }
+        if (!done) throw new DeckException("El monitor no deja cambiar el brillo desde el PC. Mira si tiene DDC/CI en su menú y actívalo");
+    }
+}
+
+// Programas con alguna ventana: cuánto usan y, si se bloquean, cerrarlos a la fuerza.
+static class Tasks
+{
+    class Use { public double Cpu = -1; public TimeSpan Total; public DateTime At; }
+    static readonly object gate = new object();
+    static readonly Dictionary<string, Use> last = new Dictionary<string, Use>();
+
+    static bool Safe(string path)
+    {
+        string n = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+        return path != "" && n != "explorer" && n != "applicationframehost" && n != "mideck" && n != "dwm" && n != "taskmgr" && n != "systemsettings";
+    }
+
+    // Todos los procesos de ese programa en esta sesión de Windows.
+    static List<Process> Of(string path, Process[] all)
+    {
+        string n = Path.GetFileNameWithoutExtension(path);
+        int me = Process.GetCurrentProcess().SessionId;
+        var res = new List<Process>();
+        foreach (var p in all)
+            if (string.Equals(p.ProcessName, n, StringComparison.OrdinalIgnoreCase) && p.SessionId == me && string.Equals(Front.PathOf((uint)p.Id), path, StringComparison.OrdinalIgnoreCase)) res.Add(p);
+        return res;
+    }
+
+    static string IdOf(string path) { return Program.Hash(path.ToLowerInvariant()); }
+
+    public static List<object> List()
+    {
+        var res = new List<Dictionary<string, object>>();
+        var all = Process.GetProcesses();
+        try
+        {
+            foreach (var one in Wins.Programs())
+            {
+                if (!Safe(one.Key)) continue;
+                long mem = 0; var total = TimeSpan.Zero; bool cpu = true;
+                foreach (var p in Of(one.Key, all))
+                {
+                    try { mem += p.WorkingSet64; total += p.TotalProcessorTime; }
+                    catch (Exception) { cpu = false; } // programa de administrador, o recién cerrado
+                }
+                res.Add(new Dictionary<string, object> { { "id", IdOf(one.Key) }, { "nombre", Audio.NameOf(one.Key) }, { "mem", mem / 1048576 }, { "cpu", cpu ? Share(one.Key, total) : -1 }, { "colgado", one.Value } });
+            }
+        }
+        finally { foreach (var p in all) p.Dispose(); }
+        res.Sort((a, b) => string.Compare((string)a["nombre"], (string)b["nombre"], StringComparison.CurrentCultureIgnoreCase));
+        return res.ConvertAll(o => (object)o);
+    }
+
+    // Porcentaje de todo el procesador desde la lectura anterior; -1 en la primera.
+    static int Share(string path, TimeSpan total)
+    {
+        lock (gate)
+        {
+            Use u; var now = DateTime.UtcNow;
+            if (!last.TryGetValue(path, out u) || (now - u.At).TotalSeconds > 20) { last[path] = new Use { Total = total, At = now }; return -1; }
+            double s = (now - u.At).TotalSeconds;
+            if (s >= 1) { u.Cpu = Math.Max(0, Math.Min(100, (total - u.Total).TotalSeconds / s / Environment.ProcessorCount * 100)); u.Total = total; u.At = now; }
+            return u.Cpu < 0 ? -1 : (int)Math.Round(u.Cpu);
+        }
+    }
+
+    static string Find(string id)
+    {
+        foreach (var one in Wins.Programs()) if (Safe(one.Key) && IdOf(one.Key) == id) return one.Key;
+        throw new DeckException("Ese programa ya no está abierto");
+    }
+
+    public static string Icon(string id) { return Icons.Get(Find(id)); }
+
+    public static void Kill(string id)
+    {
+        string path = Find(id);
+#if PRUEBA
+        if (!Path.GetFileName(path).StartsWith("VentanaPrueba")) throw new DeckException("En las pruebas solo se cierra la ventana de prueba");
+#endif
+        var all = Process.GetProcesses(); int left = 0;
+        try
+        {
+            var mine = Of(path, all);
+            foreach (var p in mine) try { p.Kill(); } catch (Exception) { }
+            foreach (var p in mine) try { if (!p.WaitForExit(1500)) left++; } catch (Exception) { left++; }
+        }
+        finally { foreach (var p in all) p.Dispose(); }
+        Program.Log("Cerrado a la fuerza desde el teléfono: " + Path.GetFileName(path));
+        if (left > 0) throw new DeckException("Windows no deja cerrar ese programa. Puede estar abierto como administrador");
+    }
+}
+
+// Macros: una lista de pasos "tipo:detalle". Mientras corre, otro toque la para.
+static class Macros
+{
+    public const int MostWait = 60000;
+    class Job { public volatile bool Stop; public bool Late, Ended; public string Error = ""; public readonly ManualResetEvent End = new ManualResetEvent(false); }
+    static readonly Dictionary<string, Job> running = new Dictionary<string, Job>();
+    static int failId; static string failText = "";
+
+    public static void Split(string s, out string kind, out string arg)
+    {
+        int k = s.IndexOf(':');
+        kind = k < 0 ? s : s.Substring(0, k); arg = k < 0 ? "" : s.Substring(k + 1);
+    }
+
+    static List<string> Steps(object value)
+    {
+        var list = value as System.Collections.IEnumerable;
+        if (list == null || value is string) throw new DeckException("La macro debe ser una lista de pasos");
+        var res = new List<string>();
+        foreach (var o in list) res.Add(o as string ?? "");
+        return res;
+    }
+
+    static string NameOf(string kind)
+    {
+        switch (kind)
+        {
+            case "teclas": return "atajo"; case "abrir": return "abrir"; case "obs": case "esperarobs": return "OBS"; case "atem": return "ATEM";
+            case "microfono": return "micrófono"; case "audio": return "sonido"; case "salida": return "dispositivo de sonido"; default: return kind;
+        }
+    }
+
+    static bool Pause(int ms, Func<bool> stop)
+    {
+        for (var end = DateTime.UtcNow.AddMilliseconds(ms); ; Thread.Sleep(Math.Max(1, Math.Min(50, (int)(end - DateTime.UtcNow).TotalMilliseconds))))
+        {
+            if (stop()) return false;
+            if (DateTime.UtcNow >= end) return true;
+        }
+    }
+
+    // Si un paso falla, los siguientes no se hacen.
+    public static void Run(object value, Func<bool> stop)
+    {
+        var steps = Steps(value); int waited = 0;
+        for (int i = 0; i < steps.Count; i++)
+        {
+            if (stop()) return;
+            string kind, arg; Split(steps[i], out kind, out arg);
+            try
+            {
+                int ms;
+                if (kind == "macro") throw new DeckException("Una macro no puede contener otra");
+                if (kind == "esperarobs")
+                {
+                    var end = DateTime.UtcNow.AddSeconds(45);
+                    while (!Program.Obs.Connected) { if (DateTime.UtcNow > end) throw new DeckException("OBS no respondió en 45 segundos"); if (!Pause(200, stop)) return; }
+                }
+                else if (kind == "esperar")
+                {
+                    if (!int.TryParse(arg, out ms) || ms < 0 || (waited += ms) > MostWait) throw new DeckException("Las esperas de la macro suman más de un minuto");
+                    if (!Pause(ms, stop)) return;
+                }
+                else if (kind == "audio") Sounds.Play(arg, true); // en una macro siempre empieza, nunca para
+                else Program.Run(kind, arg);
+            }
+            catch (DeckException e) { throw new DeckException("Paso " + (i + 1) + " de " + steps.Count + " (" + NameOf(kind) + "): " + e.Message); }
+        }
+    }
+
+    static string Key(object value) { return string.Join("\n", Steps(value).ToArray()); }
+
+    // Desde el teléfono: contesta al acabar, o enseguida si va para largo.
+    public static string Press(object value, string title)
+    {
+        string key = Key(value); Job j;
+        if (title.Trim() == "") title = "Macro";
+        lock (running)
+        {
+            if (running.TryGetValue(key, out j)) { j.Stop = true; return title + ": parada"; }
+            running[key] = j = new Job();
+        }
+        new Thread(delegate()
+        {
+            string error = "";
+            try { Run(value, delegate { return j.Stop; }); }
+            catch (DeckException e) { error = e.Message; }
+            catch (Exception e) { error = "No se pudo terminar: " + e.Message; }
+            lock (running)
+            {
+                running.Remove(key); j.Error = error; j.Ended = true;
+                if (j.Late && error != "") { failId++; failText = title + ". " + error; }
+            }
+            j.End.Set();
+        }) { IsBackground = true }.Start();
+        j.End.WaitOne(2500);
+        lock (running)
+        {
+            if (!j.Ended) { j.Late = true; return title + ": en marcha. Toca otra vez para pararla"; }
+            if (j.Error != "") throw new DeckException(j.Error);
+            return "";
+        }
+    }
+
+    public static bool On(object value)
+    {
+        lock (running) if (running.Count == 0) return false;
+        try { string key = Key(value); lock (running) return running.ContainsKey(key); } catch (DeckException) { return false; }
+    }
+
+    // Último fallo de una macro larga, para que lo diga el teléfono.
+    public static Dictionary<string, object> Fail() { lock (running) return new Dictionary<string, object> { { "id", failId }, { "texto", failText } }; }
+}
+
+// Contadores. El valor del botón es "clave:texto para OBS". Las cuentas están en contadores.json
+// y cada una se escribe además en un archivo de texto, que OBS puede mostrar.
+static class Counters
+{
+    static readonly string App = AppDomain.CurrentDomain.BaseDirectory, FileName = Path.Combine(App, "contadores.json");
+    static readonly object gate = new object();
+    static Dictionary<string, object> all;
+
+    static string Key(string v) { return v.Split(':')[0]; }
+    static string Prefix(string v) { int k = v.IndexOf(':'); return k < 0 ? "" : v.Substring(k + 1); }
+    static bool Good(string key) { return System.Text.RegularExpressions.Regex.IsMatch(key, "^[0-9a-z]{6,12}\\z"); }
+
+    public static void Check(string v)
+    {
+        if (!Good(Key(v))) throw new DeckException("ese contador no es válido: vuelve a elegir la acción");
+        if (Prefix(v).Length > 100) throw new DeckException("el texto para OBS puede tener 100 letras como mucho");
+    }
+
+    public static string FileOf(string key)
+    {
+        if (!Good(key)) throw new DeckException("Ese contador no es válido");
+        return Path.Combine(App, "contadores", "contador-" + key + ".txt");
+    }
+
+    static Dictionary<string, object> All()
+    {
+        if (all != null) return all;
+        try { if (File.Exists(FileName)) all = Json.Parse(File.ReadAllText(FileName, Encoding.UTF8)); }
+        catch (Exception) { Program.Log("contadores.json no se puede leer: las cuentas empiezan en cero."); }
+        return all ?? (all = new Dictionary<string, object>());
+    }
+
+    public static int Get(string v)
+    {
+        int n;
+        lock (gate) return int.TryParse(Json.Str(All(), Key(v)), out n) ? n : 0;
+    }
+
+    // Cada botón contador, también si está en la segunda función.
+    static List<Dictionary<string, object>> Used()
+    {
+        var res = new List<Dictionary<string, object>>();
+        foreach (var b in Program.Buttons())
+            foreach (var a in new[] { b, Program.Hold(b) }) if (Json.Str(a, "tipo") == "contador" && Good(Key(Json.Str(a, "valor")))) res.Add(a);
+        return res;
+    }
+
+    static void Show(string v)
+    {
+        try
+        {
+            string f = FileOf(Key(v)), t = Prefix(v) + Get(v);
+            if (File.Exists(f) && File.ReadAllText(f, Encoding.UTF8) == t) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(f));
+            File.WriteAllText(f, t, new UTF8Encoding(false));
+        }
+        catch (Exception e) { Program.Log("No se pudo escribir un contador: " + e.Message); }
+    }
+
+    // Deja los archivos al día al arrancar y al guardar en el editor.
+    public static void Sync() { lock (gate) foreach (var a in Used()) Show(Json.Str(a, "valor")); }
+
+    public static int Change(string key, string what)
+    {
+        lock (gate)
+        {
+            var a = Used().Find(x => Key(Json.Str(x, "valor")) == key);
+            if (a == null) throw new DeckException("Ese contador ya no existe");
+            string v = Json.Str(a, "valor");
+            int n = Get(v);
+            if (what == "ver") return n;
+            n = what == "cero" ? 0 : what == "menos" ? Math.Max(-99999, n - 1) : what == "mas" ? Math.Min(999999, n + 1) : n;
+            All()[key] = n;
+            try { File.WriteAllText(FileName, Json.Write(All()), new UTF8Encoding(false)); }
+            catch (Exception e) { Program.Log("No se pudo guardar contadores.json: " + e.Message); }
+            Show(v);
+            return n;
+        }
+    }
+
+    public static int Add(string v) { return Change(Key(v), "mas"); }
+
+    public static Dictionary<string, object> Open(string title, string v)
+    {
+        return new Dictionary<string, object> { { "contador", new Dictionary<string, object> { { "clave", Key(v) }, { "titulo", title }, { "n", Get(v) } } } };
+    }
+}
+
+// Notas: cada una es el texto de un botón. Las líneas que empiezan por "- " son tareas; en notas.json solo se guarda cuáles están hechas.
+static class Notes
+{
+    static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "notas.json");
+    static readonly object gate = new object();
+    static HashSet<string> done;
+
+    static HashSet<string> Done()
+    {
+        if (done != null) return done;
+        done = new HashSet<string>();
+        try
+        {
+            object v;
+            if (File.Exists(FileName) && Json.Parse(File.ReadAllText(FileName, Encoding.UTF8)).TryGetValue("hechas", out v))
+                foreach (var o in (System.Collections.IEnumerable)v) if (o is string) done.Add((string)o);
+        }
+        catch (Exception) { Program.Log("notas.json no se puede leer: las tareas salen sin marcar."); }
+        return done;
+    }
+
+    static string Title(Dictionary<string, object> b, bool held)
+    {
+        string t = held ? Json.Str(Program.Hold(b), "texto") : "";
+        return t != "" ? t : Json.Str(b, "texto");
+    }
+
+    static Dictionary<string, object> Act(Dictionary<string, object> b, bool held)
+    {
+        var a = held ? Program.Hold(b) : b;
+        return a != null && Json.Str(a, "tipo") == "nota" ? a : null;
+    }
+
+    public static Dictionary<string, object> Open(int n, bool held)
+    {
+        return new Dictionary<string, object> { { "nota", new Dictionary<string, object> { { "id", n }, { "largo", held }, { "titulo", Title(Program.Buttons()[n], held) } } } };
+    }
+
+    // Los números de los botones cambian al ordenarlos: si ya no es la misma, se busca por su título.
+    static string Find(int n, bool held, string title)
+    {
+        var all = Program.Buttons();
+        if (n >= 0 && n < all.Count && Act(all[n], held) != null && Title(all[n], held) == title) return Json.Str(Act(all[n], held), "valor");
+        foreach (var b in all)
+            foreach (bool h in new[] { false, true })
+                if (Act(b, h) != null && Title(b, h) == title) return Json.Str(Act(b, h), "valor");
+        throw new DeckException("Esa nota ya no existe");
+    }
+
+    static List<Dictionary<string, object>> Lines(string title, string text)
+    {
+        var res = new List<Dictionary<string, object>>();
+        var seen = new Dictionary<string, int>();
+        foreach (string raw in text.Replace("\r", "").Split('\n'))
+        {
+            string t = raw.Trim();
+            if (!t.StartsWith("- ")) { res.Add(new Dictionary<string, object> { { "t", raw } }); continue; }
+            int k;
+            seen.TryGetValue(t, out k);
+            seen[t] = k + 1;
+            string key = Program.Hash(title + "\n" + t + "\n" + k);
+            res.Add(new Dictionary<string, object> { { "t", t.Substring(2).Trim() }, { "clave", key }, { "hecha", Done().Contains(key) } });
+        }
+        return res;
+    }
+
+    public static Dictionary<string, object> Get(Dictionary<string, object> q, bool mark)
+    {
+        int n;
+        if (!int.TryParse(Json.Str(q, "id"), out n)) n = -1;
+        string title = Json.Str(q, "titulo"), key = Json.Str(q, "clave");
+        string text = Find(n, Json.Str(q, "largo") == "True", title);
+        lock (gate)
+        {
+            if (mark)
+            {
+                bool any = false;
+                foreach (var l in Lines(title, text))
+                {
+                    string k = Json.Str(l, "clave");
+                    if (k == "" || (key != "todas" && k != key)) continue;
+                    any = true;
+                    if (key != "todas" && Json.Str(q, "hecha") == "True") Done().Add(k); else Done().Remove(k);
+                }
+                if (!any) throw new DeckException("Esa tarea ha cambiado en el PC");
+                Save();
+            }
+            return new Dictionary<string, object> { { "titulo", title }, { "lineas", Lines(title, text) } };
+        }
+    }
+
+    static void Save()
+    {
+        // Las tareas que ya no están en ninguna nota se olvidan.
+        var now = new HashSet<string>();
+        foreach (var b in Program.Buttons())
+            foreach (bool h in new[] { false, true })
+                if (Act(b, h) != null) foreach (var l in Lines(Title(b, h), Json.Str(Act(b, h), "valor"))) now.Add(Json.Str(l, "clave"));
+        done.IntersectWith(now);
+        try { File.WriteAllText(FileName, Json.Write(new Dictionary<string, object> { { "hechas", new List<string>(done) } }), new UTF8Encoding(false)); }
+        catch (Exception e) { Program.Log("No se pudo guardar notas.json: " + e.Message); }
+    }
+}
+
+static class Phones
+{
+    public class Phone { public string Id, Name, Seen; public bool Photos; }
+    static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "telefonos.json");
+    static readonly List<Phone> list = new List<Phone>();
+    static readonly Dictionary<string, DateTime> denied = new Dictionary<string, DateTime>();
+    static readonly List<KeyValuePair<string, TcpClient>> live = new List<KeyValuePair<string, TcpClient>>();
+    static readonly object gate = new object();
+    static string asking = "";
+    static DateTime askedAt;
+
+    public static void Load()
+    {
+        lock (gate)
+        {
+            list.Clear();
+            if (!File.Exists(FileName)) return;
+            try
+            {
+                object v;
+                if (!Json.Parse(File.ReadAllText(FileName, Encoding.UTF8)).TryGetValue("telefonos", out v)) return;
+                foreach (var o in (System.Collections.IEnumerable)v)
+                {
+                    var d = o as Dictionary<string, object>;
+                    if (Json.Str(d, "id").Length == 64) list.Add(new Phone { Id = Json.Str(d, "id"), Name = Json.Str(d, "nombre"), Seen = Json.Str(d, "visto"), Photos = Json.Str(d, "fotos") == "True" });
+                }
+            }
+            catch (Exception) { Program.Log("telefonos.json no se puede leer: habrá que autorizar los teléfonos otra vez."); }
+        }
+    }
+
+    static void Save()
+    {
+        var o = list.ConvertAll(p => (object)new Dictionary<string, object> { { "id", p.Id }, { "nombre", p.Name }, { "visto", p.Seen }, { "fotos", p.Photos } });
+        try { File.WriteAllText(FileName, Json.Write(new Dictionary<string, object> { { "telefonos", o } }), new UTF8Encoding(false)); }
+        catch (Exception e) { Program.Log("No se pudo guardar telefonos.json: " + e.Message); }
+    }
+
+    // Marca y modelo según el navegador, por ejemplo "HP Elite x3". Es orientativo: lo que cuenta es el número.
+    public static string NameOf(string agent)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(agent, @"Windows Phone[^;)]*;(?: Android[^;)]*;)? ([^;)]+); ([^;)]+)");
+        string s = m.Success ? m.Groups[1].Value + " " + m.Groups[2].Value : "";
+        if (s == "" && (m = System.Text.RegularExpressions.Regex.Match(agent, @"Android [\d.]+; ([^;)]+)")).Success) s = m.Groups[1].Value.Split(new[] { " Build" }, StringSplitOptions.None)[0];
+        if (s == "K") s = "Teléfono Android"; // Chrome oculta el modelo
+        if (s == "") s = agent.Contains("iPhone") ? "iPhone" : agent.Contains("iPad") ? "iPad" : agent.Contains("Android") ? "Teléfono Android" : agent.Contains("Windows") ? "PC con Windows" : agent.Contains("Mac OS") ? "Mac o iPad" : "Dispositivo";
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"[^\w .()+-]", "").Trim();
+        return s.Length > 32 ? s.Substring(0, 32) : s;
+    }
+
+    // Devuelve la huella del teléfono si está autorizado. Si no, lo pregunta en el PC.
+    public static string Check(string token, string ip, string agent)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(token, "^[0-9a-f]{32}\\z")) throw new DeckException("Recarga la página en el teléfono");
+        string id;
+        using (var h = SHA256.Create()) id = BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(token))).Replace("-", "").ToLowerInvariant();
+        string code = (Convert.ToInt32(id.Substring(0, 6), 16) % 10000).ToString("D4"), today = DateTime.Now.ToString("yyyy-MM-dd");
+        lock (gate)
+        {
+            var p = list.Find(x => x.Id == id);
+            if (p != null)
+            {
+                if (p.Seen != today) { p.Seen = today; Save(); }
+                return id;
+            }
+            DateTime until;
+            if (denied.TryGetValue(ip, out until) && until > DateTime.UtcNow) throw new DeckException("El PC no ha autorizado este teléfono. Espera un minuto para volver a pedirlo.");
+            // Se pregunta por uno cada vez. Si deja de insistir, su aviso caduca y le toca al siguiente.
+            bool free = asking == "" || DateTime.UtcNow - askedAt > TimeSpan.FromSeconds(12);
+            if (free) { asking = id; Window.Ask(id, NameOf(agent), ip, code); }
+            if (asking == id) askedAt = DateTime.UtcNow;
+        }
+        throw new WaitException(code);
+    }
+
+    public static bool Waiting(string id) { lock (gate) return asking == id && DateTime.UtcNow - askedAt <= TimeSpan.FromSeconds(12); }
+
+    public static void Answer(string id, string name, string ip, bool yes)
+    {
+        lock (gate)
+        {
+            if (asking == id) asking = "";
+            if (!yes) { denied[ip] = DateTime.UtcNow.AddMinutes(1); return; }
+            if (list.Exists(x => x.Id == id)) return;
+            list.Add(new Phone { Id = id, Name = name, Seen = DateTime.Now.ToString("yyyy-MM-dd") });
+            Save();
+        }
+    }
+
+    public static bool Photos(string id) { lock (gate) return list.Exists(x => x.Id == id && x.Photos); }
+    public static void AllowPhotos(string id) { lock (gate) { var p = list.Find(x => x.Id == id); if (p != null) { p.Photos = true; Save(); } } }
+    public static string NameFor(string id) { lock (gate) { var p = list.Find(x => x.Id == id); return p == null ? "" : p.Name; } }
+
+    public static List<Phone> All() { lock (gate) return new List<Phone>(list); }
+
+    // Quita el acceso y corta lo que ese teléfono tenga abierto: pantalla, ratón o mando.
+    public static void Forget(string id)
+    {
+        lock (gate)
+        {
+            list.RemoveAll(x => x.Id == id);
+            Save();
+            foreach (var c in live) if (c.Key == id) try { c.Value.Close(); } catch (Exception) { }
+        }
+    }
+
+    public static void Opened(string id, TcpClient c)
+    {
+        lock (gate)
+        {
+            if (!list.Exists(x => x.Id == id)) throw new DeckException("Este teléfono ya no está autorizado");
+            live.Add(new KeyValuePair<string, TcpClient>(id, c));
+        }
+    }
+    public static void Closed(TcpClient c) { lock (gate) live.RemoveAll(x => x.Value == c); }
+}
+
+// Aviso en la esquina que no toma el foco: lo que se teclea sigue yendo al programa que se estaba usando.
+class CornerForm : WF.Form
+{
+    protected readonly WF.FlowLayoutPanel Box;
+    protected CornerForm(string title)
+    {
+        Window.Style(this, title);
+        MinimizeBox = false; ShowInTaskbar = false;
+        StartPosition = WF.FormStartPosition.Manual;
+        Box = Window.Box(this);
+    }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    // Siempre visible. Con la propiedad TopMost, Windows sí le daría el foco.
+    protected override WF.CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 8; return p; } }
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        var a = WF.Screen.PrimaryScreen.WorkingArea;
+        // Encima de otro aviso abierto, para no taparle los botones.
+        int bottom = a.Bottom;
+        foreach (WF.Form f in WF.Application.OpenForms) if (f is CornerForm && f != this && f.Visible) bottom = Math.Min(bottom, f.Top);
+        if (bottom - Height - 16 < a.Top) bottom = a.Bottom;
+        Location = new Dr.Point(a.Right - Width - 16, bottom - Height - 16);
+    }
+}
+
+// Aviso mientras se graba una macro.
+class RecordForm : CornerForm
+{
+    public RecordForm() : base("MiDeck: grabando")
+    {
+        var count = new WF.Label { AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 13f), Margin = new WF.Padding(0, 0, 0, 6), Text = "Grabando: 0 pasos" };
+        Box.Controls.Add(count);
+        Box.Controls.Add(Window.Text1("MiDeck está grabando lo que tecleas.\nNo escribas contraseñas. Para solo al minuto.", Window.Soft));
+        var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 12, 0, 0) };
+        row.Controls.Add(Window.Btn("Terminar", true, delegate { Recorder.Stop(false); }));
+        row.Controls.Add(Window.Btn("Cancelar", false, delegate { Recorder.Stop(true); }));
+        Box.Controls.Add(row);
+        FormClosing += delegate(object o, WF.FormClosingEventArgs e) { if (e.CloseReason == WF.CloseReason.UserClosing) Recorder.Stop(true); };
+        var t = new WF.Timer { Interval = 300, Enabled = true };
+        t.Tick += delegate { int n = Recorder.Count(); count.Text = "Grabando: " + n + (n == 1 ? " paso" : " pasos"); Recorder.Tick(); };
+        Disposed += delegate { t.Dispose(); };
+    }
+}
+
+// Pregunta si se autoriza un teléfono. No toma el foco, para que una tecla pulsada en otro programa no conteste.
+class AskForm : CornerForm
+{
+    readonly string id;
+    bool answered;
+    public AskForm(string id, string name, string ip, string code) : base("MiDeck: teléfono nuevo")
+    {
+        this.id = id;
+        var box = Box;
+        box.Controls.Add(new WF.Label { Text = "¿Autorizar este teléfono?", AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 13f), Margin = new WF.Padding(0, 0, 0, 6) });
+        box.Controls.Add(new WF.Label { Text = name + "  (" + ip + ")", UseMnemonic = false, AutoSize = true, Margin = new WF.Padding(0, 0, 0, 10) });
+        box.Controls.Add(Window.Text1("Autorízalo solo si es tuyo y muestra este número:", Window.Soft));
+        box.Controls.Add(new WF.Label { Text = code, AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 24f), Margin = new WF.Padding(0, 0, 0, 10) });
+        var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0) };
+        row.Controls.Add(Window.Btn("Autorizar", true, delegate { End(name, ip, true); }));
+        row.Controls.Add(Window.Btn("No autorizar", false, delegate { End(name, ip, false); }));
+        box.Controls.Add(row);
+        FormClosing += delegate(object o, WF.FormClosingEventArgs e) { if (!answered && e.CloseReason == WF.CloseReason.UserClosing) Phones.Answer(id, name, ip, false); };
+        var t = new WF.Timer { Interval = 1000, Enabled = true };
+        t.Tick += delegate { if (!Phones.Waiting(id)) { answered = true; Close(); } };
+        FormClosed += delegate { t.Dispose(); };
+    }
+    void End(string name, string ip, bool yes) { answered = true; Phones.Answer(id, name, ip, yes); Close(); }
+}
+
+// Conecta OBS sin pasar por el editor. Queda por encima de OBS para poder seguir los pasos.
+class ObsForm : CornerForm
+{
+#if PRUEBA
+    const string Exe = "obs64prueba";
+#else
+    const string Exe = "obs64";
+#endif
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr w);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr w, int how);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
+    static ObsForm open;
+    DateTime until;
+    string failed = "";
+
+    public static void Go()
+    {
+        if (open == null) { open = new ObsForm(); open.FormClosed += delegate { open = null; }; open.Show(); }
+        open.Activate();
+    }
+
+    ObsForm() : base("MiDeck: conectar OBS")
+    {
+        var state = new WF.Label { AutoSize = true, MaximumSize = new Dr.Size(Font.Height * 24, 0), Font = new Dr.Font("Segoe UI Semibold", 12f), Margin = new WF.Padding(0, 0, 0, 12) };
+        Box.Controls.Add(state);
+        Box.Controls.Add(Window.Text1("1. En OBS, abre Herramientas → Ajustes del servidor WebSocket.\n2. Marca «Habilitar servidor WebSocket» y pulsa Aplicar.\n3. Pulsa «Mostrar información de conexión» y copia la contraseña.\n4. Pégala aquí y pulsa Conectar:", Window.Soft));
+        var key = new WF.TextBox { UseSystemPasswordChar = true, Width = Font.Height * 14, Margin = new WF.Padding(0, 4, 8, 0), AccessibleName = "Contraseña de OBS" };
+        var line = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 10, 0, 14) };
+        line.Controls.Add(key);
+        line.Controls.Add(Window.Btn("Pegar", false, delegate
+        {
+            try { if (WF.Clipboard.ContainsText()) key.Text = WF.Clipboard.GetText().Trim(); } catch (ExternalException) { }
+            key.Focus();
+        }));
+        Box.Controls.Add(line);
+        var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0) };
+        var go = Window.Btn("Conectar", true, delegate
+        {
+            string k = key.Text.Trim();
+            if (k == "") { failed = "Pega primero la contraseña."; key.Focus(); return; }
+            failed = "";
+            try { Program.SaveObsKey(k); }
+            catch (DeckException e) { failed = e.Message; return; }
+            catch (Exception) { failed = "No se pudo guardar. Inténtalo otra vez."; return; }
+            until = DateTime.UtcNow.AddSeconds(4);
+            key.Text = "";
+            Program.Obs.Retry();
+        });
+        row.Controls.Add(go);
+        row.Controls.Add(Window.Btn("Ir a OBS", false, delegate
+        {
+            failed = "";
+            bool any; IntPtr w = Find(out any);
+            if (w == IntPtr.Zero) { failed = any ? "OBS está oculto. Ábrelo desde su icono junto al reloj." : "Abre OBS y vuelve a intentarlo."; return; }
+            if (IsIconic(w)) ShowWindow(w, 9);
+            SetForegroundWindow(w);
+        }));
+        row.Controls.Add(Window.Btn("Cerrar", false, delegate { Close(); }));
+        Box.Controls.Add(row);
+        AcceptButton = go;
+        key.TextChanged += delegate { failed = ""; };
+
+        Action draw = delegate
+        {
+            bool any, here = Program.Obs.Here, ok = Program.Obs.Connected; Find(out any);
+            string t = failed != "" ? failed
+                : ok ? "OBS está conectado."
+                : Program.Obs.Refused ? (Program.Obs.HasKey ? "La contraseña no es correcta." : "OBS está listo. Falta la contraseña.")
+                : DateTime.UtcNow < until ? "Conectando…"
+                : here && !any ? "OBS no está abierto."
+                : here ? "OBS está abierto, pero falta activar su servidor WebSocket."
+                : "OBS no responde en " + Json.Str(Json.Obj(Program.Config, "obs"), "direccion") + ".";
+            if (state.Text != t) state.Text = t;
+            state.ForeColor = ok && failed == "" ? Dr.Color.FromArgb(62, 207, 142) : Dr.Color.FromArgb(255, 196, 87);
+        };
+        draw();
+        var timer = new WF.Timer { Interval = 300, Enabled = true };
+        timer.Tick += delegate { draw(); };
+        Disposed += delegate { timer.Dispose(); };
+        Shown += delegate { key.Focus(); };
+    }
+
+    static IntPtr Find(out bool any)
+    {
+        var w = IntPtr.Zero; any = false;
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName(Exe))
+            using (p) { any = true; try { if (w == IntPtr.Zero) w = p.MainWindowHandle; } catch (InvalidOperationException) { } }
+        return w;
+    }
+}
+
+// Mezclador de vídeo ATEM de Blackmagic, por la red (UDP 9910), igual que ATEM Software Control.
+// Los dos pueden estar conectados a la vez. Solo se maneja el primer M/E.
+static class Atem
+{
+    const int Port = 9910;
+    class Packet { public int Id, Tries; public byte[] Data; public DateTime Sent; public readonly ManualResetEvent Done = new ManualResetEvent(false); }
+    class Source { public int Id, Kind; public string Name; }
+
+    static readonly object gate = new object();
+    static readonly AutoResetEvent wake = new AutoResetEvent(false);
+    static Socket sock;
+    static readonly byte[] session = new byte[2];
+    static readonly List<Packet> flight = new List<Packet>();
+    static readonly SortedDictionary<int, Source> sources = new SortedDictionary<int, Source>();
+    static readonly SortedDictionary<int, bool> dsk = new SortedDictionary<int, bool>(), key = new SortedDictionary<int, bool>();
+    static int lastIn, lastOut, program, preview, style;
+    static bool ready, full, black, fading, moving;
+    static volatile bool again;
+    static string product = "";
+
+    public static string Address { get { return Json.Str(Json.Obj(Program.Config, "atem"), "direccion"); } }
+    public static bool Connected { get { lock (gate) return ready; } }
+
+    // Solo direcciones de la red local, escritas con números.
+    public static string Clean(string s)
+    {
+        IPAddress a; s = (s ?? "").Trim();
+        if (s == "") return "";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(s, "^\\d{1,3}(\\.\\d{1,3}){3}\\z") || !IPAddress.TryParse(s, out a)) throw new DeckException("Escribe la dirección con números, como 192.168.1.240");
+        var b = a.GetAddressBytes();
+        bool ok = b[0] == 10 || (b[0] == 192 && b[1] == 168) || (b[0] == 172 && b[1] >= 16 && b[1] < 32) || (b[0] == 169 && b[1] == 254);
+#if PRUEBA
+        ok |= b[0] == 127;
+#endif
+        if (!ok) throw new DeckException("Esa dirección no es de tu red local");
+        return a.ToString();
+    }
+
+    public static void Retry() { again = true; wake.Set(); }
+
+    static void Clear()
+    {
+        lock (gate)
+        {
+            if (sock != null) { sock.Close(); sock = null; }
+            foreach (var p in flight) p.Tries = -1;
+            foreach (var p in flight) p.Done.Set();
+            flight.Clear(); sources.Clear(); dsk.Clear(); key.Clear();
+            ready = black = fading = moving = false; product = ""; lastIn = lastOut = 0;
+        }
+    }
+
+    public static void Loop()
+    {
+        int fails = 0; string told = "";
+        while (true)
+        {
+            string a = "";
+            try
+            {
+                a = Clean(Address);
+                if (a != "") { again = false; Talk(a, delegate { fails = 0; Program.Log("ATEM conectado: " + product); told = ""; }); }
+            }
+            catch (SocketException) { }
+            catch (ObjectDisposedException) { }
+            catch (DeckException e) { if (e.Message != told) Program.Log("ATEM: " + e.Message); told = e.Message; }
+            catch (Exception e) { Program.Log("ATEM: " + e.Message); }
+            Clear();
+            wake.WaitOne(a == "" ? 3000 : again ? 50 : Math.Min(5000, 1000 * ++fails));
+        }
+    }
+
+    static void Talk(string address, Action joined)
+    {
+        var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        lock (gate) sock = s;
+        s.ReceiveBufferSize = 1 << 20;
+        s.Connect(new IPEndPoint(IPAddress.Parse(address), Port)); // descarta lo que llegue de otra dirección
+        s.Send(Hello);
+        var buf = new byte[2048]; var heard = DateTime.UtcNow; bool open = false, was = false;
+        while (!again)
+        {
+            if (s.Poll(20000, SelectMode.SelectRead))
+            {
+                int n = s.Receive(buf);
+                if (n >= 12 && (((buf[0] & 7) << 8) | buf[1]) == n) { heard = DateTime.UtcNow; lock (gate) Take(buf, n, ref open); }
+            }
+            if ((DateTime.UtcNow - heard).TotalSeconds > (open ? 5 : 2)) throw new DeckException("no responde en " + address);
+            lock (gate)
+            {
+                Resend(-1);
+                if (ready && !was) { was = true; full = false; } else if (was || !ready) continue;
+            }
+            joined();
+        }
+    }
+
+    static readonly byte[] Hello = { 0x10, 0x14, 0x53, 0xab, 0, 0, 0, 0, 0, 0x3a, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
+    static int U16(byte[] b, int i) { return b[i] << 8 | b[i + 1]; }
+
+    static void Ack(int id) { sock.Send(new byte[] { 0x80, 12, session[0], session[1], (byte)(id >> 8), (byte)id, 0, 0, 0, 0, 0, 0 }); }
+
+    static void Take(byte[] b, int n, ref bool open)
+    {
+        int flags = b[0] >> 3, id = U16(b, 10);
+        session[0] = b[2]; session[1] = b[3];
+        if ((flags & 2) != 0)
+        {
+            if (n > 12 && b[12] != 2) { full = b[12] == 3; throw new DeckException("rechaza la conexión"); }
+            open = true; lastIn = id; Ack(id);
+            return;
+        }
+        if (!open) return;
+        if ((flags & 8) != 0) Resend(U16(b, 6)); // pide que se repita desde ese paquete
+        if ((flags & 16) != 0)
+        {
+            int done = U16(b, 4);
+            for (int i = flight.Count - 1; i >= 0; i--) if (((done - flight[i].Id) & 0x7fff) < 0x4000) { flight[i].Done.Set(); flight.RemoveAt(i); }
+        }
+        if ((flags & 1) != 0)
+        {
+            int ahead = (id - lastIn) & 0x7fff;
+            // Uno adelantado se descarta sin confirmar: el ATEM repite desde el que falta.
+            if (ahead == 1) { lastIn = id; Ack(id); Read(b, 12, n); }
+            else if (ahead == 0 || ahead > 0x4000) Ack(lastIn);
+        }
+    }
+
+    // from -1: solo los que llevan demasiado sin confirmar.
+    static void Resend(int from)
+    {
+        var now = DateTime.UtcNow;
+        foreach (var p in flight)
+        {
+            if (from >= 0 ? ((p.Id - from) & 0x7fff) >= 0x4000 : (now - p.Sent).TotalMilliseconds < 80) continue;
+            if (++p.Tries > 12) throw new DeckException("dejó de confirmar las órdenes");
+            p.Sent = now; p.Data[0] |= 0x20; sock.Send(p.Data);
+        }
+    }
+
+    static string Text(byte[] b, int at, int max)
+    {
+        int n = 0; while (n < max && b[at + n] != 0) n++;
+        return Encoding.UTF8.GetString(b, at, n).Trim();
+    }
+
+    static void Read(byte[] b, int at, int end)
+    {
+        while (at + 8 <= end)
+        {
+            int len = U16(b, at); if (len < 8 || at + len > end) return;
+            string name = Encoding.ASCII.GetString(b, at + 4, 4); int d = at + 8, n = len - 8;
+            at += len;
+            if (name == "_pin" && n > 0) product = Text(b, d, Math.Min(n, 40));
+            else if (name == "InCm") ready = true;
+            else if (name == "InPr" && n >= 36)
+            {
+                var x = new Source { Id = U16(b, d), Name = Text(b, d + 2, 20), Kind = b[d + 32] };
+                if (x.Name == "") x.Name = x.Id == 0 ? "Negro" : "Entrada " + x.Id;
+                // Solo lo que se puede poner en programa: ni salidas ni máscaras.
+                if ((b[d + 35] & 1) != 0 && (x.Kind <= 4 || x.Kind == 6)) sources[x.Id] = x; else sources.Remove(x.Id);
+            }
+            else if (n < 4 || (name == "DskS" ? false : b[d] != 0)) continue; // otros M/E
+            else if (name == "PrgI") program = U16(b, d + 2);
+            else if (name == "PrvI") preview = U16(b, d + 2);
+            else if (name == "TrPs") moving = b[d + 1] == 1;
+            else if (name == "TrSS") style = b[d + 3];
+            else if (name == "FtbS") { black = b[d + 1] == 1; fading = b[d + 2] == 1; }
+            else if (name == "KeOn") key[b[d + 1] + 1] = b[d + 2] == 1;
+            else if (name == "DskS") dsk[b[d] + 1] = b[d + 1] == 1;
+        }
+    }
+
+    // Espera la confirmación: así el teléfono sabe si la orden llegó.
+    static void Send(string name, params byte[] data)
+    {
+        Packet p;
+        lock (gate)
+        {
+            if (!ready) throw new DeckException(State());
+            lastOut = (lastOut + 1) & 0x7fff;
+            int len = 20 + data.Length;
+            var b = new byte[len];
+            b[0] = (byte)(8 | len >> 8); b[1] = (byte)len; b[2] = session[0]; b[3] = session[1];
+            b[10] = (byte)(lastOut >> 8); b[11] = (byte)lastOut; b[13] = (byte)(8 + data.Length);
+            Encoding.ASCII.GetBytes(name, 0, 4, b, 16); data.CopyTo(b, 20);
+            p = new Packet { Id = lastOut, Data = b, Sent = DateTime.UtcNow };
+            flight.Add(p);
+            try { sock.Send(b); } catch (SocketException) { } // se repite solo
+        }
+        if (!p.Done.WaitOne(1500) || p.Tries < 0) throw new DeckException("El ATEM no confirmó la orden");
+    }
+
+    static string State()
+    {
+        string a = Address;
+        if (ready) return "";
+        if (a == "") return "Conecta antes el ATEM: en el PC, icono de MiDeck junto al reloj, «Conectar ATEM»";
+        if (full) return "El ATEM ya tiene demasiados programas conectados. Cierra alguno";
+        return "El ATEM no responde en " + a;
+    }
+
+    public static string Status() { lock (gate) return State(); }
+    public static string Product { get { lock (gate) return product; } }
+
+    static readonly string[] Plain = { "cut", "auto", "negro" };
+
+    // Valor: cut, auto, negro, programa:N, previo:N, mezcla:N, dsk:N, key:N o estilo:N.
+    // dsk, key y negro admiten al final :si o :no, para que un toque repetido no lo deshaga.
+    public static void Check(string v)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(v, "^(cut|auto|negro(:si|:no)?|(programa|previo|mezcla):\\d{1,5}|(dsk|key):[1-4](:si|:no)?|estilo:[0-3])\\z")) throw new DeckException("elige qué hacer en el ATEM");
+    }
+
+    static bool Want(string[] p, int at, bool now) { return p.Length > at ? p[at] == "si" : !now; }
+
+    public static void Do(string v)
+    {
+        Check(v);
+        var p = v.Split(':'); int n = 0; byte hi = 0, lo = 0; bool on = false, same = false, busy;
+        lock (gate)
+        {
+            if (!ready) throw new DeckException(State());
+            busy = moving;
+            if (p[0] == "programa" || p[0] == "previo" || p[0] == "mezcla")
+            {
+                n = int.Parse(p[1]); hi = (byte)(n >> 8); lo = (byte)n;
+                if (!sources.ContainsKey(n)) throw new DeckException("Este ATEM no tiene la entrada " + n);
+                same = p[0] == "mezcla" && program == n;
+            }
+            else if (p[0] == "dsk" || p[0] == "key")
+            {
+                n = int.Parse(p[1]); bool now;
+                if (!(p[0] == "dsk" ? dsk : key).TryGetValue(n, out now)) throw new DeckException("Este ATEM no tiene ese rótulo");
+                on = Want(p, 2, now);
+            }
+            else if (p[0] == "negro") same = p.Length > 1 && (p[1] == "si") == (black || fading);
+        }
+        if (same) return;
+        if (busy && (p[0] == "mezcla" || p[0] == "auto")) throw new DeckException("Espera a que termine la transición");
+        if (p[0] == "programa") Send("CPgI", 0, 0, hi, lo);
+        else if (p[0] == "previo") Send("CPvI", 0, 0, hi, lo);
+        else if (p[0] == "mezcla") { Send("CPvI", 0, 0, hi, lo); Send("DAut", 0, 0, 0, 0); }
+        else if (p[0] == "cut") Send("DCut", 0, 0, 0, 0);
+        else if (p[0] == "auto") Send("DAut", 0, 0, 0, 0);
+        else if (p[0] == "negro") Send("FtbA", 0, 0, 0, 0);
+        else if (p[0] == "dsk") Send("CDsL", (byte)(n - 1), (byte)(on ? 1 : 0), 0, 0);
+        else if (p[0] == "key") Send("CKOn", 0, (byte)(n - 1), (byte)(on ? 1 : 0), 0);
+        else if (p[0] == "estilo") Send("CTTp", 1, 0, byte.Parse(p[1]), 0);
+    }
+
+    public static bool On(string v)
+    {
+        var p = v.Split(':'); int n = 0; bool now;
+        if (p.Length > 1) int.TryParse(p[1], out n);
+        lock (gate)
+        {
+            if (!ready) return false;
+            if (p[0] == "programa" || p[0] == "mezcla") return program == n;
+            if (p[0] == "previo") return preview == n;
+            if (p[0] == "auto") return moving;
+            if (p[0] == "negro") return black || fading;
+            if (p[0] == "estilo") return style == n;
+            if (p[0] == "dsk") return dsk.TryGetValue(n, out now) && now;
+            return p[0] == "key" && key.TryGetValue(n, out now) && now;
+        }
+    }
+
+    public static Dictionary<string, object> Panel()
+    {
+        lock (gate)
+        {
+            var list = new List<object>();
+            foreach (var x in sources.Values) list.Add(new Dictionary<string, object> { { "id", x.Id }, { "nombre", x.Name }, { "camara", x.Kind == 0 } });
+            return new Dictionary<string, object> { { "conectado", ready }, { "estado", State() }, { "equipo", product }, { "programa", program }, { "previo", preview }, { "fuentes", list },
+                { "transicion", moving }, { "estilo", style }, { "negro", black }, { "fundiendo", fading }, { "dsk", new List<bool>(dsk.Values) }, { "key", new List<bool>(key.Values) } };
+        }
+    }
+
+    static IEnumerable<byte[]> Nets()
+    {
+        foreach (var i in NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (i.OperationalStatus != OperationalStatus.Up || i.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+            foreach (var u in i.GetIPProperties().UnicastAddresses) if (u.Address.AddressFamily == AddressFamily.InterNetwork) yield return u.Address.GetAddressBytes();
+        }
+    }
+
+    // true si el PC tiene una dirección que empieza igual (redes domésticas, máscara 255.255.255.0).
+    public static bool SameNet(string address)
+    {
+        foreach (var b in Nets()) if (address.StartsWith(b[0] + "." + b[1] + "." + b[2] + ".")) return true;
+        return address.StartsWith("127.");
+    }
+
+    // Saluda a cada dirección de la red del PC y a la de fábrica. Contesta solo un ATEM.
+    public static List<string> Search()
+    {
+        var found = new List<string>();
+        using (var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+        {
+            s.IOControl(-1744830452, new byte[4], null); // que una dirección sin nadie no corte la búsqueda
+            s.Bind(new IPEndPoint(IPAddress.Any, 0));
+            var to = new HashSet<string> { "192.168.10.240" };
+#if PRUEBA
+            to = new HashSet<string> { "127.0.0.1" }; // las pruebas no salen de este PC
+#else
+            foreach (var b in Nets()) for (int i = 1; i < 255; i++) try { to.Add(Clean(b[0] + "." + b[1] + "." + b[2] + "." + i)); } catch (DeckException) { }
+#endif
+            foreach (string a in to) try { s.SendTo(Hello, new IPEndPoint(IPAddress.Parse(a), Port)); } catch (SocketException) { }
+            var until = DateTime.UtcNow.AddSeconds(2); var buf = new byte[2048];
+            while (DateTime.UtcNow < until)
+            {
+                if (!s.Poll(100000, SelectMode.SelectRead)) continue;
+                EndPoint from = new IPEndPoint(IPAddress.Any, 0); int n = s.ReceiveFrom(buf, ref from);
+                string who = ((IPEndPoint)from).Address.ToString();
+                if (n >= 12 && (buf[0] >> 3 & 2) != 0 && !found.Contains(who)) found.Add(who);
+            }
+        }
+        return found;
+    }
+}
+
+// Conecta el ATEM: buscarlo en la red o escribir su dirección.
+class AtemForm : CornerForm
+{
+    static AtemForm open;
+    string note = ""; bool searching; DateTime until;
+
+    public static void Go()
+    {
+        if (open == null) { open = new AtemForm(); open.FormClosed += delegate { open = null; }; open.Show(); }
+        open.Activate();
+    }
+
+    AtemForm() : base("MiDeck: conectar ATEM")
+    {
+        var state = new WF.Label { AutoSize = true, UseMnemonic = false, MaximumSize = new Dr.Size(Font.Height * 24, 0), Font = new Dr.Font("Segoe UI Semibold", 12f), Margin = new WF.Padding(0, 0, 0, 12) };
+        Box.Controls.Add(state);
+        Box.Controls.Add(Window.Text1("1. Conecta el ATEM con un cable de red al mismo router que este PC.\n2. Enciéndelo y pulsa Buscar.\n3. Si no aparece, escribe la dirección que tiene en ATEM Software Control.", Window.Soft));
+        var ip = new WF.TextBox { Text = Atem.Address, Width = Font.Height * 10, Margin = new WF.Padding(0, 4, 8, 0), AccessibleName = "Dirección del ATEM" };
+        var line = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 10, 0, 14) };
+        line.Controls.Add(ip);
+        line.Controls.Add(Window.Btn("Buscar", false, delegate
+        {
+            if (searching) return;
+            searching = true; note = "";
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                List<string> found; try { found = Atem.Search(); } catch (SocketException) { found = new List<string>(); }
+                try
+                {
+                    BeginInvoke((Action)delegate
+                    {
+                        searching = false;
+                        if (found.Count == 0) { note = "No aparece ningún ATEM. Mira que esté encendido y en la misma red que este PC. De fábrica usa 192.168.10.240, que suele ser otra red: se cambia por USB con ATEM Setup."; return; }
+                        ip.Text = found[0]; note = found.Count == 1 ? "Encontrado en " + found[0] + ". Pulsa Conectar." : "Hay varios: " + string.Join(", ", found.ToArray()) + ". Escribe el que quieras.";
+                    });
+                }
+                catch (InvalidOperationException) { } // se cerró la ventana
+            });
+        }));
+        Box.Controls.Add(line);
+        var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0) };
+        var go = Window.Btn("Conectar", true, delegate
+        {
+            note = "";
+            try { string a = Atem.Clean(ip.Text); Program.SaveAtem(a); ip.Text = a; note = a == "" ? "El ATEM queda desconectado." : ""; }
+            catch (DeckException e) { note = e.Message + "."; return; }
+            catch (Exception) { note = "No se pudo guardar. Inténtalo otra vez."; return; }
+            until = DateTime.UtcNow.AddSeconds(4);
+            Atem.Retry();
+        });
+        row.Controls.Add(go);
+        row.Controls.Add(Window.Btn("Cerrar", false, delegate { Close(); }));
+        Box.Controls.Add(row);
+        AcceptButton = go;
+
+        Action draw = delegate
+        {
+            string a = Atem.Address, s = Atem.Status(), t = searching ? "Buscando…" : note != "" ? note
+                : a == "" ? "Falta la dirección del ATEM."
+                : s == "" ? "Conectado: " + (Atem.Product == "" ? "ATEM" : Atem.Product)
+                : DateTime.UtcNow < until ? "Conectando…"
+                : !Atem.SameNet(a) ? s + ". Este PC está en otra red: cambia la dirección del ATEM por USB con ATEM Setup."
+                : s + ".";
+            if (state.Text != t) state.Text = t;
+            state.ForeColor = s == "" && note == "" && !searching ? Dr.Color.FromArgb(62, 207, 142) : Dr.Color.FromArgb(255, 196, 87);
+        };
+        draw();
+        var timer = new WF.Timer { Interval = 300, Enabled = true };
+        timer.Tick += delegate { draw(); };
+        Disposed += delegate { timer.Dispose(); };
+        Shown += delegate { ip.Focus(); };
+    }
+}
+
+// Ventanas abiertas, como en Alt+Tab, para cambiar entre ellas desde el teléfono.
+static class Wins
+{
+    delegate bool EnumProc(IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr w);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr w, uint how);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr w, int i);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr w, StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr w);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr w, int how);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr w, uint m, IntPtr a, IntPtr b);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr w, int a, out int v, int size);
+
+    class One { public IntPtr W; public string Title, Path; }
+
+    static List<One> All()
+    {
+        var res = new List<One>();
+        EnumWindows(delegate(IntPtr w, IntPtr l)
+        {
+            int ex = GetWindowLong(w, -20), cloaked;
+            if (!IsWindowVisible(w) || (ex & 0x80) != 0) return true; // ventanas de herramientas
+            if (GetWindow(w, 4) != IntPtr.Zero && (ex & 0x40000) == 0) return true; // diálogos de otra ventana
+            if (DwmGetWindowAttribute(w, 14, out cloaked, 4) == 0 && cloaked != 0) return true; // apps suspendidas u otros escritorios
+            var s = new StringBuilder(300);
+            if (GetWindowText(w, s, 300) == 0) return true;
+            var c = new StringBuilder(100); GetClassName(w, c, 100);
+            if (c.ToString() == "Progman") return true;
+            uint pid; GetWindowThreadProcessId(w, out pid);
+            res.Add(new One { W = w, Title = s.ToString(), Path = Front.PathOf(pid) });
+            return true;
+        }, IntPtr.Zero);
+        return res;
+    }
+
+    static string Exe(One o)
+    {
+        string n = o.Path == "" ? "" : Path.GetFileNameWithoutExtension(o.Path);
+        return n == "ApplicationFrameHost" ? "" : n;
+    }
+
+    public static List<object> List()
+    {
+        var all = All();
+        IntPtr front = GetForegroundWindow();
+        // Orden fijo: si cambiara al activar una ventana, los botones se moverían bajo el dedo.
+        all.Sort((a, b) => { int k = string.Compare(Exe(a), Exe(b), StringComparison.CurrentCultureIgnoreCase); return k != 0 ? k : a.W.ToInt64().CompareTo(b.W.ToInt64()); });
+        return all.ConvertAll(o => (object)new Dictionary<string, object> { { "id", o.W.ToInt64().ToString() }, { "titulo", o.Title }, { "programa", Exe(o) }, { "activa", o.W == front }, { "minimizada", IsIconic(o.W) } });
+    }
+
+    static One Find(string id)
+    {
+        var o = All().Find(x => x.W.ToInt64().ToString() == id);
+        if (o == null) throw new DeckException("Esa ventana ya no está abierta");
+        return o;
+    }
+
+    [DllImport("user32.dll")] static extern bool IsHungAppWindow(IntPtr w);
+
+    // Programas con ventana, y si alguna no responde.
+    public static Dictionary<string, bool> Programs()
+    {
+        var res = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        foreach (var o in All()) if (o.Path != "") { bool h; res.TryGetValue(o.Path, out h); res[o.Path] = h || IsHungAppWindow(o.W); }
+        return res;
+    }
+
+    public static string Icon(string id) { return Icons.Get(Find(id).Path); }
+
+    public static void Do(string what, string id)
+    {
+        IntPtr w = Find(id).W;
+        bool ok = true;
+        if (what == "cerrar") ok = PostMessage(w, 0x10, IntPtr.Zero, IntPtr.Zero);
+        else if (what == "minimizar") ok = ShowWindowAsync(w, 6);
+        else
+        {
+            if (IsIconic(w)) ShowWindowAsync(w, 9);
+            // Windows solo deja cambiar de ventana a quien envió la última entrada: esta no hace nada más.
+            Keys.Nudge();
+            for (int i = 0; i < 10 && GetForegroundWindow() != w; i++) { SetForegroundWindow(w); Thread.Sleep(30); }
+            ok = GetForegroundWindow() == w;
+        }
+        if (!ok) throw new DeckException("Windows no dejó cambiar esa ventana");
+    }
+}
+
+// Acciones automáticas: al abrir o cerrar un programa, o a una hora. Dicen el estado que se quiere
+// (silenciar, no "cambiar"), porque nadie mira el resultado cuando se ejecutan.
+static class Auto
+{
+    static readonly string[] Plain = { "grabar", "parar", "repeticion", "silenciarmic", "activarmic", "silenciar", "sonido", "bloquear", "suspender", "apagar" };
+    static readonly Dictionary<string, string> results = new Dictionary<string, string>();
+    static readonly Dictionary<string, bool> known = new Dictionary<string, bool>();
+    static readonly Dictionary<string, int> missing = new Dictionary<string, int>();
+
+    static string Exe(Dictionary<string, object> a) { return Json.Str(a, "programa").Trim().ToLowerInvariant(); }
+
+    public static void Check(Dictionary<string, object> a)
+    {
+        string when = Json.Str(a, "cuando"), what = Json.Str(a, "tipo"), exe = Exe(a);
+        TimeSpan t; int n; object v;
+        if (when == "hora")
+        {
+            if (!Time(a, out t)) throw new DeckException("elige la hora");
+            if (Json.Str(a, "dias") == "ninguno") throw new DeckException("elige algún día");
+        }
+        else if (when != "abre" && when != "cierra") throw new DeckException("elige cuándo se ejecuta");
+        else if (!exe.EndsWith(".exe") || exe.Length < 5 || exe.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) throw new DeckException("elige el programa, por ejemplo obs64.exe");
+        a.TryGetValue("valor", out v);
+        if (what == "abrir" || what == "macro" || what == "audio") { Program.CheckAction(what, v); return; }
+        if (what == "escena") { if (Json.Str(a, "valor").Trim() == "") throw new DeckException("falta el nombre de la escena"); return; }
+        if (what == "volumen") { if (!int.TryParse(Json.Str(a, "valor"), out n) || n < 0 || n > 100) throw new DeckException("el volumen va de 0 a 100"); return; }
+        if (Array.IndexOf(Plain, what) < 0) throw new DeckException("elige qué hacer");
+    }
+
+    static bool Time(Dictionary<string, object> a, out TimeSpan t)
+    {
+        t = TimeSpan.Zero;
+        string h = Json.Str(a, "hora");
+        return h.Length == 5 && TimeSpan.TryParseExact(h, "hh\\:mm", System.Globalization.CultureInfo.InvariantCulture, out t);
+    }
+
+    // Días como números del 1 (lunes) al 7 (domingo). Vacío, todos.
+    static bool Today(Dictionary<string, object> a, DateTime d)
+    {
+        string days = Json.Str(a, "dias");
+        return days == "" || days.Contains((d.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)d.DayOfWeek).ToString());
+    }
+
+    public static void Loop()
+    {
+        var before = DateTime.Now;
+        for (int turn = 0; ; turn++)
+        {
+            Thread.Sleep(1000);
+            var now = DateTime.Now;
+            try
+            {
+                var rules = Program.Autos().FindAll(a => Json.Str(a, "activa") == "True");
+                foreach (var a in rules)
+                {
+                    TimeSpan t;
+                    if (Json.Str(a, "cuando") != "hora" || !Time(a, out t)) continue;
+                    var at = now.Date + t;
+                    // Si el PC estaba suspendido a esa hora, no se ejecuta tarde.
+                    if (before < at && now >= at && now - at < TimeSpan.FromMinutes(2) && Today(a, now)) Fire(a);
+                }
+                if (turn % 2 == 0) Watch(rules.FindAll(a => Json.Str(a, "cuando") != "hora"));
+            }
+            catch (Exception e) { Program.Log("Acciones automáticas: " + e.Message); }
+            before = now;
+        }
+    }
+
+    static void Watch(List<Dictionary<string, object>> rules)
+    {
+        if (rules.Count == 0) { known.Clear(); missing.Clear(); return; }
+        var open = new HashSet<string>();
+        foreach (var p in Process.GetProcesses()) using (p) open.Add(p.ProcessName.ToLowerInvariant() + ".exe");
+        var names = new HashSet<string>(rules.ConvertAll(a => Exe(a)));
+        foreach (string old in new List<string>(known.Keys)) if (!names.Contains(old)) known.Remove(old);
+        foreach (string name in names)
+        {
+            bool on = open.Contains(name), was;
+            // La primera vez solo se apunta: lo que ya estaba abierto no cuenta como recién abierto.
+            if (!known.TryGetValue(name, out was)) { known[name] = on; missing[name] = 0; continue; }
+            if (on) missing[name] = 0;
+            if (on == was) continue;
+            // Algunos programas se cierran y vuelven a abrirse solos al arrancar.
+            if (!on && ++missing[name] < 2) continue;
+            known[name] = on;
+            foreach (var a in rules) if (Exe(a) == name && Json.Str(a, "cuando") == (on ? "abre" : "cierra")) Fire(a);
+        }
+    }
+
+    static void Fire(Dictionary<string, object> a)
+    {
+        new Thread(delegate()
+        {
+            string end = Json.Str(a, "tipo") == "apagar" || Json.Str(a, "tipo") == "suspender" ? "cuenta atrás iniciada" : "hecho";
+            try { Do(a, 40); }
+            catch (DeckException e) { end = e.Message; }
+            catch (Exception e) { end = "no se pudo: " + e.Message; }
+            Program.Log("Acción automática (" + Json.Str(a, "tipo") + "): " + end);
+            lock (results) results[Json.Str(a, "id")] = DateTime.Now.ToString("dd'/'MM HH:mm") + ", " + end;
+        }) { IsBackground = true }.Start();
+    }
+
+    public static Dictionary<string, string> Results() { lock (results) return new Dictionary<string, string>(results); }
+
+    // "wait" son los segundos que se espera a OBS: al abrirlo tarda un poco en aceptar órdenes.
+    public static void Do(Dictionary<string, object> a, int wait)
+    {
+        string what = Json.Str(a, "tipo"), v = Json.Str(a, "valor");
+        if (what == "escena" || what == "grabar" || what == "parar" || what == "repeticion")
+        {
+            var end = DateTime.UtcNow.AddSeconds(wait);
+            while (true)
+            {
+                try { Program.Obs.Set(what == "parar" ? "grabar" : what, v, what == "parar" ? 0 : 1, 0); return; }
+                catch (DeckException) { if (DateTime.UtcNow >= end) throw; }
+                Thread.Sleep(2000);
+            }
+        }
+        if (what == "silenciarmic" || what == "activarmic") Mute(true, what == "silenciarmic");
+        else if (what == "silenciar" || what == "sonido") Mute(false, what == "silenciar");
+        else if (what == "volumen") Audio.SetVolume(int.Parse(v));
+        else if (what == "audio") Sounds.Play(v, true);
+        else if (what == "suspender" || what == "apagar") Power.Start(what);
+        else { object raw; a.TryGetValue("valor", out raw); Program.Run(what, raw); }
+    }
+
+    static void Mute(bool mic, bool on) { if (Audio.Muted(mic) != on) Audio.ToggleMute(mic); }
+}
+
+// Suspender, reiniciar y apagar, con una cuenta atrás que se puede cancelar en el PC o en el teléfono.
+static class Power
+{
+    static readonly object gate = new object();
+    static string pending = "";
+    static DateTime at;
+    [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr w, uint m, IntPtr a, IntPtr b);
+
+    public static readonly string[] Kinds = { "suspender", "reiniciar", "apagar", "pantalla" };
+    public static string Pending { get { lock (gate) return pending; } }
+    public static int Left { get { lock (gate) return pending == "" ? 0 : Math.Max(0, (int)Math.Ceiling((at - DateTime.UtcNow).TotalSeconds)); } }
+    public static void Cancel() { lock (gate) pending = ""; }
+    public static string Name(string what) { return what == "suspender" ? "suspenderá" : what == "reiniciar" ? "reiniciará" : "apagará"; }
+
+    // Desde una acción automática: más tiempo para cancelar, y no anula una cuenta atrás en marcha.
+    public static void Start(string what) { if (Pending == "") Toggle(what, 60, "Es una de tus acciones automáticas."); }
+
+    // Devuelve lo que debe decir el teléfono.
+    public static string Toggle(string what) { return Toggle(what, what == "suspender" ? 5 : 30, "Lo has pedido desde el teléfono."); }
+
+    static string Toggle(string what, int seconds, string why)
+    {
+        if (what == "pantalla") { Fire(what); return "Pantalla apagada. Se enciende al mover el ratón."; }
+        lock (gate)
+        {
+            if (pending != "") { pending = ""; return "Cancelado"; }
+            pending = what;
+            at = DateTime.UtcNow.AddSeconds(seconds);
+        }
+        new Thread(delegate()
+        {
+            while (true)
+            {
+                Thread.Sleep(200);
+                lock (gate)
+                {
+                    if (pending != what) return;
+                    if (DateTime.UtcNow < at) continue;
+                    pending = "";
+                }
+                Fire(what);
+                return;
+            }
+        }) { IsBackground = true }.Start();
+        Window.Do(delegate { new PowerForm(what, why).Show(); });
+        return "El PC se " + Name(what) + " en " + Left + " segundos. Toca otra vez para cancelar.";
+    }
+
+    static void Fire(string what)
+    {
+#if PRUEBA
+        File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "energia.log"), what + "\r\n");
+#else
+        if (what == "pantalla") Window.Do(delegate { SendMessage(Window.Main, 0x112, new IntPtr(0xF170), new IntPtr(2)); });
+        else if (what == "suspender") WF.Application.SetSuspendState(WF.PowerState.Suspend, false, false);
+        else
+            // Con /t 0 Windows no fuerza el cierre: un programa con cambios sin guardar puede detenerlo.
+            using (Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), (what == "apagar" ? "/s" : "/r") + " /t 0") { UseShellExecute = false, CreateNoWindow = true })) { }
+#endif
+    }
+}
+
+class PowerForm : CornerForm
+{
+    public PowerForm(string what, string why) : base("MiDeck: energía")
+    {
+        var count = new WF.Label { AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 13f), Margin = new WF.Padding(0, 0, 0, 6) };
+        Box.Controls.Add(count);
+        Box.Controls.Add(Window.Text1(what == "suspender" ? why : why + "\nGuarda tu trabajo o cancélalo.", Window.Soft));
+        var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 12, 0, 0) };
+        row.Controls.Add(Window.Btn("Cancelar", true, delegate { Power.Cancel(); Close(); }));
+        Box.Controls.Add(row);
+        Action draw = delegate { count.Text = "El PC se " + Power.Name(what) + " en " + Power.Left + " s"; };
+        draw();
+        FormClosing += delegate(object o, WF.FormClosingEventArgs e) { if (e.CloseReason == WF.CloseReason.UserClosing && Power.Pending == what && Power.Left > 0) Power.Cancel(); };
+        var t = new WF.Timer { Interval = 200, Enabled = true };
+        t.Tick += delegate { if (Power.Pending != what) { Close(); return; } draw(); };
+        Disposed += delegate { t.Dispose(); };
+    }
+}
+
+// Portapapeles del PC. Windows solo lo permite desde un hilo STA.
+static class Clip
+{
+    const int Max = 20000;
+#if PRUEBA
+    public static WF.IDataObject Fake = new WF.DataObject(); // las pruebas no tocan el portapapeles real
+    static WF.IDataObject Read() { return Fake; }
+    static void Write(string s) { Fake = new WF.DataObject(WF.DataFormats.UnicodeText, s); }
+#else
+    static WF.IDataObject Read() { return WF.Clipboard.GetDataObject(); }
+    static void Write(string s) { WF.Clipboard.SetDataObject(new WF.DataObject(WF.DataFormats.UnicodeText, s), true, 10, 50); }
+#endif
+
+    static void Sta(Action what)
+    {
+        Exception bad = null;
+        var t = new Thread(delegate() { try { what(); } catch (Exception e) { bad = e; } }) { IsBackground = true };
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        if (!t.Join(4000)) throw new DeckException("Otro programa está usando el portapapeles. Prueba otra vez.");
+        if (bad is DeckException) throw new DeckException(bad.Message);
+        if (bad != null) throw new DeckException("Otro programa está usando el portapapeles. Prueba otra vez.");
+    }
+
+    public static void Set(string s)
+    {
+        s = s.Replace("\0", "").Replace("\r\n", "\n").Replace("\n", "\r\n");
+        if (s.Trim() == "") throw new DeckException("Escribe algo antes de enviarlo");
+        if (s.Length > Max) throw new DeckException("El texto es demasiado largo");
+        Sta(delegate { Write(s); });
+    }
+
+    public static string Get()
+    {
+        string res = "";
+        Sta(delegate
+        {
+            var d = Read();
+            if (d == null) return;
+            // Así marcan los gestores de contraseñas lo que no debe salir del portapapeles.
+            if (d.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing") || d.GetDataPresent("Clipboard Viewer Ignore") || Off(d, "CanIncludeInClipboardHistory"))
+                throw new DeckException("Lo copiado en el PC está marcado como privado, como una contraseña. No se envía.");
+            res = d.GetData(WF.DataFormats.UnicodeText, true) as string ?? "";
+        });
+        if (res.Trim() == "") throw new DeckException("No hay ningún texto copiado en el PC");
+        if (res.Length > Max) throw new DeckException("El texto copiado en el PC es demasiado largo");
+        return res;
+    }
+
+    static bool Off(WF.IDataObject d, string name)
+    {
+        if (!d.GetDataPresent(name)) return false;
+        var m = d.GetData(name) as MemoryStream;
+        return m != null && m.ReadByte() == 0;
+    }
+}
+
+// Textos y fotos que manda el teléfono. Las fotos necesitan que el dueño lo permita una vez en el PC.
+static class Share
+{
+    public const int Max = 30 << 20;
+    static readonly object gate = new object(), saving = new object();
+    static readonly Dictionary<string, DateTime> denied = new Dictionary<string, DateTime>();
+    static string asking = "";
+    static DateTime askedAt;
+    static readonly Guid Downloads = new Guid("374DE290-123F-4565-9164-39C4925E467B");
+    [DllImport("shell32.dll")] static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);
+
+    // Descargas y no Imágenes, porque OneDrive suele subir Imágenes a Internet.
+    public static string Folder()
+    {
+#if PRUEBA
+        return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fotos");
+#else
+        IntPtr p;
+        string dir = SHGetKnownFolderPath(Downloads, 0, IntPtr.Zero, out p) == 0 ? Marshal.PtrToStringUni(p) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        Marshal.FreeCoTaskMem(p);
+        return Path.Combine(dir, "MiDeck");
+#endif
+    }
+
+    public static bool May(string id) { return id == "" || Phones.Photos(id); }
+
+    // Pregunta en el PC. Devuelve false mientras no haya respuesta.
+    public static bool Ask(string id)
+    {
+        if (May(id)) return true;
+        lock (gate)
+        {
+            DateTime until;
+            if (denied.TryGetValue(id, out until) && until > DateTime.UtcNow) throw new DeckException("El PC no permitió guardar las fotos. Espera un minuto para volver a pedirlo.");
+            bool free = asking == "" || DateTime.UtcNow - askedAt > TimeSpan.FromSeconds(12);
+            if (free) { asking = id; Window.Do(delegate { System.Media.SystemSounds.Exclamation.Play(); new PhotoForm(id).Show(); }); }
+            if (asking == id) askedAt = DateTime.UtcNow;
+        }
+        return false;
+    }
+
+    public static bool Waiting(string id) { lock (gate) return asking == id && DateTime.UtcNow - askedAt <= TimeSpan.FromSeconds(12); }
+
+    public static void Answer(string id, bool yes)
+    {
+        lock (gate)
+        {
+            if (asking == id) asking = "";
+            if (!yes) { denied[id] = DateTime.UtcNow.AddMinutes(1); return; }
+        }
+        Phones.AllowPhotos(id);
+    }
+
+    // El tipo sale del contenido, no de lo que diga el teléfono: solo se guardan imágenes.
+    static string Kind(byte[] b, int n)
+    {
+        if (n < 12) return "";
+        if (b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return ".jpg";
+        string s = Encoding.GetEncoding(28591).GetString(b, 0, 12);
+        if (s.StartsWith("\u0089PNG\r\n\u001a\n")) return ".png";
+        if (s.StartsWith("GIF87a") || s.StartsWith("GIF89a")) return ".gif";
+        if (s.StartsWith("RIFF") && s.EndsWith("WEBP")) return ".webp";
+        if (s.Substring(4) == "ftypheic" || s.Substring(4) == "ftypmif1" || s.Substring(4) == "ftypheix") return ".heic";
+        return "";
+    }
+
+    static void Disk(Action what)
+    {
+        try { what(); }
+        catch (Exception e)
+        {
+            if (!(e is IOException) && !(e is UnauthorizedAccessException)) throw;
+            Program.Log("No se pudo guardar una foto: " + e.Message);
+            throw new DeckException("El PC no pudo guardar la foto. Mira si queda espacio en el disco.");
+        }
+    }
+
+    // left cuenta lo que falta por leer del teléfono.
+    public static void Photo(Stream s, ref int left)
+    {
+        if (left > Max) throw new DeckException("La foto pesa demasiado. El máximo son 30 MB.");
+        var buf = new byte[65536];
+        int n = 0, k;
+        while (n < 12 && left > 0)
+        {
+            if ((k = s.Read(buf, n, Math.Min(buf.Length - n, left))) <= 0) throw new IOException("envío cortado");
+            n += k; left -= k;
+        }
+        string ext = Kind(buf, n), dir = Folder(), tmp = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".tmp");
+        if (ext == "") throw new DeckException("Ese archivo no es una foto");
+        FileStream f = null;
+        try
+        {
+            Disk(delegate { Directory.CreateDirectory(dir); f = File.Create(tmp); });
+            while (true)
+            {
+                int len = n;
+                Disk(delegate { f.Write(buf, 0, len); });
+                if (left <= 0) break;
+                if ((n = s.Read(buf, 0, Math.Min(buf.Length, left))) <= 0) throw new IOException("envío cortado");
+                left -= n;
+            }
+            Disk(delegate
+            {
+                f.Dispose();
+                lock (saving)
+                {
+                    string name = Path.Combine(dir, "Foto " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss")), to = name + ext;
+                    for (int i = 2; File.Exists(to); i++) to = name + " (" + i + ")" + ext;
+                    File.Move(tmp, to);
+                }
+            });
+        }
+        finally
+        {
+            if (f != null) f.Dispose();
+            try { File.Delete(tmp); } catch (Exception) { }
+        }
+        Window.Do(delegate { ShareForm.Photo(); });
+    }
+
+    // Solo direcciones web: otro tipo de enlace podría abrir programas.
+    public static string Link(string s)
+    {
+        Uri u;
+        s = s.Trim();
+        return s.Length < 2000 && s.IndexOfAny(new[] { ' ', '\n', '\r', '\t' }) < 0 && Uri.TryCreate(s, UriKind.Absolute, out u) && (u.Scheme == "http" || u.Scheme == "https") ? u.AbsoluteUri : "";
+    }
+}
+
+class PhotoForm : CornerForm
+{
+    bool answered;
+    public PhotoForm(string id) : base("MiDeck: fotos")
+    {
+        Box.Controls.Add(new WF.Label { Text = "¿Guardar las fotos de este teléfono?", AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 13f), Margin = new WF.Padding(0, 0, 0, 6) });
+        Box.Controls.Add(new WF.Label { Text = Phones.NameFor(id), UseMnemonic = false, AutoSize = true, Margin = new WF.Padding(0, 0, 0, 10) });
+        Box.Controls.Add(Window.Text1("Irán a la carpeta MiDeck, dentro de Descargas.\nSolo se pregunta una vez.", Window.Soft));
+        var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 12, 0, 0) };
+        row.Controls.Add(Window.Btn("Permitir", true, delegate { End(id, true); }));
+        row.Controls.Add(Window.Btn("No permitir", false, delegate { End(id, false); }));
+        Box.Controls.Add(row);
+        FormClosing += delegate(object o, WF.FormClosingEventArgs e) { if (!answered && e.CloseReason == WF.CloseReason.UserClosing) Share.Answer(id, false); };
+        var t = new WF.Timer { Interval = 1000, Enabled = true };
+        t.Tick += delegate { if (!Share.Waiting(id)) { answered = true; Close(); } };
+        Disposed += delegate { t.Dispose(); };
+    }
+    void End(string id, bool yes) { answered = true; Share.Answer(id, yes); Close(); }
+}
+
+// Aviso breve de lo que acaba de llegar. Se va solo.
+class ShareForm : CornerForm
+{
+    static ShareForm open;
+    static int photos;
+    ShareForm(string title, string text, string button, Action go) : base("MiDeck: recibido")
+    {
+        Box.Controls.Add(new WF.Label { Text = title, AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 13f), Margin = new WF.Padding(0, 0, 0, 6) });
+        Box.Controls.Add(new WF.Label { Text = text, UseMnemonic = false, AutoSize = true, MaximumSize = new Dr.Size(380, 0), ForeColor = Window.Soft });
+        if (button != null)
+        {
+            var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 12, 0, 0) };
+            row.Controls.Add(Window.Btn(button, true, delegate { try { go(); } catch (Exception e) { Program.Log("No se pudo abrir: " + e.Message); } Close(); }));
+            Box.Controls.Add(row);
+        }
+        var t = new WF.Timer { Interval = 12000, Enabled = true };
+        t.Tick += delegate { Close(); };
+        Disposed += delegate { t.Dispose(); };
+        FormClosed += delegate { if (open == this) { open = null; photos = 0; } };
+    }
+    static void Put(ShareForm f) { var old = open; open = f; if (old != null) old.Close(); f.Show(); }
+
+    public static void Message(string s)
+    {
+        photos = 0;
+        string link = Share.Link(s), cut = s.Trim();
+        if (cut.Length > 160) cut = cut.Substring(0, 160) + "…";
+        Put(new ShareForm(link != "" ? "Enlace recibido" : "Texto recibido", cut + "\n\nYa está copiado: pégalo con Ctrl+V.", link != "" ? "Abrir enlace" : null, delegate { using (Process.Start(link)) { } }));
+    }
+    public static void Photo()
+    {
+        photos++;
+        Put(new ShareForm(photos == 1 ? "Foto recibida" : photos + " fotos recibidas", "Guardado en Descargas, carpeta MiDeck.", "Abrir carpeta", delegate { using (Process.Start("explorer.exe", "\"" + Share.Folder() + "\"")) { } }));
+    }
+}
+
+// Lista de teléfonos autorizados, para quitarles el acceso.
+class PhonesForm : WF.Form
+{
+    readonly WF.FlowLayoutPanel box;
+    public PhonesForm() { Window.Style(this, "Teléfonos autorizados"); MinimizeBox = false; StartPosition = WF.FormStartPosition.CenterParent; box = Window.Box(this); Draw(); }
+
+    void Draw()
+    {
+        box.SuspendLayout();
+        while (box.Controls.Count > 0) box.Controls[0].Dispose();
+        var all = Phones.All();
+        box.Controls.Add(Window.Text1(all.Count == 0 ? "Todavía no hay ninguno. Al conectar un teléfono,\nMiDeck te preguntará aquí si lo autorizas." : "Estos teléfonos pueden usar MiDeck con tu PIN.", Window.Soft));
+        if (all.Count > 0)
+        {
+            var grid = new WF.TableLayoutPanel { AutoSize = true, ColumnCount = 2, Margin = new WF.Padding(0, 12, 0, 0) };
+            foreach (var p in all)
+            {
+                var one = p;
+                DateTime d;
+                string seen = DateTime.TryParse(p.Seen, out d) ? d.ToString("dd/MM/yyyy") : "";
+                grid.Controls.Add(new WF.Label { Text = p.Name + "\nÚltimo uso: " + seen, UseMnemonic = false, AutoSize = true, Margin = new WF.Padding(0, 4, 24, 8) });
+                var b = Window.Btn("Quitar acceso", false, delegate { Phones.Forget(one.Id); BeginInvoke((Action)Draw); });
+                b.AccessibleName = "Quitar acceso a " + p.Name;
+                grid.Controls.Add(b);
+            }
+            box.Controls.Add(grid);
+        }
+        box.ResumeLayout();
     }
 }
 
@@ -1209,7 +4059,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "2.0.0";
+    public const string Version = "4.1.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -1219,12 +4069,49 @@ static class Updates
     static string url, sum;
     public static string Found = "";
 
-    static WebClient Client()
+    public static WebClient Client()
     {
         ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
         var c = new WebClient { Encoding = Encoding.UTF8 };
         c.Headers["User-Agent"] = "MiDeck";
         return c;
+    }
+
+    // Lo que se pide desde los ajustes del teléfono. El teléfono solo puede abrir en el PC el instalador publicado:
+    // la instalación se confirma siempre en el PC.
+    static readonly object gate = new object();
+    static bool busy;
+    static string state = "";
+    static DateTime looked, opened;
+
+    public static Dictionary<string, object> State()
+    {
+        lock (gate) return new Dictionary<string, object> { { "version", Version }, { "nueva", Found }, { "estado", state }, { "ocupado", busy } };
+    }
+
+    public static void Remote(bool install)
+    {
+        lock (gate)
+        {
+            var now = DateTime.UtcNow;
+            if (busy) return;
+            if (install && Found == "") throw new DeckException("No hay ninguna versión nueva");
+            if (now - (install ? opened : looked) < TimeSpan.FromSeconds(15)) return;
+            if (install) opened = now; else looked = now;
+            busy = true; state = install ? "Descargando en el PC…" : "Buscando…";
+        }
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            string res;
+            try
+            {
+                if (install) { bool file = url != null; Install(); res = file ? "El instalador está abierto en el PC. Termina allí la instalación." : "Se ha abierto la página de descarga en el PC."; }
+                else res = Check() ? "" : "Tienes la última versión.";
+            }
+            catch (DeckException e) { res = e.Message; }
+            catch (Exception) { res = install ? "No se pudo descargar. Comprueba la conexión del PC." : "No se pudo consultar. Comprueba la conexión del PC."; }
+            lock (gate) { busy = false; state = res; }
+        });
     }
 
     // Una consulta al abrir y otra cada día. "avisarVersiones": false en config.json las desactiva.
@@ -1363,21 +4250,10 @@ class Window : WF.Form
         this.getAddress = getAddress;
         this.pin = pin;
         startHidden = hidden;
-        Text = "MiDeck";
-        Icon = Dr.Icon.ExtractAssociatedIcon(WF.Application.ExecutablePath);
-        Font = new Dr.Font("Segoe UI", 10f);
-        AutoScaleMode = WF.AutoScaleMode.Font;
-        BackColor = Dr.Color.FromArgb(22, 24, 29);
-        ForeColor = Dr.Color.FromArgb(242, 243, 245);
-        FormBorderStyle = WF.FormBorderStyle.FixedSingle;
-        MaximizeBox = false;
+        Style(this, "MiDeck");
         StartPosition = WF.FormStartPosition.CenterScreen;
-        AutoSize = true;
-        AutoSizeMode = WF.AutoSizeMode.GrowAndShrink;
-
-        var box = new WF.FlowLayoutPanel { FlowDirection = WF.FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new WF.Padding(24, 20, 24, 20) };
-        Controls.Add(box);
-        var soft = Dr.Color.FromArgb(169, 174, 184);
+        var box = Box(this);
+        var soft = Soft;
         news.AutoSize = true; news.WrapContents = false; news.Visible = false; news.Margin = new WF.Padding(0, 0, 0, 14);
         newsText.AutoSize = true; newsText.Margin = new WF.Padding(0, 9, 12, 0);
         newsGo = Btn("Instalar", true, delegate { InstallNew(); });
@@ -1399,7 +4275,10 @@ class Window : WF.Form
 
         var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 0, 0, 14) };
         row.Controls.Add(Btn("Cambiar los botones", true, delegate { Program.Open(editor); }));
+        row.Controls.Add(Btn("Conectar OBS", false, delegate { ObsForm.Go(); }));
+        row.Controls.Add(Btn("Conectar ATEM", false, delegate { AtemForm.Go(); }));
         row.Controls.Add(Btn("Copiar dirección", false, delegate { try { WF.Clipboard.SetText(getAddress().Split('\n')[0]); } catch (ExternalException) { } }));
+        row.Controls.Add(Btn("Teléfonos", false, delegate { ShowPhones(); }));
         box.Controls.Add(row);
 
         auto.Text = "Iniciar con Windows"; auto.AutoSize = true; auto.Margin = new WF.Padding(0, 0, 0, 10);
@@ -1410,8 +4289,11 @@ class Window : WF.Form
         var menu = new WF.ContextMenuStrip();
         menu.Items.Add("Mostrar MiDeck", null, delegate { Reveal(); });
         menu.Items.Add("Cambiar los botones", null, delegate { Program.Open(editor); });
+        menu.Items.Add("Conectar OBS", null, delegate { ObsForm.Go(); });
+        menu.Items.Add("Conectar ATEM", null, delegate { AtemForm.Go(); });
         autoItem.Click += delegate { SetAuto(!autoItem.Checked); };
         menu.Items.Add(autoItem);
+        menu.Items.Add("Teléfonos autorizados", null, delegate { ShowPhones(); });
         menu.Items.Add("Buscar versión nueva", null, delegate { LookNew(); });
         menu.Items.Add(new WF.ToolStripSeparator());
         menu.Items.Add("Salir", null, delegate { quitting = true; Close(); });
@@ -1423,6 +4305,47 @@ class Window : WF.Form
         ShowAddress();
         current = this;
     }
+
+    public static readonly Dr.Color Soft = Dr.Color.FromArgb(169, 174, 184);
+
+    // Aspecto común de las ventanas de MiDeck.
+    public static void Style(WF.Form f, string title)
+    {
+        f.Text = title;
+        f.Icon = Dr.Icon.ExtractAssociatedIcon(WF.Application.ExecutablePath);
+        f.Font = new Dr.Font("Segoe UI", 10f);
+        f.AutoScaleMode = WF.AutoScaleMode.Font;
+        f.BackColor = Dr.Color.FromArgb(22, 24, 29);
+        f.ForeColor = Dr.Color.FromArgb(242, 243, 245);
+        f.FormBorderStyle = WF.FormBorderStyle.FixedSingle;
+        f.MaximizeBox = false;
+        f.AutoSize = true;
+        f.AutoSizeMode = WF.AutoSizeMode.GrowAndShrink;
+    }
+
+    public static WF.FlowLayoutPanel Box(WF.Form f)
+    {
+        var box = new WF.FlowLayoutPanel { FlowDirection = WF.FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new WF.Padding(24, 20, 24, 20) };
+        f.Controls.Add(box);
+        return box;
+    }
+
+    public static void Ask(string id, string name, string ip, string code)
+    {
+        var w = current;
+        if (w == null) return;
+        try { w.BeginInvoke((Action)delegate { System.Media.SystemSounds.Exclamation.Play(); new AskForm(id, name, ip, code).Show(); }); }
+        catch (InvalidOperationException) { }
+    }
+
+    public static void Do(Action what)
+    {
+        var w = current;
+        if (w == null) return;
+        try { w.BeginInvoke(what); } catch (InvalidOperationException) { }
+    }
+
+    void ShowPhones() { Reveal(); using (var f = new PhonesForm()) f.ShowDialog(this); }
 
     // Muestra u oculta la línea de versión nueva.
     public static void Refresh2()
@@ -1480,9 +4403,9 @@ class Window : WF.Form
         code.Visible = ok;
     }
 
-    static WF.Label Text1(string t, Dr.Color c) { return new WF.Label { Text = t, AutoSize = true, ForeColor = c, Margin = new WF.Padding(0) }; }
+    public static WF.Label Text1(string t, Dr.Color c) { return new WF.Label { Text = t, AutoSize = true, ForeColor = c, Margin = new WF.Padding(0) }; }
 
-    static WF.Button Btn(string t, bool main, EventHandler click)
+    public static WF.Button Btn(string t, bool main, EventHandler click)
     {
         var b = new WF.Button { Text = t, AutoSize = true, FlatStyle = WF.FlatStyle.Flat, Padding = new WF.Padding(8, 4, 8, 4), Margin = new WF.Padding(0, 0, 8, 0),
             BackColor = main ? Dr.Color.FromArgb(62, 207, 142) : Dr.Color.FromArgb(42, 46, 54), ForeColor = main ? Dr.Color.FromArgb(4, 21, 13) : Dr.Color.FromArgb(242, 243, 245) };
@@ -1508,6 +4431,7 @@ class Window : WF.Form
         ReadAuto();
     }
 
+    public static IntPtr Main { get { return current == null ? IntPtr.Zero : current.Handle; } }
     static Window current;
     public static void Notify(string title, string text)
     {
@@ -1727,13 +4651,13 @@ static class Apps
 
 static class Program
 {
-    class Req { public string Method, Path, Pin = "", Host = "", Version = "", Editor = "", Body = "", Ip; public bool Local; }
+    class Req { public string Method, Path, Pin = "", Phone = "", Agent = "", Host = "", Version = "", Editor = "", Body = "", Ip; public bool Local; public Stream Input; public int Left; }
     static int port;
     static volatile string version = "";
     static readonly object saveGate = new object();
     static readonly string Dir = AppDomain.CurrentDomain.BaseDirectory;
     public static volatile Dictionary<string, object> Config;
-    static readonly Obs Obs = new Obs();
+    internal static readonly Obs Obs = new Obs();
     static string pin;
     static readonly System.Globalization.CultureInfo Spanish = new System.Globalization.CultureInfo("es-ES");
 
@@ -1758,10 +4682,26 @@ static class Program
         using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(s)), 0, 8).Replace("-", "");
     }
 
-    static void CheckAction(string t, object value)
+    public static List<Dictionary<string, object>> Autos() { return Items(Config, "automaticas"); }
+
+    public static void CheckAction(string t, object value)
     {
         string v = value as string ?? "";
-        if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi") return;
+        if (t == "microfono" && v != "" && v != "si" && v != "no") throw new DeckException("elige qué hacer con el micrófono");
+        if (t == "volumen") { int p; if (!int.TryParse(v, out p) || p < 0 || p > 100) throw new DeckException("el volumen va de 0 a 100"); return; }
+        if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "ventanas" || t == "control" || t == "enviar" || t == "carpeta") return;
+        if (t == "atem") { Atem.Check(v); return; }
+        if (t == "salida") { Endpoints.Check(v); return; }
+        if (t == "brillo") { int b; if (!int.TryParse(v, out b) || b < 5 || b > 100) throw new DeckException("el brillo va de 5 a 100"); return; }
+        if (t == "audio") { Sounds.Check(v); return; }
+        if (t == "contador") { Counters.Check(v); return; }
+        if (t == "nota")
+        {
+            if (v.Trim() == "") throw new DeckException("escribe la nota");
+            if (v.Length > 20000) throw new DeckException("la nota puede tener 20 000 letras como mucho");
+            return;
+        }
+        if (t == "energia") { if (Array.IndexOf(Power.Kinds, v) < 0) throw new DeckException("elige qué hacer con el PC"); return; }
         if (t == "macro")
         {
             var steps = value as System.Collections.IEnumerable;
@@ -1771,35 +4711,58 @@ static class Program
             {
                 n++;
                 string s = o as string ?? "";
-                int k = s.IndexOf(':');
-                string kind = k < 0 ? s : s.Substring(0, k), arg = k < 0 ? "" : s.Substring(k + 1);
+                string kind, arg; Macros.Split(s, out kind, out arg);
+                if (kind == "esperarobs") continue;
                 if (kind == "macro") throw new DeckException("una macro no puede contener otra");
-                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono ni temporizadores");
+                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
                 if (kind != "esperar") { CheckAction(kind, arg); continue; }
-                if (!int.TryParse(arg, out ms) || ms < 0 || (wait += ms) > 6000) throw new DeckException("las esperas deben sumar como mucho 6000 ms");
+                if (!int.TryParse(arg, out ms) || ms < 0 || ms > Macros.MostWait || (wait += ms) > Macros.MostWait) throw new DeckException("las esperas deben sumar como mucho 60 segundos");
             }
             if (n == 0) throw new DeckException("la macro no tiene pasos");
             return;
         }
         if (t == "tiempo") { Timers.Parse(v); return; }
+        if (t == "info") { Info.Check(v); return; }
         if (t != "teclas" && t != "texto" && t != "abrir" && t != "obs") throw new DeckException("acción desconocida");
         if (v.Trim() == "") throw new DeckException(t == "teclas" ? "falta el atajo" : t == "texto" ? "falta el texto" : t == "abrir" ? "falta el programa o la web" : "falta la acción de OBS");
         if (t == "teclas") Keys.Parse(v);
-        if (t == "obs" && v != "stream" && v != "grabar" && !(v.StartsWith("escena:") && v.Length > 7) && !(v.StartsWith("silenciar:") && v.Length > 10))
-            throw new DeckException("falta el nombre de la escena o fuente de OBS");
+        if (t == "obs" && System.Text.RegularExpressions.Regex.IsMatch(v, "^(stream|grabar|repeticion|camara|estudio):(si|no)\\z")) return;
+        if (t == "obs" && Array.IndexOf(new[] { "stream", "grabar", "pausa", "repeticion", "guardar", "camara", "estudio", "pasar" }, v) < 0 && !(v.StartsWith("elemento:") && v.Length > 9) && !(v.StartsWith("escena:") && v.Length > 7) && !(v.StartsWith("silenciar:") && v.Length > 10))
+            throw new DeckException("falta el nombre de la escena, fuente o elemento de OBS");
     }
 
     // Segunda función de un botón, al mantenerlo pulsado, o null.
-    static Dictionary<string, object> Hold(Dictionary<string, object> b)
+    public static Dictionary<string, object> Hold(Dictionary<string, object> b)
     {
         object v;
         return b.TryGetValue("largo", out v) ? v as Dictionary<string, object> : null;
+    }
+
+    // Una carpeta es una página con "carpeta" (su clave). La abren los botones que tienen esa clave como valor.
+    static int Folder(List<Dictionary<string, object>> pages, Dictionary<string, object> b)
+    {
+        string id = b != null && Json.Str(b, "tipo") == "carpeta" ? Json.Str(b, "valor") : "";
+        return id == "" ? -1 : pages.FindIndex(p => Json.Str(p, "carpeta") == id);
+    }
+
+    // Página desde la que se abre una carpeta, para poder volver. Prefiere una página normal.
+    static int Parent(List<Dictionary<string, object>> pages, int n)
+    {
+        int res = -1;
+        for (int i = 0; i < pages.Count; i++)
+        {
+            if (i == n || !Items(pages[i], "botones").Exists(b => Folder(pages, b) == n || Folder(pages, Hold(b)) == n)) continue;
+            if (Json.Str(pages[i], "carpeta") == "") return i;
+            if (res < 0) res = i;
+        }
+        return res >= 0 ? res : Math.Max(0, pages.FindIndex(p => Json.Str(p, "carpeta") == ""));
     }
 
     static void Validate(Dictionary<string, object> c)
     {
         var pages = c == null ? new List<Dictionary<string, object>>() : Items(c, "paginas");
         if (pages.Count == 0) throw new DeckException("Debe haber al menos una página");
+        if (pages.TrueForAll(p => Json.Str(p, "carpeta") != "")) throw new DeckException("Debe haber al menos una página que no sea una carpeta");
         foreach (var p in pages)
             foreach (var b in Items(p, "botones"))
             {
@@ -1808,14 +4771,21 @@ static class Program
                 try
                 {
                     CheckAction(Json.Str(b, "tipo"), v);
+                    if (Json.Str(b, "tipo") == "carpeta" && Folder(pages, b) < 0) throw new DeckException("elige una carpeta");
                     var hold = Hold(b);
                     if (hold == null) continue;
                     second = true;
                     hold.TryGetValue("valor", out v);
                     CheckAction(Json.Str(hold, "tipo"), v);
+                    if (Json.Str(hold, "tipo") == "carpeta" && Folder(pages, hold) < 0) throw new DeckException("elige una carpeta");
                 }
                 catch (DeckException e) { throw new DeckException("«" + Json.Str(b, "texto") + "» en " + Json.Str(p, "nombre") + (second ? ", al mantener pulsado: " : ": ") + e.Message); }
             }
+        var autos = Items(c, "automaticas");
+        if (autos.Count > 30) throw new DeckException("Puede haber 30 acciones automáticas como mucho");
+        for (int i = 0; i < autos.Count; i++)
+            try { Auto.Check(autos[i]); }
+            catch (DeckException e) { throw new DeckException("Acción automática " + (i + 1) + ": " + e.Message); }
     }
 
     static void Save(string text, string from)
@@ -1831,6 +4801,34 @@ static class Program
             File.WriteAllText(tmp, text, new UTF8Encoding(false));
             File.Replace(tmp, file, Path.Combine(Dir, "config.respaldo.json"));
             LoadConfig();
+        }
+    }
+
+    // Cambia solo la dirección del ATEM y conserva todo lo demás.
+    public static void SaveAtem(string address)
+    {
+        lock (saveGate)
+        {
+            LoadConfig();
+            string from = version;
+            var c = Json.Parse(Json.Write(Config));
+            c["atem"] = new Dictionary<string, object> { { "direccion", address } };
+            Save(Json.Write(c), from);
+        }
+    }
+
+    // Cambia solo la contraseña de OBS y conserva todo lo demás.
+    public static void SaveObsKey(string key)
+    {
+        lock (saveGate)
+        {
+            LoadConfig(); // lo último que haya guardado el editor
+            string from = version;
+            var c = Json.Parse(Json.Write(Config));
+            var o = Json.Obj(c, "obs");
+            if (o == null) c["obs"] = o = new Dictionary<string, object> { { "direccion", "ws://127.0.0.1:4455" } };
+            o["clave"] = key;
+            Save(Json.Write(c), from);
         }
     }
 
@@ -1857,15 +4855,42 @@ static class Program
         if (r.Method == "POST" && r.Path == "/api/editor/config")
         {
             Save(r.Body, r.Version);
+            Counters.Sync();
             return Json.Write(new Dictionary<string, object> { { "version", version } });
         }
+        if (r.Method == "POST" && r.Path == "/api/editor/imagen") return Json.Write(new Dictionary<string, object> { { "nombre", Images.Add(r.Body) } });
+        if (r.Method == "GET" && r.Path.StartsWith("/api/editor/imagen/")) return Json.Write(new Dictionary<string, object> { { "png", Images.Get(r.Path.Substring(19)) } });
+        if (r.Method == "POST" && r.Path.StartsWith("/api/editor/sonido/") && r.Input != null) return Json.Write(Sounds.Add(r.Input, ref r.Left, r.Path.Substring(19)));
+        if (r.Method == "GET" && r.Path.StartsWith("/api/editor/sonido/")) return Sounds.Get(r.Path.Substring(19));
+        if (r.Method == "POST" && r.Path == "/api/editor/grabar") { Recorder.Start(); return "{\"ok\":true}"; }
+        if (r.Method == "POST" && r.Path == "/api/editor/grabar/fin") { Recorder.Stop(false); return "{\"ok\":true}"; }
+        if (r.Method == "GET" && r.Path == "/api/editor/grabar") return Json.Write(Recorder.State());
+        if (r.Method == "POST" && r.Path == "/api/editor/info") { var one = Info.Get(r.Body); return Json.Write(new Dictionary<string, object> { { "v", one.Text }, { "detalle", one.Detail } }); }
+        if (r.Method == "POST" && r.Path == "/api/editor/ciudad") return Json.Write(Info.Cities(r.Body));
+        if (r.Method == "GET" && r.Path == "/api/editor/discos") return Json.Write(Info.Disks());
         if (r.Method == "GET" && r.Path == "/api/editor/midi") return Json.Write(MidiPort.Names());
         if (r.Method == "GET" && r.Path == "/api/editor/apps") return Json.Write(Apps.List());
+        if (r.Method == "GET" && r.Path == "/api/editor/atem") return Json.Write(Atem.Panel());
+        if (r.Method == "GET" && r.Path == "/api/editor/dispositivos") return Json.Write(new Dictionary<string, object> { { "salidas", Endpoints.List(false) }, { "micros", Endpoints.List(true) } });
         if (r.Method == "GET" && r.Path == "/api/editor/ventanas") return Json.Write(Front.Open());
         if (r.Method == "POST" && r.Path == "/api/editor/icono")
             return Json.Write(new Dictionary<string, object> { { "png", Icons.Get(r.Body) } });
         if (r.Method == "GET" && r.Path == "/api/editor/ndi") return Json.Write(Ndi.State());
         if (r.Method == "GET" && r.Path == "/api/editor/obs") return Json.Write(Obs.Names());
+        if (r.Method == "GET" && r.Path.StartsWith("/api/editor/contador/"))
+        {
+            string key = r.Path.Substring(21);
+            return Json.Write(new Dictionary<string, object> { { "archivo", Counters.FileOf(key) }, { "n", Counters.Get(key) } });
+        }
+        if (r.Method == "GET" && r.Path == "/api/editor/automaticas") return Json.Write(Auto.Results());
+        if (r.Method == "POST" && r.Path == "/api/editor/automaticas/probar")
+        {
+            Dictionary<string, object> a;
+            try { a = Json.Parse(r.Body); } catch (Exception) { throw new DeckException("Los datos no son válidos"); }
+            Auto.Check(a);
+            Auto.Do(a, 0);
+            return "{\"ok\":true}";
+        }
         if (r.Method == "POST" && r.Path == "/api/editor/probar")
         {
             Dictionary<string, object> b;
@@ -1933,13 +4958,14 @@ static class Program
         return res;
     }
 
-    static void Run(string t, object value)
+    public static void Run(string t, object value)
     {
         string v = value == null ? "" : value.ToString();
         if (t == "teclas") Keys.Press(v);
         else if (t == "texto") Keys.Type(v);
         else if (t == "obs") Obs.Do(v);
-        else if (t == "microfono") Audio.ToggleMute(true);
+        else if (t == "microfono") { if (v == "" || Audio.Muted(true) != (v == "no")) Audio.ToggleMute(true); }
+        else if (t == "volumen") Audio.SetVolume(int.Parse(v));
         else if (t == "bloquear") Sys.LockWorkStation();
         else if (t == "abrir")
         {
@@ -1948,23 +4974,16 @@ static class Program
         }
         else if (t == "macro")
         {
-            var steps = value as System.Collections.IEnumerable;
-            if (steps == null || value is string) throw new DeckException("La macro debe ser una lista de pasos");
-            int waited = 0;
-            foreach (var o in steps)
-            {
-                string s = o as string ?? "";
-                int k = s.IndexOf(':');
-                string kind = k < 0 ? s : s.Substring(0, k), arg = k < 0 ? "" : s.Substring(k + 1);
-                if (kind == "macro") throw new DeckException("Una macro no puede contener otra");
-                if (kind != "esperar") { Run(kind, arg); continue; }
-                int ms;
-                if (!int.TryParse(arg, out ms) || ms < 0 || (waited += ms) > 6000) throw new DeckException("Las esperas de la macro suman más de 6 segundos");
-                Thread.Sleep(ms);
-            }
+            Macros.Run(value, delegate { return false; });
         }
+        else if (t == "audio") Sounds.Play(v, false);
+        else if (t == "contador") Counters.Add(v);
+        else if (t == "salida") Endpoints.Use(v);
+        else if (t == "atem") Atem.Do(v);
+        else if (t == "brillo") Bright.Set(0, int.Parse(v));
+        else if (t == "energia") Power.Toggle(v);
         else if (t == "tiempo") throw new DeckException("El temporizador se inicia desde el teléfono");
-        else if (t == "raton" || t == "pantalla" || t == "midi") throw new DeckException("Esta función se abre desde el teléfono");
+        else if (t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "ventanas" || t == "control" || t == "enviar" || t == "nota" || t == "carpeta" || t == "info") throw new DeckException("Esta función se abre desde el teléfono");
         else if (t == "visor") throw new DeckException("El visor se abre desde el teléfono");
         else throw new DeckException("Tipo de botón desconocido: " + t);
     }
@@ -2012,7 +5031,12 @@ static class Program
         catch (SocketException) { return Fail("Otro programa está usando el puerto " + port + ".\nSi es una versión anterior de MiDeck, ciérrala primero."); }
         catch (UnauthorizedAccessException) { return Fail("MiDeck no puede guardar en su carpeta.\nMuévela a Documentos, por ejemplo."); }
 
+        Phones.Load();
         new Thread(Obs.Loop) { IsBackground = true }.Start();
+        new Thread(Atem.Loop) { IsBackground = true }.Start();
+        Sounds.Clean();
+        Counters.Sync();
+        new Thread(Auto.Loop) { IsBackground = true }.Start();
         new Thread(Sys.Loop) { IsBackground = true }.Start();
         new Thread(Media.Loop) { IsBackground = true }.Start();
 #if !PRUEBA
@@ -2104,6 +5128,8 @@ static class Program
                     if (k < 0) continue;
                     string name = h.Substring(0, k).Trim().ToLowerInvariant(), val = h.Substring(k + 1).Trim();
                     if (name == "x-pin") r.Pin = val;
+                    if (name == "x-telefono") r.Phone = val;
+                    if (name == "user-agent") r.Agent = val;
                     if (name == "sec-websocket-key") key = val;
                     if (name == "origin") origin = val.ToLowerInvariant();
                     if (name == "host") r.Host = val.ToLowerInvariant();
@@ -2111,9 +5137,11 @@ static class Program
                     if (name == "x-editor") r.Editor = val;
                     if (name == "content-length") int.TryParse(val, out len);
                 }
-                if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/midi")) { Live(client, s, r, key, origin); return; }
-                int max = r.Local ? 1 << 20 : 4096;
-                using (var ms = new MemoryStream())
+                if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/midi" || r.Path == "/api/obs/sonido")) { Live(client, s, r, key, origin); return; }
+                int max = r.Local ? 1 << 20 : r.Path == "/api/enviar/texto" ? 1 << 17 : 4096;
+                // Las fotos se leen después de comprobar el permiso, y van directas al disco.
+                if (r.Method == "POST" && (r.Path == "/api/enviar/foto" || (r.Local && r.Path.StartsWith("/api/editor/sonido/")))) { r.Input = s; r.Left = Math.Max(0, len); client.ReceiveTimeout = 15000; }
+                else using (var ms = new MemoryStream())
                 {
                     for (int i = 0, b; i < Math.Min(len, max) && (b = s.ReadByte()) >= 0; i++) ms.WriteByte((byte)b);
                     r.Body = Encoding.UTF8.GetString(ms.ToArray());
@@ -2121,16 +5149,25 @@ static class Program
 
                 string type = "application/json";
                 int code = 200;
-                string body;
-                try { body = Route(r, ref type, ref code); }
+                string body = null;
+                var picture = r.Method == "GET" ? HomeIcon.Get(r.Path) : null;
+                try { if (picture == null) body = Route(r, ref type, ref code); }
                 catch (DeckException e)
                 {
                     if (code == 200) code = 400;
-                    body = Json.Write(new Dictionary<string, object> { { "error", e.Message } });
+                    var err = new Dictionary<string, object> { { "error", e.Message } };
+                    if (e is WaitException) err["espera"] = ((WaitException)e).Code;
+                    body = Json.Write(err);
+                    // Sin leer lo que falta, el teléfono vería un corte en vez del motivo.
+                    if (r.Input != null && r.Left <= Share.Max + (1 << 20))
+                    {
+                        var skip = new byte[65536];
+                        for (int k; r.Left > 0 && (k = s.Read(skip, 0, Math.Min(skip.Length, r.Left))) > 0;) r.Left -= k;
+                    }
                 }
-                var data = Encoding.UTF8.GetBytes(body);
-                var head = Encoding.ASCII.GetBytes("HTTP/1.1 " + code + " X\r\nContent-Type: " + type +
-                    "; charset=utf-8\r\nContent-Length: " + data.Length +
+                var data = picture ?? Encoding.UTF8.GetBytes(body);
+                var head = Encoding.ASCII.GetBytes("HTTP/1.1 " + code + " X\r\nContent-Type: " + (picture != null ? "image/png" : type + "; charset=utf-8") +
+                    "\r\nContent-Length: " + data.Length +
                     "\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n");
                 var net = client.GetStream();
                 net.Write(head, 0, head.Length);
@@ -2161,9 +5198,23 @@ static class Program
             var hello = ReadFrame(s, out op);
             try { q = Json.Parse(Encoding.UTF8.GetString(hello)); } catch (Exception) { q = null; }
             if (q == null) throw new DeckException("Los datos no son válidos");
-            CheckPin(Json.Str(q, "pin") ?? "", r.Ip, ref code);
+            r.Pin = Json.Str(q, "pin"); r.Phone = Json.Str(q, "telefono");
+            string phone = Enter(r, ref code);
+            if (phone != "") Phones.Opened(phone, client);
             if (r.Path == "/api/raton") { Touch(s); return; }
             if (r.Path == "/api/midi") { Midi(s, Json.Str(q, "puerto")); return; }
+            if (r.Path == "/api/obs/sonido")
+            {
+                if (!Has("panelobs")) throw new DeckException("Añade antes un botón de panel de OBS en el editor");
+                bool gone = false;
+                new Thread(delegate()
+                {
+                    try { int o; do ReadFrame(s, out o); while (o != 8); } catch (Exception) { }
+                    gone = true;
+                }) { IsBackground = true }.Start();
+                Obs.Meters(delegate { Thread.MemoryBarrier(); return gone; }, delegate(string t) { try { SendFrame(net, 1, Encoding.UTF8.GetBytes(t)); } catch (Exception) { gone = true; } });
+                return;
+            }
             string name = Json.Str(q, "fuente");
             int screen = 0;
             if (Json.Str(q, "pantalla") != "")
@@ -2210,10 +5261,12 @@ static class Program
             SendFrame(net, 1, Encoding.UTF8.GetBytes(Json.Write(new Dictionary<string, object> { { "error", e.Message }, { "code", code } })));
             SendFrame(net, 8, new byte[0]);
         }
+        finally { Phones.Closed(client); }
     }
 
     [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, int data, UIntPtr extra);
-    static readonly string[] TouchKeys = { "Esc", "Tab", "Izquierda", "Arriba", "Abajo", "Derecha", "Backspace", "Enter" };
+    static readonly string[] TouchKeys = { "Esc", "Tab", "Izquierda", "Arriba", "Abajo", "Derecha", "Backspace", "Enter",
+        "Ctrl+C", "Ctrl+X", "Ctrl+V", "Ctrl+Z", "Ctrl+Y", "Ctrl+A", "Ctrl+S", "Ctrl+F", "Alt+Tab", "Win+Tab", "Win+D", "Win", "F5", "F11" };
 
     // El ratón y la pantalla dan acceso a todo el PC: solo funcionan si el dueño añadió su botón en el editor.
     static bool Has(string type)
@@ -2260,12 +5313,13 @@ static class Program
         mouse_event(0x8000 | 0x4000 | 1, (int)Math.Ceiling((Math.Round(px) - v.X) * 65536 / v.Width), (int)Math.Ceiling((Math.Round(py) - v.Y) * 65536 / v.Height), 0, UIntPtr.Zero);
     }
 
-    // Órdenes: m mover, w rueda, a ir a un punto, c clic (1 izquierdo, 2 derecho, 4 atrás, 5 adelante), d pulsar, u soltar, t texto, k tecla, p sigo aquí.
+    // Órdenes: m mover, w rueda, h rueda horizontal, z zoom, a ir a un punto, c clic (1 izquierdo, 2 derecho, 3 central, 4 atrás, 5 adelante),
+    // d pulsar, u soltar, D y U lo mismo con el botón central, t texto, k tecla, p sigo aquí.
     static void Touch(Stream s)
     {
         if (!HasMouse()) throw new DeckException("Añade antes un botón de ratón táctil en el editor");
         var cfg = Config;
-        bool held = false;
+        bool held = false, middle = false;
         try
         {
             while (true)
@@ -2277,7 +5331,7 @@ static class Program
                 if (cfg != Config) { cfg = Config; if (!HasMouse()) return; }
                 string a = t.Substring(1);
                 int x = 0, y = 0;
-                if (t[0] == 'm' || t[0] == 'w' || t[0] == 'c')
+                if (t[0] == 'm' || t[0] == 'w' || t[0] == 'h' || t[0] == 'z' || t[0] == 'c')
                 {
                     var p = a.Split(',');
                     if (!int.TryParse(p[0], out x) || (p.Length > 1 && !int.TryParse(p[1], out y))) continue;
@@ -2287,6 +5341,11 @@ static class Program
                 else if (t[0] == 'c' && (x == 4 || x == 5)) mouse_event(0x80 | 0x100, 0, 0, x - 3, UIntPtr.Zero);
                 else if (t[0] == 'm') mouse_event(1, x, y, 0, UIntPtr.Zero);
                 else if (t[0] == 'w') mouse_event(0x800, 0, 0, x, UIntPtr.Zero);
+                else if (t[0] == 'h') mouse_event(0x1000, 0, 0, x, UIntPtr.Zero);
+                else if (t[0] == 'z') { int turn = Math.Max(-5, Math.Min(5, x)) * 120; if (turn != 0) Keys.WithCtrl(delegate { mouse_event(0x800, 0, 0, turn, UIntPtr.Zero); }); }
+                else if (t[0] == 'c' && x == 3 && !middle) mouse_event(0x20 | 0x40, 0, 0, 0, UIntPtr.Zero);
+                else if (t[0] == 'D' && !middle) { middle = true; mouse_event(0x20, 0, 0, 0, UIntPtr.Zero); }
+                else if (t[0] == 'U' && middle) { middle = false; mouse_event(0x40, 0, 0, 0, UIntPtr.Zero); }
                 else if (t[0] == 'c' && x == 1) mouse_event(2 | 4, 0, 0, 0, UIntPtr.Zero);
                 else if (t[0] == 'c' && x == 2) mouse_event(8 | 16, 0, 0, 0, UIntPtr.Zero);
                 else if (t[0] == 'd' && !held) { held = true; mouse_event(2, 0, 0, 0, UIntPtr.Zero); }
@@ -2295,7 +5354,11 @@ static class Program
                 else if (t[0] == 'k' && Array.IndexOf(TouchKeys, a) >= 0) Keys.Press(a);
             }
         }
-        finally { if (held) mouse_event(4, 0, 0, 0, UIntPtr.Zero); } // si se corta, no deja el botón pulsado
+        finally // si se corta, no deja ningún botón pulsado
+        {
+            if (held) mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+            if (middle) mouse_event(0x40, 0, 0, 0, UIntPtr.Zero);
+        }
     }
 
     static void SendFrame(Stream net, int op, byte[] d)
@@ -2329,6 +5392,19 @@ static class Program
         return b;
     }
 
+    // PIN correcto y teléfono autorizado. Desde el propio PC basta el PIN. Devuelve la huella del teléfono.
+    static string Enter(Req r, ref int code)
+    {
+        CheckPin(r.Pin, r.Ip, ref code);
+#if !PRUEBA
+        if (r.Local) return "";
+#endif
+        code = 403;
+        string id = Phones.Check(r.Phone, r.Ip, r.Agent);
+        code = 200;
+        return id;
+    }
+
     static void CheckPin(string given, string ip, ref int code)
     {
         lock (fails)
@@ -2343,6 +5419,17 @@ static class Program
         }
     }
 
+    static bool IsPicture(Dictionary<string, object> b) { string i = Json.Str(b, "icono"); return i.StartsWith("img:") || i.StartsWith("prog:"); }
+
+    // Icono de un botón que no es un dibujo: imagen propia, icono de un programa elegido o el del que abre.
+    static string Picture(Dictionary<string, object> b)
+    {
+        string i = Json.Str(b, "icono");
+        if (i.StartsWith("img:")) return Images.Get(i.Substring(4));
+        if (i.StartsWith("prog:")) return Icons.Get(i.Substring(5));
+        return i == "auto" && Json.Str(b, "tipo") == "abrir" ? Icons.Get(Json.Str(b, "valor")) : "";
+    }
+
     static string Route(Req r, ref string type, ref int code)
     {
         string method = r.Method, path = r.Path;
@@ -2351,6 +5438,7 @@ static class Program
             type = "application/javascript";
             return File.ReadAllText(Path.Combine(Dir, "iconos.js"), Encoding.UTF8);
         }
+        if (method == "GET" && path == "/manifest.webmanifest") { type = "application/manifest+json"; return HomeIcon.Manifest; }
         if (path == "/editor" || path.StartsWith("/api/editor/")) return Editor(r, ref type, ref code);
         if (method == "GET" && path == "/")
         {
@@ -2358,27 +5446,56 @@ static class Program
             return File.ReadAllText(Path.Combine(Dir, "index.html"), Encoding.UTF8);
         }
         if (!path.StartsWith("/api/")) { code = 404; throw new DeckException("No encontrado"); }
-        CheckPin(r.Pin, r.Ip, ref code);
+        string who = Enter(r, ref code);
 
+        if (method == "POST" && path.StartsWith("/api/enviar/"))
+        {
+            if (!Has("enviar")) throw new DeckException("Añade antes un botón de pasar textos y fotos en el editor");
+            if (path == "/api/enviar/texto")
+            {
+                Dictionary<string, object> q;
+                try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+                if (q == null) throw new DeckException("El texto es demasiado largo");
+                string text = Json.Str(q, "texto");
+                Clip.Set(text);
+                Window.Do(delegate { ShareForm.Message(text); });
+                return "{\"ok\":true}";
+            }
+            if (path == "/api/enviar/traer") return Json.Write(new Dictionary<string, object> { { "texto", Clip.Get() } });
+            if (path == "/api/enviar/permiso") return Share.Ask(who) ? "{\"ok\":true}" : "{\"espera\":true}";
+            if (path == "/api/enviar/foto")
+            {
+                if (!Share.May(who)) throw new DeckException("El PC todavía no permite guardar fotos de este teléfono");
+                Share.Photo(r.Input, ref r.Left);
+                return "{\"ok\":true}";
+            }
+        }
         if (method == "GET" && path == "/api/botones")
         {
             LoadConfig(); // así basta con recargar la página tras editar config.json
             var pages = new List<object>();
             int id = 0;
-            foreach (var p in Pages())
+            var all = Pages();
+            foreach (var p in all)
             {
                 var res = new List<object>();
                 foreach (var b in Items(p, "botones"))
                 {
                     var hold = Hold(b);
                     res.Add(new Dictionary<string, object> {
-                        {"largo",hold == null ? null : Json.Str(hold,"texto")},
-                        {"id",id++},{"texto",Json.Str(b,"texto")},{"icono",Json.Str(b,"icono")},{"color",Json.Str(b,"color")},
-                        {"obs",Json.Str(b,"tipo")=="obs"},{"confirmar",Json.Str(b,"confirmar")=="True"} });
+                        {"largo",Json.Str(b,"tipo")=="contador" ? "" : hold == null ? null : Json.Str(hold,"texto")},
+                        {"id",id++},{"texto",Json.Str(b,"texto")},{"icono",IsPicture(b)?"auto":Json.Str(b,"icono")},{"lleno",Json.Str(b,"lleno")=="True"&&Json.Str(b,"icono").StartsWith("img:")},{"color",Json.Str(b,"color")},
+                        {"carpeta",Folder(all,b)},{"obs",Json.Str(b,"tipo")=="obs"},{"info",Json.Str(b,"tipo")=="info"||Json.Str(b,"tipo")=="contador"},{"energia",Json.Str(b,"tipo")=="energia"},{"confirmar",Json.Str(b,"confirmar")=="True"||(Json.Str(b,"tipo")=="energia"&&(Json.Str(b,"valor")=="apagar"||Json.Str(b,"valor")=="reiniciar"))} });
                 }
-                pages.Add(new Dictionary<string, object> { { "nombre", Json.Str(p, "nombre") }, { "botones", res } });
+                pages.Add(new Dictionary<string, object> { { "nombre", Json.Str(p, "nombre") }, { "padre", Json.Str(p, "carpeta") == "" ? -1 : Parent(all, pages.Count) }, { "botones", res } });
             }
             return Json.Write(new Dictionary<string, object> { { "paginas", pages }, { "version", version }, { "reposo", RestMinutes() }, { "reposoVisor", RestSignal() }, { "tema", Json.Str(Config, "tema") } });
+        }
+        if (method == "GET" && path == "/api/version") return Json.Write(Updates.State());
+        if (method == "POST" && (path == "/api/version/buscar" || path == "/api/version/instalar"))
+        {
+            Updates.Remote(path == "/api/version/instalar");
+            return Json.Write(Updates.State());
         }
         if (method == "GET" && path == "/api/estado")
         {
@@ -2386,7 +5503,7 @@ static class Program
             try { vol = Audio.Volume(); mute = Audio.Muted(false); } catch (DeckException) { }
             try { mic = Audio.Muted(true); } catch (DeckException) { }
             var act = new List<bool>();
-            var left = new Dictionary<string, object>();
+            var left = new Dictionary<string, object>(); var data = new Dictionary<string, object>();
             foreach (var b in Buttons())
             {
                 string t = Json.Str(b, "tipo");
@@ -2394,9 +5511,12 @@ static class Program
                 var hold = Hold(b);
                 if (rest < 0 && hold != null && Json.Str(hold, "tipo") == "tiempo") rest = Timers.Left(Json.Str(hold, "texto"), Json.Str(hold, "valor"));
                 if (rest >= 0) left[act.Count.ToString()] = rest;
-                act.Add(t == "microfono" ? mic : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : rest >= 0);
+                if (t == "contador") data[act.Count.ToString()] = new Dictionary<string, object> { { "v", Counters.Get(Json.Str(b, "valor")).ToString() }, { "alto", false } };
+                if (t == "info") { var one = Info.Get(Json.Str(b, "valor")); data[act.Count.ToString()] = new Dictionary<string, object> { { "v", one.Text }, { "alto", one.High } }; }
+                object raw; b.TryGetValue("valor", out raw);
+                act.Add(t == "microfono" ? mic : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
             }
-            return Json.Write(new Dictionary<string, object> { { "version", version }, { "obs", Obs.Connected }, { "activos", act }, { "tiempos", left }, { "pagina", AutoPage() },
+            return Json.Write(new Dictionary<string, object> { { "version", version }, { "obs", Obs.Connected }, { "avisos", Obs.Alerts() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "pagina", AutoPage() },
                 { "volumen", vol }, { "silencio", mute }, { "cpu", Sys.Cpu }, { "ram", Sys.Ram() },
                 { "hora", DateTime.Now.ToString("HH:mm") }, { "fecha", DateTime.Now.ToString("dddd, d 'de' MMMM", Spanish) }, { "media", Media.State() } });
         }
@@ -2406,6 +5526,78 @@ static class Program
         {
             Media.Do(path.Substring(11));
             return "{\"ok\":true}";
+        }
+        if (path == "/api/obs" || path.StartsWith("/api/obs/"))
+        {
+            if (!Has("panelobs")) throw new DeckException("Añade antes un botón de panel de OBS en el editor");
+            if (method == "GET" && path == "/api/obs") return Json.Write(Obs.Panel());
+            string what = path.Length > 9 ? path.Substring(9) : "";
+            if (method == "POST" && Array.IndexOf(new[] { "directo", "grabar", "escena", "volumen", "silencio", "pausa", "guardar", "repeticion", "camara", "estudio", "previa", "pasar", "transicion", "duracion", "elemento", "imagen" }, what) >= 0)
+            {
+                Dictionary<string, object> q;
+                try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+                int.TryParse(Json.Str(q, "valor"), out n);
+                if (what == "imagen") return Json.Write(new Dictionary<string, object> { { "imagen", Obs.Picture(Json.Str(q, "nombre"), n) } });
+                int id;
+                int.TryParse(Json.Str(q, "id"), out id);
+                Obs.Set(what, Json.Str(q, "nombre"), n, id);
+                return "{\"ok\":true}";
+            }
+        }
+        if (method == "POST" && path == "/api/contador")
+        {
+            Dictionary<string, object> q;
+            try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+            return Json.Write(new Dictionary<string, object> { { "n", Counters.Change(Json.Str(q, "clave"), Json.Str(q, "accion")) } });
+        }
+        if (method == "POST" && (path == "/api/nota" || path == "/api/nota/marcar"))
+        {
+            Dictionary<string, object> q;
+            try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+            return Json.Write(Notes.Get(q, path == "/api/nota/marcar"));
+        }
+        if (path == "/api/atem")
+        {
+            if (!Has("panelatem")) throw new DeckException("Añade antes un botón de panel del ATEM en el editor");
+            if (method == "GET") return Json.Write(Atem.Panel());
+            if (method == "POST")
+            {
+                Dictionary<string, object> q;
+                try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+                Atem.Do(Json.Str(q, "que"));
+                return "{\"ok\":true}";
+            }
+        }
+        if (path == "/api/control")
+        {
+            if (!Has("control")) throw new DeckException("Añade antes un botón de control del PC en el editor");
+            if (method == "GET") return Json.Write(new Dictionary<string, object> { { "salidas", Endpoints.List(false) }, { "micros", Endpoints.List(true) }, { "brillo", Bright.List() }, { "programas", Tasks.List() } });
+            if (method == "POST")
+            {
+                Dictionary<string, object> q;
+                try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+                string what = Json.Str(q, "que"), id = Json.Str(q, "id"); int which, level;
+                if (what == "icono") return Json.Write(new Dictionary<string, object> { { "png", Tasks.Icon(id) } });
+                if (what == "sonido") Endpoints.Use(id);
+                else if (what == "cerrar") Tasks.Kill(id);
+                else if (what == "brillo" && int.TryParse(id, out which) && which > 0 && int.TryParse(Json.Str(q, "nivel"), out level)) Bright.Set(which, level);
+                else throw new DeckException("Orden desconocida");
+                return "{\"ok\":true}";
+            }
+        }
+        if (path == "/api/ventanas" || path.StartsWith("/api/ventanas/"))
+        {
+            if (!Has("ventanas")) throw new DeckException("Añade antes un botón de ventanas abiertas en el editor");
+            if (method == "GET" && path == "/api/ventanas") return Json.Write(Wins.List());
+            string what = path.Length > 14 ? path.Substring(14) : "";
+            if (method == "POST" && Array.IndexOf(new[] { "ir", "minimizar", "cerrar", "icono" }, what) >= 0)
+            {
+                Dictionary<string, object> q;
+                try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+                if (what == "icono") return Json.Write(new Dictionary<string, object> { { "png", Wins.Icon(Json.Str(q, "id")) } });
+                Wins.Do(what, Json.Str(q, "id"));
+                return "{\"ok\":true}";
+            }
         }
         if (method == "GET" && path == "/api/ndi") return Json.Write(Ndi.State());
         if (method == "GET" && path == "/api/mezcla") return Json.Write(Audio.Mixer());
@@ -2433,6 +5625,8 @@ static class Program
             if (r.Version != "" && r.Version != version) { code = 409; throw new DeckException("El panel acaba de cambiar"); }
             var list = Buttons();
             if (n < 0 || n >= list.Count) throw new DeckException("Ese botón ya no existe. Recarga la página.");
+            // Mantener pulsado un contador abre sus opciones: restar y poner a cero.
+            if (held && Json.Str(list[n], "tipo") == "contador") return Json.Write(Counters.Open(Json.Str(list[n], "texto"), Json.Str(list[n], "valor")));
             var act = held ? Hold(list[n]) : list[n];
             if (act == null) throw new DeckException("Ese botón no tiene segunda función. Recarga la página.");
             object v;
@@ -2440,6 +5634,22 @@ static class Program
             if (Json.Str(act, "tipo") == "tiempo") { Timers.Toggle(Json.Str(act, "texto"), v as string); return "{\"ok\":true}"; }
             if (Json.Str(act, "tipo") == "pantalla") return Json.Write(new Dictionary<string, object> { { "pantalla", ScreenNumber(v as string) } });
             if (Json.Str(act, "tipo") == "midi") return Json.Write(new Dictionary<string, object> { { "midi", v as string ?? "" } });
+            if (Json.Str(act, "tipo") == "info") return Json.Write(new Dictionary<string, object> { { "mensaje", Info.Get(v as string ?? "").Detail } });
+            if (Json.Str(act, "tipo") == "panelobs") return "{\"panelobs\":true}";
+            if (Json.Str(act, "tipo") == "macro") return Json.Write(new Dictionary<string, object> { { "ok", true }, { "pronto", true }, { "mensaje", Macros.Press(v, Json.Str(act, "texto")) } });
+            if (Json.Str(act, "tipo") == "panelatem") return "{\"panelatem\":true}";
+            if (Json.Str(act, "tipo") == "atem") { Atem.Do(Json.Str(act, "valor")); return "{\"pronto\":true}"; }
+            if (Json.Str(act, "tipo") == "control") return "{\"control\":true}";
+            if (Json.Str(act, "tipo") == "ventanas") return "{\"ventanas\":true}";
+            if (Json.Str(act, "tipo") == "contador")
+            {
+                int sum = Counters.Add(v as string ?? "");
+                return Json.Write(held ? new Dictionary<string, object> { { "mensaje", Json.Str(act, "texto") + ": " + sum } } : new Dictionary<string, object> { { "cuenta", sum }, { "id", n } });
+            }
+            if (Json.Str(act, "tipo") == "nota") return Json.Write(Notes.Open(n, held));
+            if (Json.Str(act, "tipo") == "enviar") return "{\"enviar\":true}";
+            if (Json.Str(act, "tipo") == "carpeta") return Json.Write(new Dictionary<string, object> { { "carpeta", Folder(Pages(), act) } });
+            if (Json.Str(act, "tipo") == "energia") return Json.Write(new Dictionary<string, object> { { "mensaje", Power.Toggle(v as string ?? "") } });
             if (Json.Str(act, "tipo") == "raton") return "{\"raton\":true}";
             if (Json.Str(act, "tipo") == "visor") return Json.Write(new Dictionary<string, object> { { "visor", v as string ?? "" } });
             Run(Json.Str(act, "tipo"), v);
@@ -2448,8 +5658,7 @@ static class Program
         if (method == "GET" && path.StartsWith("/api/icono/") && int.TryParse(path.Substring(11), out n))
         {
             var list = Buttons();
-            bool ok = n >= 0 && n < list.Count && Json.Str(list[n], "tipo") == "abrir";
-            return Json.Write(new Dictionary<string, object> { { "png", ok ? Icons.Get(Json.Str(list[n], "valor")) : "" } });
+            return Json.Write(new Dictionary<string, object> { { "png", n >= 0 && n < list.Count ? Picture(list[n]) : "" } });
         }
         code = 404;
         throw new DeckException("No encontrado");

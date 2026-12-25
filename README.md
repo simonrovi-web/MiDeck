@@ -6,26 +6,43 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 
 ## Qué hace
 
-- Envía atajos de teclado, escribe textos y ejecuta macros.
+- Envía atajos de teclado, escribe textos y ejecuta macros, que también se pueden grabar tecleando los pasos. Una macro puede preparar un directo entero: esperar a OBS, encender el micrófono, cambiar de escena o de cámara y empezar a grabar.
 - Abre programas, juegos y webs.
 - Cada botón puede tener una segunda función al mantenerlo pulsado.
 - Controla el volumen, la música y el micrófono del PC.
 - Muestra la canción que suena, con su carátula y sus controles.
 - En reposo se convierte en un reloj con la música, o muestra un vídeo NDI.
-- Puede usarse como ratón táctil y teclado del PC. Está desactivado hasta que añades su botón.
+- Puede usarse como ratón táctil y teclado del PC, con gestos de dos y tres dedos, zoom, botón central y atajos. Está desactivado hasta que añades su botón.
 - Puede mostrar la pantalla del PC y manejarla al tocarla. También está desactivado hasta que añades su botón.
 - Funciona como mando MIDI para FL Studio, con un puerto virtual como loopMIDI.
 - Avisa cuando hay una versión nueva y la instala con un clic. Consulta GitHub una vez al día; se desactiva con `"avisarVersiones": false` en `config.json`.
+- Tiene botones que muestran información: procesador, memoria, gráfica NVIDIA, disco libre, días hasta una fecha y clima.
 - Tiene botones temporizador, con aviso en el PC y en el teléfono.
 - Muestra vídeo NDI de otro programa o PC, por ejemplo el visualizador de FL Studio.
 - Tiene un mezclador con el volumen de cada programa.
 - Cambia de página según el programa que estés usando.
-- Controla OBS: grabación, stream, escenas y fuentes de audio.
+- Agrupa botones en carpetas.
+- Funciona con varios teléfonos a la vez, cada uno con las páginas que elijas.
+- Controla un mezclador ATEM de Blackmagic por la red: programa, previo, CUT, AUTO y rótulos.
+- Cambia de altavoces, ajusta el brillo del monitor y cierra programas bloqueados.
+- Lleva contadores que OBS puede mostrar en pantalla.
+- Reproduce sonidos en el PC (MP3, WAV, M4A, OGG y otros), cada uno con su volumen.
+- Muestra notas en el teléfono: un guion que avanza solo o una lista de tareas para marcar.
+- Ejecuta acciones automáticas al abrir o cerrar un programa, o a una hora.
+- Pasa textos y enlaces entre el teléfono y el PC, y envía fotos del teléfono a una carpeta del PC, sin salir de tu red.
+- Muestra las ventanas abiertas en el PC y permite cambiar entre ellas, minimizarlas o cerrarlas.
+- Suspende, reinicia o apaga el PC, con una cuenta atrás que se puede cancelar.
+- Controla OBS con botones o con un panel que muestra la imagen en vivo, las escenas, sus elementos, el sonido, el modo estudio, las transiciones, la repetición y la cámara virtual.
+- Muestra en vivo el nivel de sonido de cada fuente de OBS y avisa si satura o si hablas con el micrófono silenciado.
+- Avisa en el teléfono si, al emitir o grabar, el micrófono está silenciado, queda poco espacio, se pierden fotogramas o se corta la conexión.
+- Tiene una pantalla de ajustes en el teléfono: tema, reposo, brillo, instalación y versión. Desde ahí se puede abrir en el PC el instalador de una versión nueva, que se confirma en el PC.
+- El botón Atrás del teléfono cierra lo que esté abierto o vuelve a la página de botones anterior.
+- Se puede añadir a la pantalla de inicio del teléfono con su propio icono.
 - Muestra la hora y el uso de CPU y RAM.
 - Incluye un editor visual para cambiar los botones desde el PC, con copia de seguridad.
-- Trae plantillas para FL Studio, Blender, Photoshop, Premiere Pro, DaVinci Resolve y otros programas.
+- Trae plantillas para OBS, FL Studio, Blender, Photoshop, Premiere Pro, DaVinci Resolve y otros programas.
 - Tiene seis temas de color.
-- Muestra el icono real de cada programa.
+- Muestra el icono real de cada programa y admite imágenes propias.
 - Funciona en segundo plano, con un icono junto al reloj, y puede iniciarse con Windows.
 
 ## Requisitos
@@ -41,8 +58,9 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 1. Descarga `Instalar-MiDeck.exe` desde [Releases](https://github.com/simonrovi-web/MiDeck/releases/latest) y ábrelo. No necesita permisos de administrador.
 2. Pulsa **Instalar**. Si el firewall pregunta, permite solo **redes privadas**.
 3. Escanea con el teléfono el código QR de la ventana. Si no puede leerlo, abre la dirección en su navegador y escribe el PIN.
+4. En el PC, pulsa **Autorizar** si los dos muestran el mismo número.
 
-<img src="docs/ventana.png" alt="Ventana de MiDeck con el código QR, la dirección y el PIN" width="427">
+<img src="docs/ventana.png" alt="Ventana de MiDeck con el código QR, la dirección y el PIN" width="525">
 
 Para actualizar, abre el instalador nuevo: conserva tus botones y tu PIN. Para quitarlo, usa **Configuración → Aplicaciones** de Windows.
 
@@ -62,6 +80,8 @@ Descarga o clona el repositorio y ejecuta `Compilar.cmd`. Crea `MiDeck.exe` y un
 
 Pulsa **Cambiar los botones** en la ventana de MiDeck o abre `http://127.0.0.1:8765/editor` en el PC.
 
+Para controlar OBS o un mezclador ATEM, pulsa **Conectar OBS** o **Conectar ATEM** en esa misma ventana y sigue los pasos. El control del ATEM se ha probado con un equipo simulado, todavía no con uno real: haz una prueba antes de un directo.
+
 ![Editor de MiDeck](docs/editor.png)
 
 ## Seguridad
@@ -70,11 +90,14 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 
 - El código QR incluye el PIN: no lo compartas ni lo muestres en un stream.
 - El panel pide un PIN de 6 cifras y se bloquea un minuto tras 5 intentos fallidos.
+- Cada teléfono nuevo se autoriza una vez en el PC, comparando un número. Puedes quitarle el acceso desde **Teléfonos**.
 - Solo atiende direcciones de red privada.
-- El teléfono solo puede pulsar botones ya configurados. El editor únicamente responde desde el propio PC.
+- El teléfono solo puede pulsar botones ya configurados, salvo que añadas el ratón táctil o la pantalla del PC: con ellos puede manejar el PC entero. El botón de ventanas abiertas enseña sus títulos y permite cerrarlas. El de pasar textos y fotos permite leer el texto copiado en el PC, salvo lo que un gestor de contraseñas marque como privado; guardar fotos necesita además tu permiso en el PC. El de control del PC permite forzar el cierre de programas. El editor únicamente responde desde el propio PC.
+- La grabación de macros solo se inicia desde el editor, muestra un aviso mientras dura, se detiene al minuto y no guarda nada hasta que pulsas **Guardar**. No escribas contraseñas mientras grabas.
+- El clima se consulta en [Open-Meteo](https://open-meteo.com/) con la posición aproximada de la ciudad que elijas, y solo si creas un botón de clima.
 - La conexión es HTTP sin cifrar. Úsalo en tu red de casa, no en redes públicas.
 
-`pin.txt`, `config.json` y `config.respaldo.json` pueden contener datos privados y están excluidos de Git.
+`pin.txt`, `config.json`, `config.respaldo.json`, `telefonos.json`, `notas.json`, `contadores.json` y las carpetas `imagenes`, `sonidos` y `contadores` pueden contener datos privados y están excluidos de Git.
 
 ## Archivos
 
@@ -88,7 +111,7 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 | `iconos.js` | Iconos que comparten el panel y el editor |
 | `config.ejemplo.json` | Botones de ejemplo |
 
-NDI® es una marca registrada de Vizrt NDI AB.
+NDI® es una marca registrada de Vizrt NDI AB. ATEM es un producto de Blackmagic Design; este proyecto no tiene relación con esa empresa.
 
 ## Licencia
 

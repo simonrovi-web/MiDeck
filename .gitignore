@@ -2,6 +2,12 @@
 pin.txt
 config.json
 config.respaldo.json
+telefonos.json
+notas.json
+imagenes/
+sonidos/
+contadores/
+contadores.json
 *.tmp
 
 # Se generan al compilar o empaquetar

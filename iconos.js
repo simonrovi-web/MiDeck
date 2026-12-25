@@ -37,6 +37,11 @@ var ICONS = {
   grafica: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   descargar: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
   calcular: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 12h.01M12 12h.01M16 12h.01M8 17h.01M12 17h.01M16 17h.01"/>',
+  apagar: '<path d="M12 3v9M7 6a8 8 0 1 0 10 0"/>',
+  ventanas: '<rect x="3" y="3" width="13" height="11" rx="2"/><path d="M20 8v10a2 2 0 0 1-2 2H8M3 7h13"/>',
+  enviar: '<path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/>',
+  foto: '<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/>',
+  dormir: '<path d="M20 14A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10z"/>',
   app: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>'
 };
 // Temas del panel. "mono" pinta todos los iconos del mismo color.

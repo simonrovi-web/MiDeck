@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>MiDeck</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/icono-192.png">
+<link rel="apple-touch-icon" href="/icono-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="application-name" content="MiDeck">
+<meta name="msapplication-TileColor" content="#111317">
+<meta name="msapplication-TileImage" content="/icono-144.png">
+<meta name="msapplication-square70x70logo" content="/icono-70.png">
+<meta name="msapplication-square150x150logo" content="/icono-150.png">
+<meta name="msapplication-square310x310logo" content="/icono-310.png">
 <!-- Código sencillo (ES5, sin CSS grid ni fetch) para el Edge antiguo de Windows 10 Mobile. -->
 <style>
 /* Colores y tamaños pensados para pantalla AMOLED y dedos. */
@@ -14,7 +24,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #deck { -ms-touch-action: none; touch-action: none; position: absolute; top: 28px; left: 4px; right: 4px; bottom: 104px; transition: opacity .6s; }
 .dim #deck, .dim #mix, .dim #now, .dim #bar, .dim #vol, .dim #tabs { opacity: .4; }
 #stats { position: absolute; right: 0; top: 0; }
-#stats { padding-right: 52px; }
+#stats { padding-right: 88px; }
 #vol { position: absolute; left: 8px; right: 8px; bottom: 52px; height: 48px; }
 #mute { position: absolute; left: 0; top: 0; width: 52px; height: 48px; border: 0; background: none; color: #3ecf8e; }
 #mute.on { color: #ff4d5e; }
@@ -41,6 +51,9 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #tabs button { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; padding: 0; border: 0; border-top: 3px solid #2a2e35; background: none;
   color: #a3a8b0; font: inherit; font-size: 13px; outline: none; }
 #tabs button.on { color: #fff; border-top-color: #fff; font-weight: 600; }
+#tabs #crumb { display: none; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tabs.in button { display: none; } #tabs.in #crumb { display: block; }
+#crumb svg { width: 20px; height: 20px; margin-right: 10px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 @media (max-height: 420px) {
   #deck, #mix { bottom: 52px; }
   #vol .num { display: none; } #vol .slide { right: 56px; }
@@ -54,6 +67,158 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .cell { position: absolute; padding: 4px; }
 .cell button { display: block; width: 100%; height: 100%; border: 2px solid #2a2e35; border-radius: 14px;
   background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; cursor: pointer; -ms-touch-action: none; touch-action: none; }
+/* Imagen propia que llena el botón, con el nombre encima. */
+.cell button { position: relative; overflow: hidden; }
+.cell .pic { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: center no-repeat; background-size: cover; pointer-events: none; }
+.cell .pic + span { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 4px 5px; background: rgba(0,0,0,.65); color: #fff; font-size: 14px; }
+.cell .more { z-index: 1; }
+/* Botón con información: el dato en grande en lugar del icono. */
+.cell .val { margin-bottom: 4px; padding: 0 2px; font-size: 24px; line-height: 32px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+/* Ajustes de este teléfono */
+#gear { position: absolute; z-index: 1; right: -12px; top: 0; width: 44px; height: 32px; padding: 0 0 4px; border: 0; background: none; color: inherit; outline: none; }
+#gear svg { display: block; width: 20px; height: 20px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#setp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#setin { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; overflow-y: auto; }
+#setin .in { max-width: 520px; margin: 0 auto; padding: 4px 16px 32px; }
+#setin h2 { font-size: 17px; line-height: 24px; font-weight: 600; margin: 20px 0 8px; }
+#setin p { font-size: 15px; line-height: 22px; color: #a3a8b0; margin-bottom: 10px; }
+#setin button { height: 48px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; }
+#setin button.on { border-color: #f2f3f5; font-weight: 600; }
+#setin button.wide { display: block; width: 100%; margin-bottom: 8px; }
+#setin button:disabled { opacity: .5; } #setin button.gone { color: #a3a8b0; } #sauto { margin-top: 4px; }
+#setin #sgo { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; }
+.chips { margin: 0 -4px; overflow: hidden; }
+.chips div { float: left; width: 33.33%; padding: 0 4px 8px; }
+.chips button { display: block; width: 100%; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Instalar en el teléfono */
+#inst { position: absolute; top: 28px; left: 8px; right: 8px; height: 48px; display: none; }
+#inst button { position: absolute; top: 2px; height: 44px; border: 0; border-radius: 10px; background: #2a2e35; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; }
+#igo { left: 0; right: 52px; width: auto; }
+#ino { right: 0; width: 44px; padding: 0; }
+#ino svg { display: block; width: 20px; height: 20px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+#how { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; overflow-y: auto; }
+#how .in { max-width: 480px; margin: 0 auto; padding: 24px 24px 32px; }
+#how img { display: block; width: 72px; height: 72px; border-radius: 16px; margin-bottom: 16px; }
+#how h1 { font-size: 22px; line-height: 28px; font-weight: 600; margin-bottom: 12px; }
+#how ol { padding-left: 24px; } #how li { font-size: 17px; line-height: 25px; margin-bottom: 10px; }
+#how p { font-size: 15px; line-height: 22px; color: #a3a8b0; margin: 8px 0 20px; }
+#how button { display: block; width: 100%; height: 52px; margin-bottom: 12px; border: 0; border-radius: 10px; background: #2a2e35; color: #f2f3f5; font: inherit; font-size: 17px; outline: none; }
+#how #hdone { background: #3ecf8e; color: #04150d; }
+/* Pasar textos y fotos */
+#sharep { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#shbody { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 12px; overflow-y: auto; }
+#shtext { display: block; width: 100%; height: 140px; padding: 10px 12px; border: 2px solid #555b64; border-radius: 10px; background: #111317; color: #fff; font: inherit; font-size: 16px; line-height: 22px; outline: none; resize: none; }
+#shbody .two { margin-top: 8px; overflow: hidden; }
+#shbody button { width: 49%; height: 52px; padding: 0 4px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; float: left; }
+#shbody button + button { float: right; }
+#shbody #shsend { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; font-weight: 600; }
+#shbody button:disabled { opacity: .4; }
+#shpick { position: relative; height: 52px; margin-top: 24px; overflow: hidden; }
+#shpick button { width: 100%; }
+#shpick input { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; font-size: 60px; }
+#shbar { height: 6px; margin-top: 12px; border-radius: 3px; background: #2a2e35; overflow: hidden; visibility: hidden; }
+#shbar i { display: block; width: 0; height: 6px; background: #3ecf8e; }
+#shnote { margin: 10px 0 0; color: #a3a8b0; font-size: 14px; line-height: 20px; }
+/* Panel del ATEM */
+#atemp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#abody { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 0 6px 16px; overflow-y: auto; }
+#await { padding: 32px 16px; text-align: center; color: #a3a8b0; font-size: 16px; line-height: 24px; }
+#abody h3 { clear: both; padding: 10px 4px 4px; font-size: 14px; line-height: 18px; font-weight: 600; }
+#abody button { float: left; width: 31.33%; height: 56px; margin: 3px 1%; padding: 0 4px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#apgm button.on { background: #ff4d5e; border-color: #ff4d5e; color: #000; font-weight: 600; }
+#apvw button.on { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; font-weight: 600; }
+#ago { clear: both; padding-top: 10px; } #abody #ago button { width: 48%; height: 68px; font-size: 20px; font-weight: 600; border-color: #a3a8b0; }
+#abody #ago .on { background: #ffc457; border-color: #ffc457; color: #000; }
+#abody #astyle button { height: 44px; font-size: 14px; } #astyle button.on { border-color: #f2f3f5; font-weight: 600; }
+#akeys button { font-size: 14px; } #akeys button.on { background: #ff4d5e; border-color: #ff4d5e; color: #000; } #akeys button.arm { border-color: #fff; }
+#abody #amore { width: 98%; height: 44px; margin-top: 12px; font-size: 14px; color: #a3a8b0; }
+@media (min-width: 600px) and (orientation: landscape) { #abody button { width: 14.66%; } #abody #astyle button, #abody #akeys button { width: 23%; } }
+/* Control del PC */
+#pcp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#pcbody { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 0 8px 24px; overflow-y: auto; }
+#pcbody h3 { margin: 20px 8px 8px; font-size: 15px; font-weight: 600; } #pcbody p { margin: 0 8px; color: #a3a8b0; font-size: 14px; line-height: 20px; }
+#pcbody .dev { display: block; width: 100%; min-height: 52px; margin: 0 0 8px; padding: 8px 12px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; line-height: 20px; text-align: left; outline: none; }
+#pcbody .dev.on { background: #4da3ff; border-color: #4da3ff; color: #000; font-weight: 600; }
+#pcbody .lum { position: relative; height: 80px; } #pcbody .lum .name { position: absolute; left: 8px; top: 6px; font-size: 14px; color: #a3a8b0; } #pcbody .lum .slide { left: 8px; right: 60px; top: 28px; } #pcbody .lum .num { right: 8px; top: 28px; }
+#pcbody .win .goto { right: 108px; } #pcbody .win .end { width: 104px; border: 2px solid #2a2e35; font-size: 14px; color: #f2f3f5; } #pcbody .win .end.arm { border-color: #ff4d5e; color: #000; } #pcbody .hung span { color: #ff8a95; }
+/* Contador */
+#countp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#cbody { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; max-width: 480px; margin: 0 auto; padding: 0 12px; }
+#cnum { height: 40%; font-size: 72px; font-weight: 600; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+#cbody button { float: left; width: 49%; height: 27%; min-height: 56px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 32px; outline: none; }
+#cbody #cplus { float: right; background: #3ecf8e; border-color: #3ecf8e; color: #04150d; } #cbody #czero { width: 100%; height: 52px; min-height: 0; margin-top: 12px; font-size: 15px; } #cbody #czero.arm { background: #ff4d5e; border-color: #ff4d5e; color: #000; }
+/* Notas */
+#notep { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#notep .head span { display: block; margin: 0 92px 0 16px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nbody { position: absolute; left: 0; right: 0; top: 52px; bottom: 56px; padding: 8px 16px 40px; overflow-x: hidden; overflow-y: auto; }
+#nbody p { min-height: .7em; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; }
+#nbody .task { position: relative; display: block; width: 100%; min-height: 52px; padding: 8px 0 8px 48px; border: 0; background: none; color: #f2f3f5; font: inherit; line-height: 1.3; text-align: left; word-wrap: break-word; outline: none; }
+#nbody .task i { position: absolute; left: 0; top: 50%; width: 32px; height: 32px; margin-top: -16px; border: 2px solid #a3a8b0; border-radius: 8px; }
+#nbody .task.ok { color: #a3a8b0; text-decoration: line-through; } #nbody .task.ok i { background: #3ecf8e; border-color: #3ecf8e; }
+#nbody .task svg { display: none; width: 28px; height: 28px; fill: none; stroke: #04150d; stroke-width: 3; } #nbody .task.ok svg { display: block; }
+#nclear { display: none; width: 100%; height: 52px; margin-top: 24px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; }
+#nbar { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: #111317; }
+#nbar button { float: left; width: 18%; height: 56px; padding: 0; border: 0; background: none; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; } #nbar #nplay { width: 28%; background: #2a2e35; font-weight: 600; }
+#nbar #nplay.on { background: #3ecf8e; color: #04150d; } #nbar button:disabled { opacity: .4; }
+/* Ventanas abiertas */
+#winp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#wlist { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 4px 8px 16px; overflow-y: auto; }
+#wlist p { padding: 32px 16px; text-align: center; color: #a3a8b0; font-size: 16px; line-height: 24px; }
+.win { position: relative; height: 68px; border-bottom: 1px solid #2a2e35; }
+.win button { position: absolute; top: 4px; height: 60px; border: 0; border-radius: 10px; background: none; color: #a3a8b0; font: inherit; outline: none; }
+.win .goto { left: 0; right: 104px; width: auto; padding: 0 8px 0 56px; color: #f2f3f5; text-align: left; }
+.win .goto b, .win .goto span { display: block; font-size: 15px; line-height: 21px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.win .goto span { font-size: 13px; color: #a3a8b0; }
+.win .goto img { position: absolute; left: 8px; top: 12px; width: 36px; height: 36px; pointer-events: none; }
+.win.on .goto { background: #1b2a3d; } .win.on .goto b { font-weight: 600; }
+.win .min { right: 52px; width: 48px; } .win .end { right: 0; width: 48px; }
+.win .end.arm { background: #ff4d5e; color: #000; }
+.win svg { display: block; width: 22px; height: 22px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+/* Panel de OBS */
+#obsp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#oarea { position: absolute; left: 0; right: 0; top: 52px; bottom: 52px; display: none; }
+#opic { position: absolute; left: 0; right: 0; top: 0; height: 34%; background: #0b0c0e; display: none; }
+#opic img { position: absolute; left: 50%; top: 50%; max-width: 100%; max-height: 100%; transform: translate(-50%, -50%); }
+#obody { position: absolute; left: 0; right: 0; top: 0; bottom: 0; padding: 8px 6px; overflow-y: auto; }
+.pics #opic { display: block; } .pics #obody { top: 34%; }
+#otabs { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: #111317; display: none; }
+#otabs button { float: left; width: 25%; height: 52px; padding: 0; border: 0; border-top: 3px solid transparent; background: none; color: #a3a8b0; font: inherit; font-size: 15px; outline: none; }
+#otabs button.on { color: #f2f3f5; border-top-color: #4da3ff; font-weight: 600; }
+.opage { display: none; } .opage.on { display: block; }
+.opage h2 { clear: both; font-size: 15px; line-height: 20px; font-weight: 600; padding: 14px 4px 6px; } .opage h2:first-child { padding-top: 4px; }
+.opage p { clear: both; padding: 8px 4px; font-size: 14px; line-height: 20px; color: #a3a8b0; }
+#obsp .head i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #ff4d5e; }
+#obody button:disabled { opacity: .45; }
+#obody .opage button.wide { width: 98%; } #ocut { background: #3ecf8e !important; border-color: #3ecf8e !important; color: #04150d !important; font-weight: 600 !important; }
+#obody .opage button.sel { border-color: #3ecf8e; }
+#oitems button { position: relative; display: block; width: 98%; height: 52px; margin: 4px 1%; padding: 0 84px 0 14px; border: 2px solid #2a2e35; border-radius: 12px; background: #111317; color: #a3a8b0; font: inherit; font-size: 15px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
+#oitems button span { position: absolute; right: 14px; top: 0; line-height: 48px; font-size: 13px; }
+#oitems button.on { color: #f2f3f5; border-color: #3ecf8e; } #oitems button.on span { color: #3ecf8e; }
+#obsp .chips { margin: 0; } #obsp .chips button { height: 44px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 14px; outline: none; }
+#obsp .chips button.on { border-color: #f2f3f5; font-weight: 600; }
+#owait { position: absolute; left: 24px; right: 24px; top: 40%; text-align: center; color: #a3a8b0; font-size: 16px; line-height: 24px; }
+#obody button.big, #oscenes button { float: left; width: 48%; margin: 4px 1%; height: 64px; padding: 0 8px; border: 2px solid #2a2e35; border-radius: 14px; background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#obody button.big span { display: block; font-size: 13px; color: #a3a8b0; }
+#obody button.big.on { background: #ff4d5e; border-color: #ff4d5e; color: #000; } #obody button.big.on span { color: #000; }
+#obody button.arm { border-color: #fff; }
+#oscenes button { height: 56px; }
+#oscenes button.on { background: #4da3ff; border-color: #4da3ff; color: #000; }
+#oscenes button.next { border-color: #3ecf8e; }
+.pics #oscenes button { position: relative; height: 92px; padding: 0; }
+#oscenes div { display: none; } .pics #oscenes div { display: block; position: absolute; left: 0; right: 0; top: 0; bottom: 26px; background: #0b0c0e center no-repeat; background-size: contain; pointer-events: none; }
+.pics #oscenes span { position: absolute; left: 4px; right: 4px; bottom: 0; line-height: 26px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+#ostate { clear: both; padding: 8px; font-size: 14px; color: #a3a8b0; } #ostate.bad { color: #ff8a95; }
+#oaudio { clear: both; padding: 8px 2px 0; }
+#oaudio .app { height: 104px; }
+.meter { position: absolute; left: 60px; right: 52px; top: 82px; height: 8px; border-radius: 4px; overflow: hidden; background: #3ecf8e; background: linear-gradient(to right, #3ecf8e 66.6%, #f5b83d 66.6%, #f5b83d 85%, #ff4d5e 85%); }
+.meter i { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #2a2e35; transform-origin: 100% 0; transition: transform .1s linear; }
+.app.muted .meter { opacity: .5; }
+.app .tip { position: absolute; right: 8px; top: 10px; padding-left: 10px; background: #000; color: #ff8a95; font-size: 13px; line-height: 20px; }
+#obsp .app { border-color: #2a2e35; } #obsp .app button { color: #a3a8b0; }
+@media (max-height: 420px) { #obody button.big { width: 48%; } #obody .opage button.wide { width: 98%; } #oscenes button { width: 23%; } .pics #oscenes button { width: 48%; }
+  #opic { right: auto; width: 46%; height: 100%; } .pics #obody { top: 0; left: 46%; } }
+#wait { display: none; } .wait #wait { display: block; } .wait label, .wait input, .wait button { display: none !important; }
+#wait b { display: block; margin: 12px 0; font-size: 48px; font-weight: 600; letter-spacing: 6px; } #login #wait p { color: #a3a8b0; font-size: 17px; line-height: 25px; }
 /* Tres puntos: el botón tiene otra función al mantenerlo pulsado. */
 .cell .more { position: absolute; right: 14px; top: 12px; width: 16px; height: 4px; pointer-events: none; }
 .cell .more i { float: left; width: 4px; height: 4px; margin-left: 1px; border-radius: 50%; background: #a3a8b0; }
@@ -62,7 +227,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .cell button.down { background: #2a2e35; }
 .cell svg { display: block; width: 38px; height: 38px; margin: 0 auto 8px; fill: none; stroke: currentColor;
   stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.cell img { display: block; width: 44px; height: 44px; margin: 0 auto 6px; pointer-events: none; }
+.cell .ico { width: 44px; height: 44px; margin: 0 auto 6px; background: center no-repeat; background-size: contain; pointer-events: none; }
 /* Ahora suena: franja sobre el volumen, solo cuando hay música. */
 #now { position: absolute; left: 8px; right: 8px; bottom: 104px; height: 56px; display: none; }
 .media #now { display: block; }
@@ -80,7 +245,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .cover svg, .ctl svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .ctl svg { display: block; width: 28px; height: 28px; margin: 0 auto; }
 .ctl .fillin { fill: currentColor; }
-#clock { position: absolute; right: -12px; top: 0; width: 72px; height: 28px; padding: 0 12px 0 0; border: 0; background: none; color: #f2f3f5; font: inherit; font-weight: 600; text-align: right; outline: none; }
+#clock { position: absolute; right: 24px; top: 0; width: 72px; height: 28px; padding: 0 12px 0 0; border: 0; background: none; color: #f2f3f5; font: inherit; font-weight: 600; text-align: right; outline: none; }
 
 /* Modo reposo */
 #rest { position: absolute; z-index: 5; left: -20px; top: -20px; right: -20px; bottom: -20px; background: #000; display: none; }
@@ -91,6 +256,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #rtime { font-size: 15vh; line-height: 1; font-weight: 300; letter-spacing: -2px; }
 #rdate { font-size: 18px; color: #a3a8b0; margin-top: 6px; }
 #rstats { font-size: 14px; color: #7d838d; margin-top: 10px; }
+#rinfo { font-size: 17px; line-height: 25px; color: #a3a8b0; margin-top: 10px; }
 #rmedia { display: none; margin-top: 4vh; }
 .media #rmedia { display: block; }
 #rmedia .cover { width: 28vh; height: 28vh; margin: 0 auto 14px; border-radius: 12px; transition: opacity .6s; }
@@ -136,8 +302,18 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 /* Ratón táctil */
 #touch { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; display: none; }
 #tbar { position: absolute; left: 0; right: 0; top: 0; height: 52px; background: #111317; text-align: center; line-height: 52px; font-size: 15px; font-weight: 600; }
-#tbar button { position: absolute; top: 0; width: 92px; height: 52px; border: 0; background: none; color: #f2f3f5; font: inherit; font-weight: 400; outline: none; }
-#tkb { left: 0; } #tclose { right: 0; }
+#tbar span { position: absolute; left: 160px; right: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tbar button { position: absolute; top: 0; padding: 0; width: 80px; height: 52px; border: 0; background: none; color: #f2f3f5; font: inherit; font-weight: 400; outline: none; }
+#tkb { left: 0; } #tshort { left: 80px; } #tclose { right: 0; } #tbar button[aria-pressed="true"] { background: #2a2e35; }
+#tmore { position: absolute; left: 6px; right: 6px; top: 60px; display: none; }
+#tmore div { float: left; width: 25%; padding: 0 2px 4px; }
+#tmore button { display: block; width: 100%; height: 44px; padding: 0; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
+.more #tmore { display: block; } .more #tpad { top: 256px; }
+#tstrip { position: absolute; right: 0; top: 0; bottom: 0; width: 44px; border-left: 2px solid #1b1e24; pointer-events: none; }
+#tstrip svg { position: absolute; left: 10px; top: 50%; width: 22px; height: 44px; margin-top: -22px; fill: none; stroke: #7d838d; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#tpad.zurdo #tstrip { right: auto; left: 0; border-left: 0; border-right: 2px solid #1b1e24; }
+#tclicks.zurdo #tleft { -webkit-order: 3; order: 3; } #tclicks.zurdo #tmid { -webkit-order: 2; order: 2; } #tclicks.zurdo #tright { -webkit-order: 1; order: 1; } #tclicks.zurdo #tnext { -webkit-order: 4; order: 4; }
+@media (max-height: 420px) { #tmore div { width: 12.5%; } .more #tpad { top: 160px; } }
 #tkeys { position: absolute; left: 8px; right: 8px; top: 60px; height: 104px; display: none; }
 #tform { position: relative; height: 48px; }
 #ttext { position: absolute; left: 0; top: 0; width: 100%; height: 48px; padding: 0 96px 0 12px; border: 2px solid #555b64; border-radius: 10px; background: #111317; color: #fff; font: inherit; font-size: 16px; outline: none; }
@@ -147,10 +323,10 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #tspecial button { height: 48px; font-size: 13px; border-radius: 10px; margin: 0 1px; }
 #tpad { position: absolute; left: 8px; right: 8px; top: 60px; bottom: 80px; border: 2px solid #2a2e35; border-radius: 14px; background: #0a0b0d; -ms-touch-action: none; touch-action: none; }
 .keys #tkeys { display: block; } .keys #tpad { top: 172px; }
-#tpad p { position: absolute; left: 20px; right: 20px; top: 50%; margin-top: -44px; text-align: center; color: #7d838d; font-size: 15px; line-height: 22px; pointer-events: none; }
+#tpad p { position: absolute; left: 52px; right: 52px; top: 50%; margin-top: -66px; text-align: center; color: #7d838d; font-size: 15px; line-height: 22px; pointer-events: none; }
 .keys #tpad p { display: none; }
 #tclicks { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 64px; display: -webkit-flex; display: flex; }
-#tclicks .nav { -webkit-flex: none; flex: none; width: 60px; } #tclicks svg { display: block; width: 26px; height: 26px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#tclicks .nav { -webkit-flex: none; flex: none; width: 52px; } #tclicks #tmid { -webkit-flex: none; flex: none; width: 48px; } .more #tpad p, .keys #tpad p { display: none; } #tclicks svg { display: block; width: 26px; height: 26px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #tclicks button { border-radius: 14px; margin: 0 3px; -ms-touch-action: none; touch-action: none; }
 #touch button.down { background: #2a2e35; }
 /* Pantalla del PC: se toca directamente sobre la imagen. */
@@ -170,6 +346,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #pads button { float: left; width: 24%; margin: 2px .5%; height: 64px; border: 2px solid #2a2e35; border-radius: 12px; background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; -ms-touch-action: none; touch-action: none; }
 #pads button.on { background: #4da3ff; border-color: #4da3ff; color: #000; }
 @media (max-height: 420px) { #faders { bottom: 76px; } #pads { height: 68px; } #pads button { width: 11.5%; } }
+#warn { position: absolute; z-index: 10; left: 12px; right: 12px; bottom: 16px; width: auto; min-height: 56px; padding: 12px; border: 0; border-radius: 10px; background: #ff4d5e; color: #000; font: inherit; font-size: 17px; line-height: 24px; font-weight: 600; text-align: center; outline: none; display: none; }
 #msg { position: absolute; z-index: 9; left: 12px; right: 12px; bottom: 16px; padding: 12px; border-radius: 10px; text-align: center;
   background: #f2f3f5; color: #111317; font-size: 15px; display: none; }
 #login { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; padding: 15% 24px 0; text-align: center; }
@@ -182,7 +359,8 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 </style>
 </head>
 <body>
-<div id="bar" style="display:none"><span id="pc"><i></i>PC</span><span id="obs"><i></i>OBS</span><div id="stats"></div><button id="clock" type="button" aria-label="Modo reposo"></button></div>
+<div id="bar" style="display:none"><span id="pc"><i></i>PC</span><span id="obs"><i></i>OBS</span><div id="stats"></div><button id="clock" type="button" aria-label="Modo reposo"></button><button id="gear" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="7"/></svg></button></div>
+<div id="inst"><button id="igo" type="button">Instalar en el teléfono</button><button id="ino" type="button" aria-label="Ocultar este aviso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
 <div id="deck"></div>
 <div id="mix"></div>
 <div id="now">
@@ -195,7 +373,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 </div>
 <div id="tabs" style="display:none"></div>
 <div id="rest"><div id="rvid"><canvas id="rimg"></canvas><span></span></div><div id="restin">
-  <div class="half"><div id="rtime"></div><div id="rdate"></div><div id="rstats"></div></div>
+  <div class="half"><div id="rtime"></div><div id="rdate"></div><div id="rstats"></div><div id="rinfo"></div></div>
   <div class="half" id="rmedia"><div class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
     <div id="rtitle"></div><div id="rartist"></div><div id="rline"><div></div></div><div id="rpos"></div>
     <div id="rctl"><button class="ctl" data-do="anterior" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24"><path class="fillin" d="M19 5v14L8 12zM5 5v14"/></svg></button><button class="ctl" data-do="alternar" type="button"></button><button class="ctl" data-do="siguiente" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path class="fillin" d="M5 5v14l11-7zM19 5v14"/></svg></button></div></div>
@@ -203,18 +381,57 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div id="view"><canvas id="vimg" role="img" aria-label="Señal NDI"></canvas><div id="vwait"></div><div id="vlist"></div>
   <div id="vbar"><button id="vother" type="button">Señales</button><b></b><button id="vclose" type="button">Cerrar</button></div><button id="vmore" type="button" aria-label="Mostrar los controles">⋯</button></div>
 <div id="midi"><div class="head"><span></span><button id="mclose" type="button">Cerrar</button></div><div id="faders"></div><div id="pads"></div></div>
+<div id="sharep"><div class="head"><span>Textos y fotos</span><button id="shclose" type="button">Cerrar</button></div><div id="shbody">
+<textarea id="shtext" maxlength="20000" placeholder="Escribe o pega un texto o un enlace" aria-label="Texto"></textarea>
+<div class="two"><button id="shsend" type="button">Enviar al PC</button><button id="shget" type="button">Traer del PC</button></div>
+<div class="two"><button id="shcopy" type="button">Copiar aquí</button><button id="shlink" type="button">Abrir enlace</button></div>
+<div id="shpick"><button type="button" tabindex="-1">Enviar fotos al PC</button><input id="shfile" type="file" accept="image/*" multiple aria-label="Enviar fotos al PC"></div>
+<div id="shbar"><i></i></div><p id="shnote"></p></div></div>
+<div id="atemp"><div class="head"><span id="atitle">ATEM</span><button id="aclose" type="button">Cerrar</button></div><div id="abody"><p id="await"></p><div id="aall"><h3>Programa</h3><div id="apgm"></div><h3>Previo</h3><div id="apvw"></div><div id="ago"><button id="acut" type="button">CUT</button><button id="aauto" type="button">AUTO</button></div><h3>Transición</h3><div id="astyle"></div><h3>Rótulos y negro</h3><div id="akeys"></div><button id="amore" type="button"></button></div></div></div>
+<div id="pcp"><div class="head"><span>Control del PC</span><button id="pcclose" type="button">Cerrar</button></div><div id="pcbody"><p id="pcwait">Leyendo el PC…</p><div id="pcall"><h3>Suena por</h3><div id="pcout"></div><h3>Micrófono</h3><div id="pcmic"></div><h3>Brillo</h3><div id="pclum"></div><h3>Programas abiertos</h3><div id="pcapps"></div></div></div></div>
+<div id="countp"><div class="head"><span id="ctitle"></span><button id="cclose" type="button">Cerrar</button></div><div id="cbody"><div id="cnum"></div><button id="cminus" type="button" aria-label="Restar uno">−1</button><button id="cplus" type="button" aria-label="Sumar uno">+1</button><button id="czero" type="button">Poner a cero</button></div></div>
+<div id="notep"><div class="head"><span id="ntitle"></span><button id="nclose" type="button">Cerrar</button></div>
+<div id="nbody"><div id="nlines"></div><button id="nclear" type="button">Desmarcar todas las tareas</button></div>
+<div id="nbar"><button id="nsmall" type="button" aria-label="Letra más pequeña">A−</button><button id="nbig" type="button" aria-label="Letra más grande">A+</button><button id="nplay" type="button">Avanzar solo</button><button id="nslow" type="button">Lento</button><button id="nfast" type="button">Rápido</button></div></div>
+<div id="winp"><div class="head"><span>Ventanas</span><button id="wclose" type="button">Cerrar</button></div><div id="wlist"></div></div>
+<div id="obsp"><div class="head"><span id="otitle">OBS</span><button id="oclose" type="button">Cerrar</button></div><div id="owait"></div>
+  <div id="oarea"><div id="opic"><img id="oimg" alt="Lo que emite OBS"></div><div id="obody">
+    <div class="opage on"><button id="olive" class="big" type="button">Directo<span></span></button><button id="orec" class="big" type="button">Grabar<span></span></button><div id="ostate"></div><button id="ocut" class="big wide" type="button">Pasar al aire</button><div id="oscenes"></div></div>
+    <div class="opage"><h2 id="oitemh"></h2><div id="oitems"></div></div>
+    <div class="opage"><div id="oaudio"></div><p>Al hablar, la barra fina del micrófono debería llegar al amarillo sin quedarse en el rojo.</p></div>
+    <div class="opage"><h2>Grabación y cámara</h2><button id="opause" class="big" type="button">Pausar<span></span></button><button id="ocam" class="big" type="button">Cámara virtual<span></span></button><button id="orep" class="big" type="button">Repetición<span></span></button><button id="osave" class="big" type="button">Guardar repetición<span></span></button>
+      <h2>Modo estudio</h2><button id="ostudio" class="big wide" type="button">Preparar antes de emitir<span></span></button>
+      <h2>Transición</h2><div id="otrans" class="chips"></div><div id="otime"><h2>Duración</h2><div id="odur" class="chips"></div></div>
+      <h2>Este teléfono</h2><button id="opics" class="big wide" type="button">Imágenes en vivo<span></span></button>
+      <h2>Estado de OBS</h2><p id="ostats"></p></div>
+  </div></div><div id="otabs"><button type="button">Escenas</button><button type="button">Elementos</button><button type="button">Sonido</button><button type="button">Más</button></div></div>
 <div id="touch">
-  <div id="tbar"><button id="tkb" type="button" aria-pressed="false">Teclado</button><span></span><button id="tclose" type="button">Cerrar</button></div>
+  <div id="tbar"><button id="tkb" type="button" aria-pressed="false">Teclado</button><span></span><button id="tshort" type="button" aria-pressed="false">Atajos</button><button id="tclose" type="button">Cerrar</button></div>
   <div id="tkeys"><form id="tform"><input id="ttext" type="text" maxlength="500" autocomplete="off" placeholder="Escribe en el PC" aria-label="Texto para el PC"><button type="submit">Enviar</button></form>
     <div id="tspecial"></div></div>
-  <div id="tpad"><p>Un dedo mueve el puntero. Toca para hacer clic y con dos dedos para el clic derecho. Desliza dos dedos para desplazarte.</p></div>
-  <div id="tclicks"><button id="tback" class="nav" type="button" aria-label="Atrás"></button><button id="tleft" type="button">Izquierdo</button><button id="tright" type="button">Derecho</button><button id="tnext" class="nav" type="button" aria-label="Adelante"></button></div>
+  <div id="tmore"></div>
+  <div id="tpad"><p>Un dedo mueve el puntero y un toque hace clic. Dos dedos: toca para el clic derecho, desliza para desplazarte o pellizca para el zoom. Tres dedos: desliza para cambiar de ventana.</p><div id="tstrip"><svg viewBox="0 0 22 44"><path d="M5 14l6-6 6 6M5 30l6 6 6-6"/></svg></div></div>
+  <div id="tclicks"><button id="tback" class="nav" type="button" aria-label="Atrás"></button><button id="tleft" type="button">Izquierdo</button><button id="tmid" type="button" aria-label="Botón central"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg></button><button id="tright" type="button">Derecho</button><button id="tnext" class="nav" type="button" aria-label="Adelante"></button></div>
 </div>
-<div id="msg" role="alert"></div>
+<div id="setp"><div class="head"><span>Ajustes</span><button id="sclose" type="button">Cerrar</button></div><div id="setin"><div class="in">
+  <div id="spagebox"><h2>Páginas en este teléfono</h2><p>Toca una para quitarla o ponerla.</p><div id="spages" class="chips"></div></div>
+  <button id="sauto" class="wide" type="button"></button>
+  <h2>Tema de color</h2><div id="stheme" class="chips"></div>
+  <h2>Pasar al reloj de reposo</h2><div id="srest" class="chips"></div>
+  <h2>Pantalla</h2><button id="sdim" class="wide" type="button"></button><button id="sfull" class="wide" type="button">Pantalla completa</button>
+  <h2>OBS</h2><button id="salert" class="wide" type="button"></button>
+  <h2>Ratón táctil: velocidad</h2><div id="sspeed" class="chips"></div><button id="sinvert" class="wide" type="button"></button><button id="sleft" class="wide" type="button"></button>
+  <h2>Instalar en el teléfono</h2><p id="shome"></p><button id="sinst" class="wide" type="button">Ver los pasos</button>
+  <h2>Versión</h2><p id="sver"></p><button id="sgo" class="wide" type="button"></button><button id="slook" class="wide" type="button">Buscar versión nueva</button>
+  <p>Estos ajustes solo cambian este teléfono. Los botones se cambian en el PC, en la ventana de MiDeck.</p>
+</div></div></div>
+<div id="how"><div class="in"><img src="/icono-180.png" alt=""><h1>Instalar en el teléfono</h1><ol></ol><p></p><button id="hdone" type="button">Ya está instalado</button><button id="hclose" type="button">Volver</button></div></div>
+<button id="warn" type="button" role="alert"></button><div id="msg" role="alert"></div>
 <form id="login">
   <label for="pin">PIN que muestra tu PC</label>
   <input id="pin" type="tel" maxlength="6" autocomplete="off">
   <button type="submit">Entrar</button>
+  <div id="wait"><p>Mira tu PC y pulsa <b style="display:inline;font-size:inherit;letter-spacing:0">Autorizar</b>. Debe mostrar este número:</p><b></b><p>Solo hay que hacerlo una vez.</p></div>
   <p id="loginErr"></p>
 </form>
 <noscript><p style="position:absolute;bottom:20px;left:20px">Activa JavaScript en el navegador.</p></noscript>
@@ -227,6 +444,115 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   function $(id) { return document.getElementById(id); }
   var pin = '', version = '', pages = [], page = 0, last = null, armed = -1, armTimer, autoPage = -1, restAfter = 0, restTimer, resting = false, viewing = false, coverId = '', playing = null, buttons = [], cells = [], polling = false, msgTimer, dimTimer;
   try { pin = localStorage.getItem('pin') || ''; } catch (e) {}
+  // Clave propia de este teléfono: el PC la reconoce después de autorizarlo una vez.
+  var phone = '', waitTimer;
+  try { phone = localStorage.getItem('telefono') || ''; } catch (e) {}
+  if (!/^[0-9a-f]{32}$/.test(phone)) {
+    var rnd = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(rnd); phone = '';
+    for (var q = 0; q < 16; q++) phone += (rnd[q] < 16 ? '0' : '') + rnd[q].toString(16);
+    try { localStorage.setItem('telefono', phone); } catch (e) {}
+  }
+
+  // Ofrece crear el acceso directo. Ningún navegador deja que la página lo haga sola sin conexión cifrada, así que explica los pasos.
+  var ua = navigator.userAgent, kind = /Windows Phone|Edge\/1\d.*Mobile/.test(ua) ? 'hp' : /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : '';
+  var home = navigator.standalone || window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+  function offer(on) {
+    var hidden = '';
+    try { hidden = localStorage.getItem('instalado') || ''; } catch (e) {}
+    on = on && kind && !home && !hidden;
+    $('inst').style.display = on ? 'block' : 'none';
+    $('deck').style.top = $('mix').style.top = on ? '76px' : '';
+    layout();
+  }
+  function installed() { try { localStorage.setItem('instalado', '1'); } catch (e) {} $('how').style.display = 'none'; offer(false); wake(); }
+  function showHow() {
+    var list, note = 'Se abrirá con el icono de MiDeck. No hace falta escanear el código otra vez.';
+    if (kind === 'hp') { list = ['Toca los tres puntos <b>…</b> de Edge.', 'Elige <b>Anclar esta página a Inicio</b>.', 'Si te pregunta, confirma.']; }
+    else if (kind === 'ios') { list = ['Toca <b>Compartir</b> en Safari.', 'Elige <b>Añadir a pantalla de inicio</b>.', 'Toca <b>Añadir</b>.']; note = 'La primera vez que lo abras puede pedirte el PIN y otra autorización en el PC.'; }
+    else if (/SamsungBrowser/.test(ua)) { list = ['Abre el menú <b>☰</b> de Samsung Internet.', 'Elige <b>Añadir página a</b>.', 'Toca <b>Pantalla de inicio</b>.']; }
+    else { list = ['Abre el menú <b>⋮</b> del navegador.', 'Elige <b>Añadir a pantalla de inicio</b>.', 'Toca <b>Añadir</b> o <b>Crear acceso directo</b>.']; }
+    var how = $('how'), exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    how.querySelector('ol').innerHTML = '<li>' + list.join('</li><li>') + '</li>';
+    how.querySelector('p').textContent = note;
+    how.style.display = 'block'; how.scrollTop = 0;
+    // A pantalla completa no se ve el menú del navegador.
+    if (exit && (document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement)) { try { var p = exit.call(document); if (p && p['catch']) p['catch'](function () {}); } catch (e) {} }
+  }
+  // Ajustes de este teléfono: se guardan aquí y mandan sobre los del PC.
+  var base = { tema: '', reposo: 5 }, setTimer, setOn = false;
+  function pref(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem('ajuste-' + k) || '';
+      if (v === '') localStorage.removeItem('ajuste-' + k); else localStorage.setItem('ajuste-' + k, v);
+    } catch (e) {}
+    return v || '';
+  }
+  function apply() { theme(pref('tema') || base.tema); restAfter = pref('reposo') === '' ? base.reposo : parseInt(pref('reposo'), 10) || 0; }
+  function chips(box, key, list) {
+    box.innerHTML = '';
+    list.forEach(function (o) {
+      var d = document.createElement('div'), b = document.createElement('button'), on = pref(key) === o[0];
+      b.type = 'button'; b.textContent = o[1]; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.onclick = function () { pref(key, o[0]); apply(); refresh(); wake(); drawSet(); };
+      d.appendChild(b); box.appendChild(d);
+    });
+  }
+  function onoff(id, key, text) { var on = pref(key) === 'si', b = $(id); b.textContent = text + ': ' + (on ? 'sí' : 'no'); b.className = on ? 'wide on' : 'wide'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  [['sinvert', 'rueda'], ['sleft', 'zurdo']].forEach(function (k) { $(k[0]).onclick = function () { pref(k[1], pref(k[1]) === 'si' ? '' : 'si'); wake(); drawSet(); }; });
+  function fullOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement); }
+  function drawSet() {
+    var themes = [['', 'El del PC']], root = document.documentElement, k;
+    for (k in THEMES) themes.push([k, THEMES[k].nombre]);
+    chips($('stheme'), 'tema', themes);
+    chips($('srest'), 'reposo', [['', 'El del PC'], ['0', 'Nunca'], ['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['30', '30 min']]);
+    drawPages();
+    var follow = pref('seguir') !== 'no';
+    $('sauto').textContent = 'Cambiar de página según el programa: ' + (follow ? 'sí' : 'no'); $('sauto').className = follow ? 'wide on' : 'wide'; $('sauto').setAttribute('aria-pressed', follow ? 'true' : 'false');
+    var dims = pref('brillo') !== 'no';
+    $('sdim').textContent = 'Bajar el brillo tras 1 minuto: ' + (dims ? 'sí' : 'no'); $('sdim').className = dims ? 'wide on' : 'wide'; $('sdim').setAttribute('aria-pressed', dims ? 'true' : 'false');
+    chips($('sspeed'), 'raton', [['0.35', 'Precisa'], ['0.65', 'Lenta'], ['', 'Normal'], ['1.7', 'Rápida']]);
+    var tells = pref('avisos') !== 'no';
+    $('salert').textContent = 'Avisar de problemas al emitir o grabar: ' + (tells ? 'sí' : 'no'); $('salert').className = tells ? 'wide on' : 'wide'; $('salert').setAttribute('aria-pressed', tells ? 'true' : 'false');
+    onoff('sinvert', 'rueda', 'Invertir el desplazamiento'); onoff('sleft', 'zurdo', 'Botones para zurdos');
+    $('sfull').style.display = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen ? '' : 'none';
+    $('sfull').textContent = fullOn() ? 'Salir de pantalla completa' : 'Pantalla completa';
+    $('shome').textContent = home ? 'Ya estás usando MiDeck desde su icono.' : kind ? 'Añade el icono de MiDeck a la pantalla de inicio.' : 'Abre MiDeck en el teléfono para añadir su icono a la pantalla de inicio.';
+    $('sinst').style.display = kind && !home ? '' : 'none';
+  }
+  function drawVersion(d) {
+    $('sver').textContent = 'MiDeck ' + d.version + '. ' + (d.estado || (d.nueva ? 'Hay una versión nueva: ' + d.nueva + '.' : ''));
+    $('sgo').style.display = d.nueva ? '' : 'none'; $('sgo').textContent = 'Instalar ' + d.nueva + ' en el PC';
+    $('sgo').disabled = $('slook').disabled = d.ocupado;
+  }
+  function askVersion(method, path) {
+    clearTimeout(setTimer);
+    call(method, path, function (s, d) {
+      if (!setOn) return;
+      if (s === 200 && d) { drawVersion(d); if (d.ocupado) setTimer = setTimeout(function () { askVersion('GET', '/api/version'); }, 1000); }
+      else $('sver').textContent = d && d.error ? d.error : 'Sin conexión con el PC';
+    });
+  }
+  function closeSet() { setOn = false; clearTimeout(setTimer); $('setp').style.display = 'none'; }
+  $('gear').onclick = function () {
+    wake(); closeMix(); setOn = true; drawSet(); $('sver').textContent = ''; $('sgo').style.display = 'none';
+    $('setp').style.display = 'block'; $('setin').scrollTop = 0; askVersion('GET', '/api/version');
+  };
+  $('sclose').onclick = function () { closeSet(); wake(); };
+  $('setin').addEventListener('scroll', function () { if (setOn) wake(); });
+  $('salert').onclick = function () { pref('avisos', pref('avisos') === 'no' ? '' : 'no'); wake(); drawSet(); };
+  $('sauto').onclick = function () { pref('seguir', pref('seguir') === 'no' ? '' : 'no'); wake(); drawSet(); };
+  $('sdim').onclick = function () { pref('brillo', pref('brillo') === 'no' ? '' : 'no'); wake(); drawSet(); };
+  $('sfull').onclick = function () {
+    var r = document.documentElement, on = fullOn(), f = on ? document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen : r.requestFullscreen || r.webkitRequestFullscreen || r.msRequestFullscreen;
+    try { var p = f.call(on ? document : r); if (p && p['catch']) p['catch'](function () {}); } catch (e) {}
+    wake(); setTimeout(drawSet, 500);
+  };
+  $('sinst').onclick = function () { closeSet(); wake(); showHow(); };
+  $('slook').onclick = function () { wake(); askVersion('POST', '/api/version/buscar'); };
+  $('sgo').onclick = function () { wake(); askVersion('POST', '/api/version/instalar'); };
+  $('igo').onclick = function () { wake(); showHow(); };
+  $('ino').onclick = $('hdone').onclick = installed;
+  $('hclose').onclick = function () { $('how').style.display = 'none'; wake(); };
 
   // El tema se aplica con una hoja de estilo aparte; el modo reposo y el visor siguen en negro.
   var mono = '';
@@ -248,8 +574,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     function end(status, data) { if (!ended) { ended = true; done(status, data); } }
     x.open(method, path, true);
     x.timeout = 8000;
-    x.setRequestHeader('X-Pin', pin); if (version) x.setRequestHeader('X-Version', version);
-    x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} end(x.status, d); };
+    x.setRequestHeader('X-Pin', pin); x.setRequestHeader('X-Telefono', phone); if (version) x.setRequestHeader('X-Version', version);
+    x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} if (x.status === 403 && d) { ended = true; return waitOk(d); } end(x.status, d); };
     x.onerror = x.ontimeout = function () { end(0, null); };
     x.send(body || null);
   }
@@ -260,11 +586,19 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   function wake() {
     document.body.className = ''; clearTimeout(dimTimer); clearTimeout(restTimer);
     if (viewing) return; // mirando el visor no se atenúa ni entra en reposo
-    dimTimer = setTimeout(function () { document.body.className = 'dim'; }, 60000);
+    if (pref('brillo') !== 'no') dimTimer = setTimeout(function () { document.body.className = 'dim'; }, 60000);
     clearTimeout(restTimer); if (restAfter > 0) restTimer = setTimeout(function () { rest(true); }, restAfter * 60000);
   }
+  // El PC tiene que autorizar este teléfono: enseña el número y pregunta cada dos segundos.
+  function waitOk(d) {
+    if (!d.espera) return askPin(d.error);
+    clearTimeout(waitTimer); askPin('');
+    $('login').className = 'wait'; $('wait').children[1].textContent = d.espera;
+    waitTimer = setTimeout(start, 2000);
+  }
   function askPin(err) {
-    polling = false; closeView(); closeTouch(); closeMidi(); rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
+    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeNote(); closeCount(); closeShare();
+    polling = false; closeView(); closeTouch(); closeMidi(); closeSet(); $('how').style.display = 'none'; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
   }
 
   function layout() {
@@ -278,11 +612,13 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       st.left = (i % best) * 100 / best + '%'; st.top = Math.floor(i / best) * 100 / rows + '%';
     }
   }
+  function dataOf(id) { return last && last.datos && last.datos[id] || { v: '—', alto: false }; }
   function paint(i, active, off) {
     var b = cells[i], color = mono || buttons[i].color || '#f2f3f5';
     b.style.background = active ? color : ''; b.style.borderColor = active ? color : '';
     b.style.color = active ? '#000' : '';
     b.firstChild.style.color = active ? '#000' : color;
+    if (buttons[i].info) { var it = dataOf(buttons[i].id); if (b.firstChild.textContent !== it.v) b.firstChild.textContent = it.v; b.firstChild.style.fontSize = it.v.length > 9 ? '16px' : it.v.length > 7 ? '19px' : ''; if (it.alto && !mono) b.firstChild.style.color = '#ff4d5e'; }
     var left = last && last.tiempos ? last.tiempos[buttons[i].id] : undefined, t = left === undefined ? buttons[i].texto : left > 0 ? clockOf(left) : '¡Tiempo!';
     if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
     b.className = off ? 'off' : '';
@@ -290,10 +626,10 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   }
   // "auto" es el icono real del programa; si no hay, queda el dibujo genérico.
   var pngs = {};
-  function realIcon(b, id) {
+  function realIcon(b, id, full) {
     function put(src) {
       if (!src || !b.parentNode) return;
-      var im = document.createElement('img'); im.alt = ''; im.src = src;
+      var im = document.createElement('div'); im.className = full ? 'pic' : 'ico'; im.style.backgroundImage = 'url(' + src + ')';
       b.replaceChild(im, b.firstChild);
     }
     var key = version + ':' + id;
@@ -305,22 +641,53 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     list.forEach(function (d, i) {
       var cell = document.createElement('div'), b = document.createElement('button');
       cell.className = 'cell'; b.type = 'button';
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[d.icono] || ICONS.app) + '</svg><span></span>';
+      b.innerHTML = d.info ? '<div class="val">—</div><span></span>' : '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[d.icono] || ICONS.app) + '</svg><span></span>';
       b.lastChild.textContent = d.texto;
       if (d.largo !== null) hold(b, d); else b.onclick = function () { press(i); };
       if (d.largo !== null) { var more = document.createElement('div'); more.className = 'more'; more.innerHTML = '<i></i><i></i><i></i>'; cell.appendChild(more); b.setAttribute('aria-label', d.texto + '. Al mantener pulsado: ' + (d.largo || 'segunda función')); }
       cell.insertBefore(b, cell.firstChild); $('deck').appendChild(cell); cells.push(b);
       paint(i, false, d.obs);
-      if (d.icono === 'auto') realIcon(b, d.id);
+      if (d.icono === 'auto' && !d.info) realIcon(b, d.id, d.lleno);
     });
     layout();
     refresh();
   }
+  // Páginas quitadas en este teléfono. Se recuerdan por su nombre, así las nuevas salen siempre.
+  var off = [];
+  function pageKey(i) { for (var n = 0, k = 0; k < i; k++) if (pages[k].nombre === pages[i].nombre) n++; return (pages[i].nombre || "") + "\n" + n; }
+  function firstOn() { for (var i = 0; i < pages.length; i++) if (!off[i] && !(pages[i].padre >= 0)) return i; return 0; }
+  function findOff() {
+    var list = [], left = 0; try { list = JSON.parse(pref("ocultas") || "[]"); } catch (e) {}
+    off = pages.map(function (p, i) { return !(p.padre >= 0) && list.indexOf(pageKey(i)) >= 0; });
+    pages.forEach(function (p, i) { if (!off[i] && !(p.padre >= 0)) left++; });
+    if (!left) off = []; // si solo quedaban páginas quitadas, se ven todas
+    pages.forEach(function (p, i) { $("tabs").children[i].style.display = off[i] || p.padre >= 0 ? "none" : ""; }); // las carpetas se abren con su botón
+  }
+  function drawPages() {
+    var box = $("spages"), plain = pages.filter(function (p) { return !(p.padre >= 0); }).length, left = plain - off.filter(function (o) { return o; }).length;
+    box.innerHTML = ""; $("spagebox").style.display = plain > 1 ? "" : "none";
+    pages.forEach(function (p, i) {
+      if (p.padre >= 0) return;
+      var d = document.createElement("div"), b = document.createElement("button");
+      b.type = "button"; b.textContent = (off[i] ? "" : "✓ ") + (p.nombre || "Página " + (i + 1)); b.className = off[i] ? "gone" : "on"; b.setAttribute("aria-pressed", off[i] ? "false" : "true");
+      b.onclick = function () {
+        wake();
+        if (!off[i] && left < 2) return say("Tiene que quedar al menos una página");
+        off[i] = !off[i];
+        var keys = []; pages.forEach(function (q, k) { if (off[k]) keys.push(pageKey(k)); });
+        pref("ocultas", keys.length ? JSON.stringify(keys) : ""); findOff(); if (off[page]) { show(page); settle(); } drawPages();
+      };
+      d.appendChild(b); box.appendChild(d);
+    });
+  }
   function show(n) {
     page = n < pages.length ? n : 0;
+    if (off[page]) page = firstOn();
     try { localStorage.setItem('pagina', page); } catch (e) {}
-    var t = $('tabs').children;
-    for (var i = 0; i < t.length; i++) t[i].className = i === page ? 'on' : '';
+    var t = $('tabs').children, inside = pages[page].padre >= 0;
+    for (var i = 0; i < pages.length; i++) t[i].className = i === page ? 'on' : '';
+    $('tabs').className = inside ? 'in' : '';
+    if (inside) { t[pages.length].lastChild.textContent = pages[page].nombre || 'Carpeta'; t[pages.length].setAttribute('aria-label', 'Volver. Estás en ' + (pages[page].nombre || 'Carpeta')); }
     build(pages[page].botones);
   }
   function setup(list) {
@@ -328,11 +695,22 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     list.forEach(function (p, i) {
       var b = document.createElement('button');
       b.type = 'button'; b.textContent = p.nombre || 'Página ' + (i + 1);
-      b.onclick = function () { wake(); closeMix(); show(i); };
+      b.onclick = function () { wake(); closeMix(); go(i); };
       $('tabs').appendChild(b);
     });
+    var c = document.createElement('button');
+    c.type = 'button'; c.id = 'crumb'; c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg><span></span>';
+    c.onclick = function () { wake(); closeMix(); leave(); };
+    $('tabs').appendChild(c);
+    findOff(); if (setOn) drawPages();
     var saved = 0; try { saved = parseInt(localStorage.getItem('pagina'), 10) || 0; } catch (e) {}
     show(saved);
+  }
+  // En reposo se ven también los cuatro primeros datos.
+  function restInfo(ok) {
+    var out = [];
+    pages.forEach(function (p) { p.botones.forEach(function (b) { if (ok && b.info && out.length < 4) out.push((b.texto ? b.texto + ': ' : '') + dataOf(b.id).v); }); });
+    if ($('rinfo').textContent !== out.join('   ·   ')) $('rinfo').textContent = out.join('   ·   ');
   }
   function refresh() {
     var d = last, ok = !!d;
@@ -340,7 +718,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     for (var i = 0; i < cells.length; i++)
       if (i !== armed) paint(i, !!(ok && d.activos[buttons[i].id]), !ok || (buttons[i].obs && !d.obs));
     $('rtime').textContent = $('rvid').lastChild.textContent = ok ? d.hora : '--:--'; $('rdate').textContent = ok ? d.fecha : 'Sin conexión con el PC';
-    $('rstats').textContent = ok ? 'CPU ' + d.cpu + ' %   RAM ' + d.ram + ' %' : '';
+    $('rstats').textContent = ok ? 'CPU ' + d.cpu + ' %   RAM ' + d.ram + ' %' : ''; restInfo(ok);
     if (!ok) return;
     $('stats').innerHTML = 'CPU ' + d.cpu + '%&nbsp;&nbsp;RAM ' + d.ram + '%'; $('clock').textContent = d.hora;
     media(d.media);
@@ -431,7 +809,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       var quiet = false, seq = 0, shown = 0, w = ws = new WebSocket('ws://' + location.host + '/api/ndi/vivo');
       function next() { if (w.readyState === 1) w.send('k'); }
       w.binaryType = 'blob';
-      w.onopen = function () { what.pin = pin; w.send(JSON.stringify(what)); };
+      w.onopen = function () { what.pin = pin; what.telefono = phone; w.send(JSON.stringify(what)); };
       w.onmessage = function (e) {
         if (dead) return;
         if (document.hidden) { quiet = true; return w.close(); }
@@ -475,7 +853,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   }
   function rest(on) {
     resting = on; $('rest').style.display = on ? 'block' : 'none'; rturn++; misses = 0; if (rstop) rstop(); rstop = null; video(false);
-    if (on) { closeMix(); drift(); restVideo(rturn); }
+    if (on) { closeMix(); closeSet(); $('how').style.display = 'none'; drift(); restVideo(rturn); }
   }
   $('open').onclick = $('clock').onclick = function () { wake(); rest(true); };
   $('rest').onclick = function () { wake(); rest(false); };
@@ -520,6 +898,456 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     mixing = true; $('mix').innerHTML = ''; $('mix').style.display = 'block'; $('mixer').className = 'on'; $('mixer').setAttribute('aria-pressed', 'true');
     readMix();
   };
+  // Pasar textos y enlaces por el portapapeles, y fotos a una carpeta del PC.
+  var shOpen = false, shBusy = false;
+  function openShare() { closeShare(); shOpen = viewing = true; wake(); closeMix(); rest(false); if (!shBusy) { shNote(''); $('shbar').style.visibility = 'hidden'; } shDraw(); $('sharep').style.display = 'block'; }
+  function closeShare() { if (!shOpen) return; shOpen = viewing = false; $('shtext').blur(); $('sharep').style.display = 'none'; }
+  function shNote(t) { $('shnote').textContent = t || 'Las fotos se guardan en el PC, en Descargas, carpeta MiDeck.'; }
+  function shUrl() { var t = $('shtext').value.replace(/^\s+|\s+$/g, ''); return /^https?:\/\/\S+$/i.test(t) ? t : ''; }
+  function shDraw() {
+    var none = !$('shtext').value.replace(/\s/g, '');
+    $('shsend').disabled = $('shcopy').disabled = none; $('shlink').disabled = !shUrl();
+    $('shfile').disabled = $('shpick').firstChild.disabled = shBusy;
+  }
+  $('shtext').oninput = shDraw;
+  $('shsend').onclick = function () {
+    call('POST', '/api/enviar/texto', function (s, d) { if (s === 200) say('Copiado en el PC. Pégalo con Ctrl+V.'); else fail(s, d); }, JSON.stringify({ texto: $('shtext').value }));
+  };
+  $('shget').onclick = function () {
+    call('POST', '/api/enviar/traer', function (s, d) { if (s !== 200 || !d) return fail(s, d); $('shtext').value = d.texto; shDraw(); say('Traído del PC'); });
+  };
+  $('shcopy').onclick = function () {
+    var ok = false, t = $('shtext');
+    t.focus(); t.setSelectionRange(0, t.value.length);
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    t.blur(); say(ok ? 'Copiado en el teléfono' : 'Mantén pulsado el texto para copiarlo');
+  };
+  $('shlink').onclick = function () { var u = shUrl(); if (u) { var w = window.open(u, '_blank'); if (w) w.opener = null; } };
+  function shEnd(t) { shBusy = false; $('shfile').value = ''; $('shbar').style.visibility = 'hidden'; shNote(t); shDraw(); if (!shOpen) say(t); }
+  $('shfile').onchange = function () {
+    var list = [], i, f = this.files;
+    for (i = 0; i < f.length; i++) list.push(f[i]); // vaciar el campo también vaciaría la lista
+    if (!list.length || shBusy) return;
+    shBusy = true; shDraw(); shAsk(list);
+  };
+  function shAsk(list) {
+    call('POST', '/api/enviar/permiso', function (s, d) {
+      if (s === 200 && d && d.ok) return shPhoto(list, 0, 0, '');
+      if (s === 200 && d && d.espera) {
+        if (!shOpen) return shEnd('Envío cancelado');
+        shNote('Pulsa Permitir en el aviso que ha salido en el PC.');
+        return setTimeout(function () { shAsk(list); }, 2000);
+      }
+      if (s === 401) askPin(d && d.error);
+      shEnd(d && d.error ? d.error : 'Sin conexión con el PC');
+    });
+  }
+  function shPhoto(list, i, sent, bad) {
+    if (i >= list.length) return shEnd(sent === list.length ? (sent === 1 ? 'Foto enviada' : sent + ' fotos enviadas') : 'Enviadas ' + sent + ' de ' + list.length + '. ' + bad);
+    var x = new XMLHttpRequest(), ended = false, f = list[i];
+    function next(ok, why) { if (!ended) { ended = true; shPhoto(list, i + 1, sent + (ok ? 1 : 0), why || bad); } }
+    shNote('Enviando foto ' + (i + 1) + ' de ' + list.length); $('shbar').style.visibility = 'visible'; $('shbar').firstChild.style.width = '0';
+    if (f.size > 31457280) return next(false, 'Hay una foto de más de 30 MB.');
+    x.open('POST', '/api/enviar/foto', true); x.timeout = 180000;
+    x.setRequestHeader('X-Pin', pin); x.setRequestHeader('X-Telefono', phone); x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.upload.onprogress = function (e) { if (e.lengthComputable && !ended) $('shbar').firstChild.style.width = Math.round(e.loaded * 100 / e.total) + '%'; };
+    x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) {} next(x.status === 200, d && d.error ? d.error : ''); };
+    x.onerror = x.ontimeout = function () { if (!ended) { ended = true; shEnd('Enviadas ' + sent + ' de ' + list.length + '. Se cortó la conexión con el PC.'); } };
+    x.send(f);
+  }
+  $('shclose').onclick = function () { closeShare(); wake(); };
+  // Panel del ATEM: programa, previo, transiciones y rótulos.
+  var atOpen = false, atTimer, atTurn = 0, atKeys = "", atAll = false, atNow = null, atArm = 0;
+  function openAtem() { closeAtem(); atOpen = viewing = true; wake(); closeMix(); rest(false); atKeys = ""; atNow = null; $("atitle").textContent = "ATEM"; $("await").textContent = "Conectando…"; $("await").style.display = "block"; $("aall").style.display = "none"; $("abody").scrollTop = 0; $("atemp").style.display = "block"; readAtem(); }
+  function closeAtem() { if (!atOpen) return; atOpen = viewing = false; atTurn++; clearTimeout(atTimer); clearTimeout(atArm); atArm = 0; $("atemp").style.display = "none"; }
+  function tellAtem(what) { wake(); atTurn++; clearTimeout(atTimer); call("POST", "/api/atem", function (s, d) { fail(s, d); clearTimeout(atTimer); if (atOpen) atTimer = setTimeout(readAtem, 40); }, JSON.stringify({ que: what })); }
+  function atBtn(box, text, go) { var b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = go; $(box).appendChild(b); return b; }
+  function atLit(box, i, on) { var b = $(box).children[i]; b.className = on ? "on" : b.className === "arm" ? "arm" : ""; b.setAttribute("aria-pressed", on ? "true" : "false"); }
+  function calmAtem() { clearTimeout(atArm); atArm = 0; var b = $("akeys").lastChild; if (b) { b.className = b.className === "arm" ? "" : b.className; b.textContent = "Fundir a negro"; } }
+  function buildAtem(d, shown) {
+    calmAtem(); ["apgm", "apvw", "astyle", "akeys"].forEach(function (n) { $(n).innerHTML = ""; });
+    shown.forEach(function (f) { atBtn("apgm", f.nombre, function () { tellAtem("programa:" + f.id); }); atBtn("apvw", f.nombre, function () { tellAtem("previo:" + f.id); }); });
+    ["Mezcla", "Dip", "Cortinilla"].forEach(function (t, i) { atBtn("astyle", t, function () { tellAtem("estilo:" + i); }); });
+    d.key.forEach(function (x, i) { atBtn("akeys", "Key " + (i + 1), function () { tellAtem("key:" + (i + 1) + (atNow.key[i] ? ":no" : ":si")); }); });
+    d.dsk.forEach(function (x, i) { atBtn("akeys", "DSK " + (i + 1), function () { tellAtem("dsk:" + (i + 1) + (atNow.dsk[i] ? ":no" : ":si")); }); });
+    var b = atBtn("akeys", "Fundir a negro", function () {
+      if (atNow.negro || atNow.fundiendo) { calmAtem(); tellAtem("negro:no"); return; }
+      if (atArm) { calmAtem(); tellAtem("negro:si"); return; }
+      b.className = "arm"; b.textContent = "¿Seguro?"; atArm = setTimeout(calmAtem, 3000);
+    });
+  }
+  function readAtem() {
+    clearTimeout(atTimer);
+    if (!atOpen) return;
+    if (document.hidden) { atTimer = setTimeout(readAtem, 1000); return; }
+    var turn = ++atTurn;
+    call("GET", "/api/atem", function (s, d) {
+      if (!atOpen || turn !== atTurn) return;
+      atTimer = setTimeout(readAtem, s === 200 && d && d.conectado ? 250 : 1500);
+      if (s !== 200 || !d) return fail(s, d);
+      $("await").style.display = d.conectado ? "none" : "block"; $("aall").style.display = d.conectado ? "block" : "none";
+      $("atitle").textContent = d.equipo || "ATEM";
+      if (!d.conectado) { $("await").textContent = d.estado; return; }
+      atNow = d;
+      // Lo que esté en el aire o en previo se ve siempre, aunque no sea una cámara.
+      var shown = d.fuentes.filter(function (f) { return atAll || f.camara || f.id === d.programa || f.id === d.previo; });
+      var keys = JSON.stringify([shown, d.key.length, d.dsk.length]);
+      if (keys !== atKeys) { atKeys = keys; buildAtem(d, shown); }
+      shown.forEach(function (f, i) { atLit("apgm", i, f.id === d.programa || (d.transicion && f.id === d.previo)); atLit("apvw", i, f.id === d.previo); });
+      [0, 1, 2].forEach(function (i) { atLit("astyle", i, d.estilo === i); });
+      d.key.forEach(function (x, i) { atLit("akeys", i, x); }); d.dsk.forEach(function (x, i) { atLit("akeys", d.key.length + i, x); });
+      atLit("akeys", d.key.length + d.dsk.length, d.negro || d.fundiendo);
+      $("aauto").className = d.transicion ? "on" : ""; $("amore").textContent = atAll ? "Mostrar solo las cámaras" : "Mostrar todas las fuentes";
+    });
+  }
+  $("aclose").onclick = function () { closeAtem(); wake(); };
+  $("acut").onclick = function () { tellAtem("cut"); }; $("aauto").onclick = function () { tellAtem("auto"); };
+  $("amore").onclick = function () { wake(); atAll = !atAll; readAtem(); };
+  // Control del PC: dispositivos de sonido, brillo y programas.
+  var pcOpen = false, pcTimer, pcTurn = 0, pcKeys = {}, pcBars = [], pcRows = [], pcIcons = {}, pcArm = "", pcArmTimer;
+  function openPc() { closePc(); pcOpen = viewing = true; wake(); closeMix(); rest(false); pcKeys = {}; $("pcwait").style.display = "block"; $("pcall").style.display = "none"; $("pcbody").scrollTop = 0; $("pcp").style.display = "block"; readPc(); }
+  function closePc() { if (!pcOpen) return; pcOpen = viewing = false; pcTurn++; clearTimeout(pcTimer); clearTimeout(pcArmTimer); pcArm = ""; $("pcp").style.display = "none"; }
+  function tellPc(o, then) { pcTurn++; clearTimeout(pcTimer); call("POST", "/api/control", function (s, d) { fail(s, d); if (then) then(); clearTimeout(pcTimer); if (pcOpen) pcTimer = setTimeout(readPc, 300); }, JSON.stringify(o)); }
+  function fresh(box, name, list, none, make) {
+    var keys = list.map(function (o) { return o.id; }).join();
+    if (pcKeys[name] === keys) return null;
+    pcKeys[name] = keys; $(box).innerHTML = ""; if (!list.length) { var p = document.createElement("p"); p.textContent = none; $(box).appendChild(p); }
+    return list.map(function (o, i) { return make(o, i, $(box)); });
+  }
+  function devs(box, list, none) {
+    fresh(box, box, list, none, function (o, i, to) { var b = document.createElement("button"); b.type = "button"; b.onclick = function () { wake(); tellPc({ que: "sonido", id: o.id }); }; to.appendChild(b); });
+    list.forEach(function (o, i) { var b = $(box).children[i]; b.className = o.activo ? "dev on" : "dev"; b.textContent = o.nombre; b.setAttribute("aria-pressed", o.activo ? "true" : "false"); });
+  }
+  function lum(o, i, to) {
+    var r = document.createElement("div"), n = document.createElement("div"), name = "Pantalla " + o.id; r.className = "lum"; n.className = "name"; n.textContent = name; r.appendChild(n); to.appendChild(r);
+    return slider(r, "Brillo de " + name, function (v, done) { tellPc({ que: "brillo", id: o.id, nivel: Math.max(5, v) }, done); });
+  }
+  function pcApp(o, i, to) {
+    var r = document.createElement("div"), g = document.createElement("div"), x = document.createElement("button"), b = document.createElement("b"), s = document.createElement("span"), im = document.createElement("img");
+    r.className = "win"; g.className = "goto"; x.type = "button"; x.className = "end"; x.textContent = "Forzar cierre"; im.alt = ""; im.style.display = "none"; b.textContent = o.nombre;
+    g.style.position = "absolute"; g.style.top = "14px"; im.style.top = "2px"; x.setAttribute("aria-label", "Forzar el cierre de " + o.nombre);
+    g.appendChild(im); g.appendChild(b); g.appendChild(s); r.appendChild(g); r.appendChild(x); to.appendChild(r);
+    function calm() { pcArm = ""; clearTimeout(pcArmTimer); x.className = "end"; x.textContent = "Forzar cierre"; }
+    x.onclick = function () {
+      wake();
+      if (pcArm === o.id) { calm(); tellPc({ que: "cerrar", id: o.id }); return; }
+      if (pcArm) pcRows.forEach(function (w) { w.calm(); });
+      pcArm = o.id; x.className = "end arm"; x.textContent = "¿Seguro?"; say("Perderás lo que no hayas guardado en " + o.nombre); pcArmTimer = setTimeout(calm, 4000);
+    };
+    function icon(src) { if (src) { im.src = src; im.style.display = "block"; } }
+    if (pcIcons[o.id]) icon(pcIcons[o.id]); else call("POST", "/api/control", function (s, d) { if (s === 200 && d && d.png) icon(pcIcons[o.id] = d.png); }, JSON.stringify({ que: "icono", id: o.id }));
+    return { calm: calm, show: function (n) { r.className = n.colgado ? "win hung" : "win"; s.textContent = (n.colgado ? "No responde · " : "") + (n.mem < 1000 ? n.mem + " MB" : (n.mem / 1024).toFixed(1).replace(".", ",") + " GB") + (n.cpu < 0 ? "" : " · CPU " + n.cpu + " %"); } };
+  }
+  function readPc() {
+    clearTimeout(pcTimer);
+    if (!pcOpen) return;
+    if (document.hidden) { pcTimer = setTimeout(readPc, 1000); return; }
+    var turn = ++pcTurn;
+    call("GET", "/api/control", function (s, d) {
+      if (!pcOpen || turn !== pcTurn) return;
+      pcTimer = setTimeout(readPc, s === 200 ? 2000 : 3000);
+      if (s !== 200 || !d) return fail(s, d);
+      $("pcwait").style.display = "none"; $("pcall").style.display = "block";
+      devs("pcout", d.salidas, "No hay altavoces ni auriculares conectados."); devs("pcmic", d.micros, "No hay ningún micrófono conectado.");
+      pcBars = fresh("pclum", "lum", d.brillo, "Tus pantallas no dejan cambiar el brillo desde el PC.", lum) || pcBars; d.brillo.forEach(function (o, i) { pcBars[i].show(o.nivel); });
+      var rows = fresh("pcapps", "apps", d.programas, "No hay programas abiertos.", pcApp); if (rows) { pcArm = ""; clearTimeout(pcArmTimer); pcRows = rows; } d.programas.forEach(function (o, i) { pcRows[i].show(o); });
+    });
+  }
+  $("pcclose").onclick = function () { closePc(); wake(); };
+  // Contador: un toque en su botón suma; al mantenerlo se abre esto.
+  var cNow = "", cTimer, cArm = 0, cTurn = 0;
+  function openCount(o) { closeCount(); cNow = o.clave; viewing = true; wake(); closeMix(); rest(false); $("ctitle").textContent = o.titulo || "Contador"; $("cnum").textContent = o.n; cRest(); $("countp").style.display = "block"; cTimer = setTimeout(function () { cAsk("ver"); }, 1500); }
+  function closeCount() { if (!cNow) return; cNow = ""; viewing = false; cTurn++; clearTimeout(cTimer); cRest(); $("countp").style.display = "none"; }
+  function cRest() { clearTimeout(cArm); cArm = 0; $("czero").className = ""; $("czero").textContent = "Poner a cero"; }
+  function cAsk(what) {
+    if (!cNow) return;
+    var turn = ++cTurn; clearTimeout(cTimer);
+    call("POST", "/api/contador", function (s, d) {
+      if (!cNow || turn !== cTurn) return;
+      cTimer = setTimeout(function () { cAsk("ver"); }, 1500);
+      if (s === 200 && d) $("cnum").textContent = d.n; else if (what !== "ver" || s === 401) fail(s, d);
+    }, JSON.stringify({ clave: cNow, accion: what }));
+  }
+  $("cclose").onclick = function () { closeCount(); wake(); };
+  $("cplus").onclick = function () { cRest(); cAsk("mas"); };
+  $("cminus").onclick = function () { cRest(); cAsk("menos"); };
+  $("czero").onclick = function () {
+    if (cArm) { cRest(); cAsk("cero"); return; }
+    $("czero").className = "arm"; $("czero").textContent = "Toca otra vez para poner a cero"; cArm = setTimeout(cRest, 3000);
+  };
+  // Notas: se escriben en el editor. Se leen aquí, avanzan solas como un teleprónter y sus tareas se marcan.
+  var nNow = null, nTimer, nText = "", nTurn = 0, nBad = false, nRun = 0, nPos = 0, nAt = 0, nTell, nLines = $("nlines");
+  function nSize() { return parseInt(pref("nletra"), 10) || 26; }
+  function nSpeed() { return parseInt(pref("nvel"), 10) || 4; }
+  function nLook() {
+    nLines.style.fontSize = nSize() + "px"; $("nsmall").disabled = nSize() <= 18; $("nbig").disabled = nSize() >= 58;
+    $("nslow").disabled = nSpeed() <= 1; $("nfast").disabled = nSpeed() >= 12;
+  }
+  function openNote(o) { closeNote(); nNow = o; viewing = true; wake(); closeMix(); rest(false); nText = ""; nBad = false; $("ntitle").textContent = o.titulo; nLines.innerHTML = ""; $("nclear").style.display = "none"; $("notep").style.display = "block"; $("nbody").scrollTop = 0; nLook(); readNote(); }
+  function closeNote() { if (!nNow) return; nNow = null; viewing = false; nTurn++; clearTimeout(nTimer); nPlay(false); $("notep").style.display = "none"; }
+  function nName() { $("nplay").className = nRun ? "on" : ""; $("nplay").textContent = nRun ? "Parar" : "Avanzar solo"; }
+  function nPlay(on) {
+    cancelAnimationFrame(nRun); nRun = 0; nLines.style.transform = "";
+    if (on) { nPos = $("nbody").scrollTop; nAt = 0; nRun = requestAnimationFrame(nStep); }
+    clearTimeout(nTell); nName();
+  }
+  function nStep(t) {
+    var b = $("nbody"), end = b.scrollHeight - b.clientHeight;
+    if (Math.abs(b.scrollTop - Math.floor(nPos)) > 2) nPos = b.scrollTop; // la han movido con el dedo
+    if (nAt) nPos += Math.min(t - nAt, 1000) / 1000 * nSize() * 1.4 * 0.12 * nSpeed();
+    nAt = t;
+    if (nPos >= end) { b.scrollTop = end; return nPlay(false); }
+    b.scrollTop = Math.floor(nPos); nLines.style.transform = "translateY(" + (Math.floor(nPos) - nPos).toFixed(2) + "px)";
+    nRun = requestAnimationFrame(nStep);
+  }
+  function nAsk(more) { var q = { id: nNow.id, largo: nNow.largo, titulo: nNow.titulo }, k; for (k in more) q[k] = more[k]; return JSON.stringify(q); }
+  function nMark(key, on) { var turn = ++nTurn; clearTimeout(nTimer); call("POST", "/api/nota/marcar", function (s, d) { nGot(turn, s, d); }, nAsk({ clave: key, hecha: on })); }
+  function nCount() { var all = nLines.querySelectorAll(".task").length, ok = nLines.querySelectorAll(".ok").length; $("ntitle").textContent = nNow.titulo + (all ? " · " + ok + " de " + all : ""); $("nclear").style.display = ok ? "block" : "none"; }
+  function nGot(turn, s, d) {
+    if (!nNow || turn !== nTurn) return; // ya hay una petición más nueva
+    clearTimeout(nTimer); nTimer = setTimeout(readNote, 3000);
+    if (s !== 200 || !d) { nText = ""; if (!nBad) fail(s, d); nBad = true; return; }
+    nBad = false;
+    var text = JSON.stringify(d.lineas), top = $("nbody").scrollTop;
+    if (text === nText) return;
+    nText = text; nLines.innerHTML = "";
+    d.lineas.forEach(function (l) {
+      var e = document.createElement(l.clave ? "button" : "p");
+      if (l.clave) {
+        e.type = "button"; e.innerHTML = "<i><svg viewBox=\"0 0 24 24\"><path d=\"M5 13l5 5L19 7\"/></svg></i>"; e.appendChild(document.createTextNode(l.t));
+        var paint = function (on) { e.className = on ? "task ok" : "task"; e.setAttribute("aria-pressed", on ? "true" : "false"); };
+        paint(l.hecha);
+        e.onclick = function () { var on = e.className === "task"; paint(on); nCount(); nMark(l.clave, on); };
+      } else e.textContent = l.t;
+      nLines.appendChild(e);
+    });
+    nCount(); $("nbody").scrollTop = top;
+  }
+  function readNote() {
+    clearTimeout(nTimer);
+    if (!nNow) return;
+    if (document.hidden) { nTimer = setTimeout(readNote, 1000); return; }
+    var turn = ++nTurn; call("POST", "/api/nota", function (s, d) { nGot(turn, s, d); }, nAsk());
+  }
+  $("nclose").onclick = function () { closeNote(); wake(); };
+  $("nplay").onclick = function () { var b = $("nbody"); if (!nRun && b.scrollTop >= b.scrollHeight - b.clientHeight - 2) b.scrollTop = 0; nPlay(!nRun); };
+  $("nclear").onclick = function () { nMark("todas", false); };
+  $("nbody").onclick = function (e) { if (nRun && !/button/i.test(e.target.tagName)) nPlay(false); };
+  [["nsmall", "nletra", -4], ["nbig", "nletra", 4], ["nslow", "nvel", -1], ["nfast", "nvel", 1]].forEach(function (k) {
+    $(k[0]).onclick = function () {
+      var b = $("nbody"), at = b.scrollTop / Math.max(1, b.scrollHeight);
+      pref(k[1], String((k[1] === "nvel" ? nSpeed() : nSize()) + k[2])); nLook();
+      if (k[1] === "nvel") { $("nplay").textContent = "Velocidad " + nSpeed(); clearTimeout(nTell); nTell = setTimeout(nName, 1000); } else { b.scrollTop = nPos = Math.round(at * b.scrollHeight); }
+    };
+  });
+  // Ventanas abiertas en el PC: tocar una la trae delante.
+  var winOpen = false, winTimer, winKeys = '', winRows = [], winIcons = {}, winArm = '', winArmTimer;
+  function openWins() { closeWins(); winOpen = viewing = true; wake(); closeMix(); rest(false); winKeys = '-'; $('wlist').innerHTML = '<p>Buscando ventanas…</p>'; $('winp').style.display = 'block'; readWins(); }
+  function closeWins() { if (!winOpen) return; winOpen = viewing = false; clearTimeout(winTimer); clearTimeout(winArmTimer); winArm = ''; $('winp').style.display = 'none'; }
+  function tellWin(what, id, then) { call('POST', '/api/ventanas/' + what, function (s, d) { fail(s, d); setTimeout(readWins, what === 'cerrar' ? 500 : 100); }, JSON.stringify({ id: id })); }
+  function winRow(o) {
+    var r = document.createElement('div'), g = document.createElement('button'), m = document.createElement('button'), x = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span'), im = document.createElement('img');
+    g.type = m.type = x.type = 'button'; g.className = 'goto'; m.className = 'min'; x.className = 'end'; im.alt = ''; im.style.display = 'none';
+    m.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg>'; x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+    g.appendChild(im); g.appendChild(b); g.appendChild(s); r.appendChild(g); r.appendChild(m); r.appendChild(x); $('wlist').appendChild(r);
+    g.onclick = function () { tellWin('ir', o.id); }; m.onclick = function () { tellWin('minimizar', o.id); };
+    x.onclick = function () {
+      if (winArm !== o.id) { winArm = o.id; x.className = 'end arm'; say('Toca otra vez para cerrarla'); clearTimeout(winArmTimer); winArmTimer = setTimeout(function () { winArm = ''; x.className = 'end'; }, 3000); return; }
+      winArm = ''; clearTimeout(winArmTimer); x.className = 'end'; tellWin('cerrar', o.id);
+    };
+    function icon(src) { if (src) { im.src = src; im.style.display = 'block'; } }
+    if (winIcons[o.programa]) icon(winIcons[o.programa]);
+    else call('POST', '/api/ventanas/icono', function (s, d) { if (s === 200 && d && d.png) { if (o.programa) winIcons[o.programa] = d.png; icon(d.png); } }, JSON.stringify({ id: o.id }));
+    return { show: function (n) {
+      r.className = n.activa ? 'win on' : 'win'; b.textContent = n.titulo; s.textContent = (n.programa || 'App de Windows') + (n.activa ? ' · Delante' : n.minimizada ? ' · Minimizada' : '');
+      m.style.visibility = n.minimizada ? 'hidden' : 'visible'; m.setAttribute('aria-label', 'Minimizar ' + n.titulo); x.setAttribute('aria-label', 'Cerrar ' + n.titulo);
+    } };
+  }
+  function readWins() {
+    clearTimeout(winTimer);
+    if (!winOpen) return;
+    if (document.hidden) { winTimer = setTimeout(readWins, 1000); return; }
+    call('GET', '/api/ventanas', function (s, d) {
+      if (!winOpen) return;
+      clearTimeout(winTimer); winTimer = setTimeout(readWins, s === 200 ? 1500 : 3000);
+      if (s !== 200 || !d) return fail(s, d);
+      var keys = d.map(function (o) { return o.id; }).join();
+      if (keys !== winKeys) { winKeys = keys; winArm = ''; $('wlist').innerHTML = d.length ? '' : '<p>No hay ventanas abiertas en el PC.</p>'; winRows = d.map(winRow); }
+      d.forEach(function (o, i) { winRows[i].show(o); });
+    });
+  }
+  $('wclose').onclick = function () { closeWins(); wake(); };
+  // Panel de OBS: escenas, sonido, directo y grabación, según lo que haya en OBS.
+  var obsOpen = false, obsTimer, obsNow = null, obsKeys = '', obsRows = [], obsArm = '', obsArmTimer;
+  // Problemas de OBS: cada uno se muestra una vez, hasta que se resuelva y vuelva a pasar.
+  var warned = [], warnTimer;
+  function hideWarn() { clearTimeout(warnTimer); $('warn').style.display = 'none'; }
+  function warn(list) {
+    var fresh = list.filter(function (t) { return warned.indexOf(t) < 0; });
+    warned = list;
+    if (!list.length) return hideWarn();
+    if (!fresh.length || pref('avisos') === 'no') return;
+    $('warn').textContent = fresh.join(' '); $('warn').style.display = 'block'; clearTimeout(warnTimer); warnTimer = setTimeout(hideWarn, 12000);
+    document.body.className = ''; if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  var obsTab = 0, itemKeys = '', transKeys = '', thumbs = {}, picTimer, picTurn = 0, picNext = 0, picRun = 0;
+  function showObsTab(n) {
+    obsTab = n; $('obody').scrollTop = 0;
+    [].forEach.call($('otabs').children, function (b, i) { b.className = i === n ? 'on' : ''; b.setAttribute('aria-pressed', i === n ? 'true' : 'false'); });
+    [].forEach.call(document.querySelectorAll('.opage'), function (p, i) { p.className = i === n ? 'opage on' : 'opage'; });
+    linkMeters();
+  }
+  // Medidores de sonido: solo se piden mientras se ve la pestaña Sonido.
+  var meters = null;
+  function linkMeters() {
+    var want = obsOpen && obsTab === 2;
+    if (want && !meters) meters = pipe('/api/obs/sonido', {}, {
+      state: function (t) { if (t) drawMeters([]); },
+      error: function () {},
+      data: function (d) { if (d.niveles) drawMeters(d.niveles); }
+    });
+    else if (!want && meters) { meters.close(); meters = null; }
+  }
+  function drawMeters(list) {
+    var by = {}, now = Date.now();
+    list.forEach(function (l) { by['x' + l[0]] = l; });
+    obsRows.forEach(function (r) {
+      var l = by['x' + r.name], db = l ? (r.quiet ? l[2] : l[1]) : -100, k = Math.max(0, Math.min(1, (db + 60) / 60));
+      r.level = list.length ? Math.max(k, r.level - 0.05) : 0; // baja poco a poco, como en OBS
+      r.cover.style.transform = 'scaleX(' + (1 - r.level).toFixed(3) + ')';
+      var t = r.quiet && db > -40 ? 'Entra sonido, pero está silenciado' : !r.quiet && db >= 0 ? 'Satura' : '';
+      if (t) r.tipAt = now;
+      if (t || now - r.tipAt > 1500) { if (r.tip.textContent !== t) r.tip.textContent = t; r.tip.style.display = t ? 'block' : 'none'; }
+    });
+  }
+  function drawPics() {
+    var on = pref('obs-imagen') !== 'no';
+    $('oarea').className = on ? 'pics' : ''; $('opics').className = on ? 'big wide sel' : 'big wide'; $('opics').lastChild.textContent = on ? 'Sí. Toca para ahorrar batería' : 'No. Toca para verlas'; $('opics').setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  // Pide una imagen y, cuando llega, la siguiente. Una de cada cuatro es la miniatura de una escena.
+  function loadPic(run) {
+    clearTimeout(picTimer);
+    if (!obsOpen || run !== picRun) return;
+    if (!obsNow || document.hidden || pref('obs-imagen') === 'no') { picTimer = setTimeout(function () { loadPic(run); }, 700); return; }
+    var list = obsNow.escenas, small = obsTab === 0 && list.length > 0 && picTurn++ % 4 !== 0 && (picTurn < list.length * 1.5 + 2 || picTurn % 4 === 2), name = small ? list[picNext++ % list.length] : obsNow.escena;
+    call('POST', '/api/obs/imagen', function (s, d) {
+      if (!obsOpen || run !== picRun) return;
+      if (s === 200 && d && d.imagen) { if (small) { thumbs[name] = d.imagen; drawThumb(name); } else $('oimg').src = d.imagen; }
+      picTimer = setTimeout(function () { loadPic(run); }, s === 200 ? 350 : 2000);
+    }, JSON.stringify({ nombre: name, valor: small ? 240 : 640 }));
+  }
+  function drawThumb(name) {
+    var i = obsNow ? obsNow.escenas.indexOf(name) : -1, b = i < 0 ? null : $('oscenes').children[i];
+    if (b && thumbs[name]) b.firstChild.style.backgroundImage = 'url(' + thumbs[name] + ')';
+  }
+  function obsBig(id, on, text, off) { var b = $(id); b.className = b.className.replace(/ (on|sel)\b/g, '') + (on ? id === 'opause' || id === 'orep' || id === 'ocam' || id === 'ostudio' ? ' sel' : ' on' : ''); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.lastChild.textContent = text; b.disabled = !!off; }
+  function comma(n) { return String(n).replace('.', ','); }
+  function obsChips(box, list, now, pick) {
+    box.innerHTML = '';
+    list.forEach(function (o) {
+      var c = document.createElement('div'), b = document.createElement('button'), on = o[0] === now;
+      b.type = 'button'; b.textContent = o[1]; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.onclick = function () { pick(o[0]); }; c.appendChild(b); box.appendChild(c);
+    });
+  }
+  function obsMore(d) {
+    var title = d.directo ? 'En directo ' + d.directoTiempo : d.grabando ? (d.pausa ? 'Grabación en pausa' : 'Grabando ' + d.grabandoTiempo) : 'OBS';
+    $('otitle').textContent = title; if (d.directo || (d.grabando && !d.pausa)) $('otitle').insertBefore(document.createElement('i'), $('otitle').firstChild);
+    $('ocut').style.display = d.estudio ? 'block' : 'none'; $('ocut').disabled = !d.previa || d.previa === d.escena;
+    obsBig('opause', d.pausa, !d.grabando ? 'No estás grabando' : d.pausa ? 'Toca para seguir' : 'Toca para pausar', !d.grabando);
+    obsBig('ocam', d.camara, d.camara === null ? 'No disponible en OBS' : d.camara ? 'Encendida' : 'Apagada', d.camara === null);
+    obsBig('orep', d.repeticion, d.repeticion === null ? 'Actívala en OBS' : d.repeticion ? 'Encendida' : 'Apagada', d.repeticion === null);
+    obsBig('osave', false, d.repeticion ? 'Los últimos segundos' : 'Enciende la repetición', !d.repeticion);
+    obsBig('ostudio', d.estudio, d.estudio ? 'Encendido' : 'Apagado');
+    $('oitemh').textContent = 'Elementos de ' + d.escenaElementos;
+    var keys = JSON.stringify([d.escenaElementos, d.elementos]);
+    if (keys !== itemKeys) {
+      itemKeys = keys; $('oitems').innerHTML = '';
+      d.elementos.forEach(function (o) {
+        var b = document.createElement('button'), s = document.createElement('span'), scene = d.escenaElementos;
+        b.type = 'button'; b.textContent = o.nombre; s.textContent = o.visible ? 'Visible' : 'Oculto'; b.appendChild(s);
+        b.className = o.visible ? 'on' : ''; b.setAttribute('aria-pressed', o.visible ? 'true' : 'false');
+        b.onclick = function () { tellObs('elemento', scene, o.visible ? 0 : 1, null, o.id); }; $('oitems').appendChild(b);
+      });
+      if (!d.elementos.length) { var p = document.createElement('p'); p.textContent = 'Esta escena no tiene elementos.'; $('oitems').appendChild(p); }
+    }
+    keys = JSON.stringify([d.transiciones, d.transicion, d.duracion]);
+    if (keys !== transKeys) {
+      transKeys = keys;
+      obsChips($('otrans'), d.transiciones.map(function (n) { return [n, n]; }), d.transicion, function (n) { tellObs('transicion', n, 1); });
+      $('otime').style.display = d.duracion === null ? 'none' : 'block';
+      var times = [300, 500, 1000, 2000]; if (d.duracion !== null && times.indexOf(d.duracion) < 0) times.push(d.duracion);
+      obsChips($('odur'), times.map(function (t) { return [t, comma(t / 1000) + ' s']; }), d.duracion, function (t) { tellObs('duracion', '', t); });
+    }
+    $('ostats').textContent = comma(d.fps) + ' fotogramas por segundo. OBS usa el ' + comma(d.cpu) + ' % del procesador. Quedan ' + comma(d.libresGB) + ' GB para grabar.' + (d.directo ? ' Subida: ' + d.kbps + ' kbps.' : '');
+  }
+  function openObs() { closeObs(); obsOpen = viewing = true; wake(); closeMix(); rest(false); obsKeys = itemKeys = transKeys = ''; thumbs = {}; obsNow = null; picTurn = picNext = 0; $('otitle').textContent = 'OBS'; $('oimg').removeAttribute('src'); showObsTab(0); drawPics(); $('owait').textContent = 'Conectando…'; $('oarea').style.display = $('otabs').style.display = 'none'; $('obsp').style.display = 'block'; readObs(); loadPic(++picRun); }
+  function closeObs() { if (!obsOpen) return; obsOpen = viewing = false; clearTimeout(obsTimer); clearTimeout(picTimer); obsArm = ''; linkMeters(); $('obsp').style.display = 'none'; }
+  function tellObs(what, name, v, done, id) { call('POST', '/api/obs/' + what, function (s, d) { fail(s, d); if (done) done(); else readObs(); }, JSON.stringify({ nombre: name, valor: v, id: id || 0 })); }
+  function readObs() {
+    clearTimeout(obsTimer);
+    if (!obsOpen) return;
+    if (document.hidden) { obsTimer = setTimeout(readObs, 1000); return; }
+    call('GET', '/api/obs', function (s, d) {
+      if (!obsOpen) return;
+      clearTimeout(obsTimer); obsTimer = setTimeout(readObs, s === 200 ? 1000 : 3000);
+      var ok = s === 200 && d && d.conectado;
+      $('oarea').style.display = $('otabs').style.display = ok ? 'block' : 'none';
+      $('owait').textContent = ok ? '' : s !== 200 ? (d && d.error) || 'Sin conexión con el PC' : 'OBS no está conectado. En el PC, pulsa «Conectar OBS» en la ventana de MiDeck.';
+      if (s === 401) return askPin(d && d.error);
+      obsNow = ok ? d : null; if (!ok) { obsKeys = ''; $('otitle').textContent = 'OBS'; return; }
+      $('olive').className = 'big' + (d.directo ? ' on' : '') + (obsArm === 'directo' ? ' arm' : ''); $('orec').className = 'big' + (d.grabando ? ' on' : '') + (obsArm === 'grabar' ? ' arm' : '');
+      $('olive').lastChild.textContent = d.directo ? d.directoTiempo : 'Toca para empezar'; $('orec').lastChild.textContent = d.grabando ? d.grabandoTiempo : 'Toca para empezar';
+      $('ostate').textContent = d.reconectando ? 'OBS está intentando reconectar…' : d.directo ? (d.perdiendo ? 'Se están perdiendo fotogramas. ' : '') + 'Perdidos: ' + String(d.perdidos).replace('.', ',') + ' %' : '';
+      $('ostate').className = d.reconectando || d.perdiendo ? 'bad' : '';
+      var keys = JSON.stringify([d.escenas, d.audio.map(function (a) { return a.nombre; })]);
+      if (keys !== obsKeys) {
+        obsKeys = keys; $('oscenes').innerHTML = $('oaudio').innerHTML = '';
+        d.escenas.forEach(function (n) {
+          var b = document.createElement('button'), t = document.createElement('span'); b.type = 'button'; t.textContent = n;
+          b.appendChild(document.createElement('div')); b.appendChild(t);
+          b.onclick = function () { tellObs(obsNow && obsNow.estudio ? 'previa' : 'escena', n, 1); }; $('oscenes').appendChild(b); drawThumb(n);
+        });
+        obsRows = d.audio.map(obsRow);
+      }
+      d.escenas.forEach(function (n, i) { var b = $('oscenes').children[i]; b.className = n === d.escena ? 'on' : n === d.previa ? 'next' : ''; b.setAttribute('aria-pressed', n === d.escena ? 'true' : 'false'); });
+      d.audio.forEach(function (a, i) { var r = obsRows[i]; r.quiet = a.silencio; r.el.className = a.silencio ? 'app muted' : 'app'; r.button.setAttribute('aria-pressed', a.silencio ? 'true' : 'false'); r.bar.show(a.volumen); });
+      obsMore(d);
+    });
+  }
+  function obsRow(a) {
+    var r = document.createElement('div'), b = document.createElement('button'), n = document.createElement('div'), me = { el: r, button: b, quiet: a.silencio, name: a.nombre, level: 0, tipAt: 0 };
+    r.className = 'app'; n.className = 'name'; n.textContent = a.nombre;
+    b.type = 'button'; b.setAttribute('aria-label', 'Silenciar ' + a.nombre);
+    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg><b></b>';
+    b.onclick = function () { tellObs('silencio', a.nombre, me.quiet ? 0 : 1); };
+    r.appendChild(b); r.appendChild(n); $('oaudio').appendChild(r);
+    var m = document.createElement('div'); m.className = 'meter'; m.setAttribute('aria-hidden', 'true'); me.cover = m.appendChild(document.createElement('i')); r.appendChild(m);
+    me.tip = r.appendChild(document.createElement('div')); me.tip.className = 'tip'; me.tip.style.display = 'none';
+    me.bar = slider(r, 'Volumen de ' + a.nombre, function (v, done) { tellObs('volumen', a.nombre, v, done); });
+    return me;
+  }
+  // Empezar o cortar un directo y detener la grabación piden un segundo toque.
+  function obsToggle(what, on) {
+    if ((what === 'directo' || on) && obsArm !== what) {
+      obsArm = what; $(what === 'directo' ? 'olive' : 'orec').className += ' arm'; say('Toca otra vez para confirmar');
+      clearTimeout(obsArmTimer); obsArmTimer = setTimeout(function () { obsArm = ''; readObs(); }, 3000);
+      return;
+    }
+    obsArm = ''; clearTimeout(obsArmTimer); tellObs(what, '', on ? 0 : 1);
+  }
+  $('olive').onclick = function () { if (obsNow) obsToggle('directo', obsNow.directo); };
+  $('orec').onclick = function () { if (obsNow) obsToggle('grabar', obsNow.grabando); };
+  $('warn').onclick = hideWarn;
+  $('oclose').onclick = function () { closeObs(); wake(); };
+  [].forEach.call($('otabs').children, function (b, i) { b.onclick = function () { showObsTab(i); }; });
+  $('ocut').onclick = function () { tellObs('pasar', '', 1); };
+  $('opause').onclick = function () { if (obsNow) tellObs('pausa', '', obsNow.pausa ? 0 : 1); };
+  $('ocam').onclick = function () { if (obsNow) tellObs('camara', '', obsNow.camara ? 0 : 1); };
+  $('orep').onclick = function () { if (obsNow) tellObs('repeticion', '', obsNow.repeticion ? 0 : 1); };
+  $('osave').onclick = function () { call('POST', '/api/obs/guardar', function (s, d) { if (s === 200) say('Repetición guardada'); else fail(s, d); }, '{}'); };
+  $('ostudio').onclick = function () { if (obsNow) tellObs('estudio', '', obsNow.estudio ? 0 : 1); };
+  $('opics').onclick = function () { pref('obs-imagen', pref('obs-imagen') === 'no' ? '' : 'no'); drawPics(); };
   // Visor NDI: pide un cuadro, lo muestra y entonces pide el siguiente, al ritmo que aguante el teléfono.
   var vstop = null, vturn = 0, vbarTimer;
   function bar(keep) {
@@ -585,12 +1413,12 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       on.state('Conectando…');
       var me = w = new WebSocket('ws://' + location.host + path);
       me.onopen = function () {
-        hello.pin = pin; me.send(JSON.stringify(hello)); on.state('');
+        hello.pin = pin; hello.telefono = phone; me.send(JSON.stringify(hello)); on.state('');
         clearInterval(ping); ping = setInterval(function () { if (document.hidden) me.close(); else if (me.readyState === 1) me.send('p'); }, 2000);
       };
       me.onmessage = function (e) {
         var d = JSON.parse(e.data); if (dead) return;
-        if (d.code === 401) askPin(d.error); else if (d.error) on.error(d.error);
+        if (d.code === 401) askPin(d.error); else if (d.error) on.error(d.error); else if (on.data) on.data(d);
       };
       me.onclose = function () { clearInterval(ping); if (dead) return; on.state('Sin conexión'); setTimeout(go, 1500); };
     }
@@ -688,22 +1516,23 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   $('mclose').onclick = function () { closeMidi(); wake(); };
 
   // Ratón táctil: junta los movimientos y los manda por una única conexión.
-  var tws = null, ton = false, tx = 0, ty = 0, tw = 0, ta = '', ttimer;
+  var tws = null, ton = false, tx = 0, ty = 0, tw = 0, th = 0, ta = '', ttimer, glide = 0;
   function emit(t) { return !!tws && tws.send(t); }
   function flush() {
     ttimer = 0;
     // Solo se manda la parte entera; el resto queda para el siguiente envío.
-    var x = tx < 0 ? Math.ceil(tx) : Math.floor(tx), y = ty < 0 ? Math.ceil(ty) : Math.floor(ty), v = tw < 0 ? Math.ceil(tw) : Math.floor(tw);
+    var x = tx < 0 ? Math.ceil(tx) : Math.floor(tx), y = ty < 0 ? Math.ceil(ty) : Math.floor(ty), v = tw < 0 ? Math.ceil(tw) : Math.floor(tw), s = th < 0 ? Math.ceil(th) : Math.floor(th);
     if (ta) { emit(ta); ta = ''; }
     if (x || y) { tx -= x; ty -= y; emit('m' + x + ',' + y); }
     if (v) { tw -= v; emit('w' + v); }
+    if (s) { th -= s; emit('h' + s); }
   }
   function soon() { if (!ttimer) ttimer = setTimeout(flush, 12); }
   function now(t) { clearTimeout(ttimer); flush(); emit(t); } // un clic va siempre después del movimiento pendiente
-  function openTouch() { viewing = ton = true; wake(); closeMix(); rest(false); $('touch').style.display = 'block'; linkTouch(); }
+  function openTouch() { $('tpad').className = $('tclicks').className = pref('zurdo') === 'si' ? 'zurdo' : ''; viewing = ton = true; wake(); closeMix(); rest(false); $('touch').style.display = 'block'; linkTouch(); }
   function closeTouch() {
     if (!ton) return;
-    viewing = ton = false; clearTimeout(ttimer); ttimer = tx = ty = tw = 0; ta = '';
+    viewing = ton = false; clearTimeout(ttimer); clearInterval(glide); ttimer = tx = ty = tw = th = 0; ta = '';
     if (tws) tws.close(); tws = null; $('ttext').blur(); $('touch').style.display = 'none';
   }
   function linkTouch() {
@@ -714,35 +1543,69 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     });
   }
   (function () {
-    var pad = $('tpad'), pts = {}, count = 0, most = 0, moved = 0, t0 = 0, tapAt = 0, drag = false, last = 0;
+    // Modo del gesto: '' sin decidir, 'strip' banda lateral, 'scroll', 'side', 'zoom' o 'done' si ya se ha usado.
+    var pad = $('tpad'), pts = {}, count = 0, most = 0, moved = 0, t0 = 0, tapAt = 0, drag = false, last = 0, mode = '', sx = 0, sy = 0, gap0 = 0, speed = 0, run = 0, way = 1, fast = 1;
+    function gap() { var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]]; return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
+    // Rueda vertical. Guarda la velocidad para seguir un poco al soltar.
+    function wheel(v) {
+      var t = Date.now(), dt = t - last; tw += v; run += v; soon();
+      if (dt >= 8) { speed = speed * .6 + run / dt * .4; run = 0; last = t; } // los dos dedos llegan casi a la vez
+    }
+    function coast() {
+      var v = Math.max(-60, Math.min(60, speed * 16));
+      if (Date.now() - last > 60 || Math.abs(v) < 8) return;
+      glide = setInterval(function () { v *= .94; if (Math.abs(v) < 1 || !ton) return clearInterval(glide); tw += v; soon(); }, 16);
+    }
     function down(e) {
       e.preventDefault(); if (document.activeElement === $('ttext')) $('ttext').blur();
       if (pts[e.pointerId]) return;
       if (pad.setPointerCapture) try { pad.setPointerCapture(e.pointerId); } catch (x) {}
       pts[e.pointerId] = { x: e.clientX, y: e.clientY }; count++;
+      clearInterval(glide); sx = sy = speed = run = 0;
       if (count === 1) {
+        var r = pad.getBoundingClientRect(), left = pad.className === 'zurdo';
+        mode = (left ? e.clientX - r.left : r.right - e.clientX) < 46 ? 'strip' : '';
+        way = pref('rueda') === 'si' ? -1 : 1; fast = parseFloat(pref('raton')) || 1;
         most = 1; moved = 0; t0 = last = Date.now();
         // Tocar y volver a tocar enseguida: doble clic, o arrastrar si no se suelta.
-        if (t0 - tapAt < 250) { drag = true; now('d'); }
-      } else most = Math.max(most, count);
+        if (!mode && t0 - tapAt < 250) { drag = true; now('d'); }
+      } else { most = Math.max(most, count); if (!drag && mode !== 'done') mode = ''; if (count === 2) gap0 = gap(); }
     }
     function move(e) {
       var p = pts[e.pointerId]; if (!p) return;
-      var dx = e.clientX - p.x, dy = e.clientY - p.y, t = Date.now(), d = Math.sqrt(dx * dx + dy * dy), g;
+      var dx = e.clientX - p.x, dy = e.clientY - p.y, t = Date.now(), d = Math.sqrt(dx * dx + dy * dy), g, n;
       p.x = e.clientX; p.y = e.clientY; moved += d;
       if (most === 1) {
         if (moved < 4) return; // el temblor de un toque no mueve el puntero
-        g = 1.4 + Math.min(2.6, d / Math.max(4, t - last) * 1.6); last = t; // más rápido, más lejos
+        if (mode === 'strip') return wheel(dy * 3 * way);
+        g = (1.4 + Math.min(2.6, d / Math.max(4, t - last) * 1.6)) * fast; last = t; // más rápido, más lejos
         tx += dx * g; ty += dy * g; soon();
-      } else if (most === 2 && count === 2 && moved > 8) { tw += dy * 1.5; soon(); } // cada dedo aporta la mitad
+      } else if (most === 2 && count === 2 && !drag) {
+        g = gap(); sx += dx / 2; sy += dy / 2;
+        if (!mode) {
+          n = Math.abs(sx) + Math.abs(sy); d = Math.abs(g - gap0);
+          if (n < 10 && d < 24) return;
+          mode = d > n * 1.5 ? 'zoom' : Math.abs(sx) > Math.abs(sy) * 1.5 ? 'side' : 'scroll'; last = t;
+        }
+        if (mode === 'scroll') wheel(dy * 1.5 * way); // cada dedo aporta la mitad
+        else if (mode === 'side') { th -= dx * 1.5 * way; soon(); }
+        else if (mode === 'zoom') { n = (g - gap0) / 30; n = n < 0 ? Math.ceil(n) : Math.floor(n); if (n) { gap0 += n * 30; now('z' + n); } }
+      } else if (most === 3 && count === 3 && !drag && !mode) {
+        sx += dx / 3; sy += dy / 3;
+        if (Math.abs(sx) < 40 && Math.abs(sy) < 40) return;
+        mode = 'done'; if (navigator.vibrate) navigator.vibrate(20);
+        now(Math.abs(sx) > Math.abs(sy) ? 'kAlt+Tab' : sy < 0 ? 'kWin+Tab' : 'kWin+D');
+      }
     }
     function up(e) {
       if (!pts[e.pointerId]) return;
       delete pts[e.pointerId]; if (--count) return;
-      var tap = e.type === 'pointerup' && moved < 12 && Date.now() - t0 < 300;
+      var tap = e.type === 'pointerup' && moved < 12 * most && Date.now() - t0 < 300 && (!mode || mode === 'strip');
       if (drag) { drag = false; tapAt = 0; now('u'); }
       else if (tap && most === 1) { tapAt = Date.now(); now('c1'); }
       else if (tap && most === 2) now('c2');
+      else if (tap && most === 3) now('c3');
+      else if (mode === 'strip' || mode === 'scroll') coast();
     }
     pad.addEventListener('pointerdown', down); pad.addEventListener('pointermove', move);
     pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
@@ -752,17 +1615,38 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     l.addEventListener('pointerdown', function (e) { e.preventDefault(); held = true; l.className = 'down'; now('d'); });
     l.addEventListener('pointerup', free); l.addEventListener('pointercancel', free); l.addEventListener('pointerleave', free);
     r.addEventListener('pointerdown', function (e) { e.preventDefault(); flash(r); now('c2'); });
+    // El botón central se puede mantener mientras otro dedo mueve, por ejemplo para girar la vista en Blender.
+    var c = $('tmid'), mid = false;
+    function freeMid() { if (mid) { mid = false; c.className = ''; now('U'); } }
+    c.addEventListener('pointerdown', function (e) { e.preventDefault(); mid = true; c.className = 'down'; now('D'); });
+    c.addEventListener('pointerup', freeMid); c.addEventListener('pointercancel', freeMid); c.addEventListener('pointerleave', freeMid);
+    // Una tecla que se repite mientras se mantiene pulsada.
+    function repeat(b, key) {
+      var wait = 0, again = 0;
+      function end() { clearTimeout(wait); clearInterval(again); }
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); end(); flash(b); now(key); wait = setTimeout(function () { again = setInterval(function () { if (ton) emit(key); else end(); }, 70); }, 450); });
+      b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('pointerleave', end);
+    }
+    [['Copiar', 'kCtrl+C'], ['Cortar', 'kCtrl+X'], ['Pegar', 'kCtrl+V'], ['Sel. todo', 'kCtrl+A'], ['Deshacer', 'kCtrl+Z'], ['Rehacer', 'kCtrl+Y'], ['Guardar', 'kCtrl+S'], ['Buscar', 'kCtrl+F'],
+      ['Ventana', 'kAlt+Tab', 'Cambiar de ventana'], ['Ver todas', 'kWin+Tab', 'Ver todas las ventanas'], ['Escritorio', 'kWin+D'], ['Inicio', 'kWin', 'Menú Inicio'], ['Zoom −', 'z-1', 'Alejar'], ['Zoom +', 'z1', 'Acercar'], ['Recargar', 'kF5'], ['Completa', 'kF11', 'Pantalla completa en el PC']].forEach(function (k) {
+      var d = document.createElement('div'), b = document.createElement('button'); b.type = 'button'; b.textContent = k[0]; if (k[2]) b.setAttribute('aria-label', k[2]);
+      b.onclick = function () { flash(b); now(k[1]); }; d.appendChild(b); $('tmore').appendChild(d);
+    });
+    function panel(name) {
+      name = $('touch').className === name ? '' : name; $('touch').className = name;
+      $('tkb').setAttribute('aria-pressed', name === 'keys'); $('tshort').setAttribute('aria-pressed', name === 'more');
+      if (name === 'keys') $('ttext').focus(); else $('ttext').blur();
+    }
+    $('tkb').onclick = function () { panel('keys'); };
+    $('tshort').onclick = function () { panel('more'); };
     [['tback', 'atras', 'c4'], ['tnext', 'adelante', 'c5']].forEach(function (k) {
       var b = $(k[0]); b.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[k[1]] + '</svg>'; b.onclick = function () { flash(b); now(k[2]); };
     });
     [['Esc', 'Esc'], ['Tab', 'Tab'], ['←', 'Izquierda'], ['↑', 'Arriba'], ['↓', 'Abajo'], ['→', 'Derecha'], ['Borrar', 'Backspace'], ['Intro', 'Enter']].forEach(function (k) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = k[0]; b.setAttribute('aria-label', k[1]);
-      b.onclick = function () { flash(b); now('k' + k[1]); }; $('tspecial').appendChild(b);
+      if (/Esc|Tab|Enter/.test(k[1])) b.onclick = function () { flash(b); now('k' + k[1]); }; else repeat(b, 'k' + k[1]);
+      $('tspecial').appendChild(b);
     });
-    $('tkb').onclick = function () {
-      var on = $('touch').className !== 'keys'; $('touch').className = on ? 'keys' : ''; $('tkb').setAttribute('aria-pressed', on);
-      if (on) $('ttext').focus(); else $('ttext').blur();
-    };
     $('tclose').onclick = function () { closeTouch(); wake(); };
     $('tform').onsubmit = function (e) {
       e.preventDefault(); var t = $('ttext').value;
@@ -778,6 +1662,17 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       else if (s !== 200) say(d && d.error ? d.error : 'Sin conexión con el PC');
       else if (d && typeof d.visor === 'string') openView(d.visor);
       else if (d && d.raton) openTouch();
+      else if (d && d.mensaje) { say(d.mensaje); if (d.pronto) read(function () {}); }
+      else if (d && d.panelobs) openObs();
+      else if (d && d.ventanas) openWins();
+      else if (d && d.control) openPc();
+      else if (d && d.panelatem) openAtem();
+      else if (d && d.pronto) setTimeout(function () { read(function () {}); }, 80);
+      else if (d && d.enviar) openShare();
+      else if (d && d.nota) openNote(d.nota);
+      else if (d && d.contador) openCount(d.contador);
+      else if (d && typeof d.cuenta === 'number') { if (last && last.datos) { last.datos[d.id] = { v: String(d.cuenta), alto: false }; refresh(); } }
+      else if (d && d.carpeta >= 0) enter(d.carpeta);
       else if (d && d.pantalla) openScreen(d.pantalla);
       else if (d && typeof d.midi === 'string') openMidi(d.midi);
     });
@@ -814,14 +1709,17 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     if (Date.now() - swiped < 400) return; // el clic que llega al terminar de deslizar
     var b = cells[i];
     wake();
-    if (buttons[i].confirmar && armed !== i) {
+    // Cancelar una cuenta atrás de energía no pide confirmación.
+    if (buttons[i].confirmar && armed !== i && !(buttons[i].energia && last && last.activos[buttons[i].id])) {
       armed = i; b.style.borderColor = '#fff'; say('Toca otra vez para confirmar');
       clearTimeout(armTimer); armTimer = setTimeout(function () { armed = -1; refresh(); }, 3000);
       return;
     }
     armed = -1;
+    if (buttons[i].carpeta >= 0) return enter(buttons[i].carpeta);
     flash(b); send(buttons[i].id);
   }
+  var macroSeen = -1; // último fallo de una macro larga que ya se dijo
   function read(done) {
     if (!polling) return;
     call('GET', '/api/estado', function (s, d) {
@@ -830,10 +1728,12 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       if (ok && d.version !== version) start(); // se guardaron cambios en el editor
       else {
         last = ok ? d : null; if (ok) timers(d);
+        if (ok) warn(d.avisos || []);
+        if (ok && d.macro) { if (macroSeen >= 0 && d.macro.id > macroSeen) { wake(); if (resting) rest(false); say(d.macro.texto); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } macroSeen = d.macro.id; }
         // Cambia de página solo cuando cambia el programa activo: así se puede elegir otra a mano.
         if (ok && d.pagina !== autoPage) {
           autoPage = d.pagina;
-          if (autoPage >= 0 && armed < 0) { if (resting) { wake(); rest(false); } if (autoPage !== page) show(autoPage); }
+          if (autoPage >= 0 && armed < 0 && !off[autoPage] && pref('seguir') !== 'no') { if (resting) { wake(); rest(false); } if (autoPage !== page) { show(autoPage); settle(); } }
         }
         refresh();
       }
@@ -860,7 +1760,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       if (s === 200 && !d.paginas) { $('login').style.display = 'block'; $('loginErr').textContent = 'Cierra MiDeck en el PC y ábrelo otra vez.'; }
       else if (s === 200) {
         try { localStorage.setItem('pin', pin); } catch (e) {}
-        $('login').style.display = 'none'; $('bar').style.display = $('vol').style.display = 'block'; $('tabs').style.display = ''; version = d.version; restAfter = d.reposo; var sig = typeof d.reposoVisor === 'string' ? d.reposoVisor : null, moved = sig !== restSignal; restSignal = sig; if (moved && resting) rest(true); last = null; theme(d.tema); setup(d.paginas); wake();
+        clearTimeout(waitTimer); $('login').style.display = 'none'; $('login').className = ''; $('bar').style.display = $('vol').style.display = 'block'; $('tabs').style.display = ''; version = d.version; base = d; var sig = typeof d.reposoVisor === 'string' ? d.reposoVisor : null, moved = sig !== restSignal; restSignal = sig; if (moved && resting) rest(true); last = null; apply(); setup(d.paginas); settle(); offer(true); wake();
         if (!polling) { polling = true; poll(); }
       } else if (s === 401 || s === 429) askPin(pin ? d && d.error : '');
       else { say(d && d.error ? d.error : 'Sin conexión con el PC'); setTimeout(start, 3000); }
@@ -878,13 +1778,15 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     var deck = $('deck'), x0 = 0, y0 = 0, t0 = 0;
     function down(x, y) { x0 = x; y0 = y; t0 = Date.now(); }
     function up(x, y) {
-      var dx = x - x0, dy = y - y0, to = page + (dx < 0 ? 1 : -1);
+      var dx = x - x0, dy = y - y0, way = dx < 0 ? 1 : -1, to = page + way;
       if (!t0) return;
       t0 = 0;
       if (Math.abs(dx) + Math.abs(dy) < 30) return; // un toque normal
       swiped = Date.now(); wake();
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      if (to >= 0 && to < pages.length) show(to);
+      if (pages[page].padre >= 0) { if (way < 0) leave(); return; }
+      while (to >= 0 && to < pages.length && (pages[to].padre >= 0 || off[to])) to += way;
+      if (to >= 0 && to < pages.length) go(to);
     }
     if (window.PointerEvent) {
       deck.addEventListener('pointerdown', function (e) { if (e.isPrimary !== false) down(e.clientX, e.clientY); });
@@ -895,6 +1797,39 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       deck.addEventListener('touchend', function (e) { up(e.changedTouches[0].clientX, e.changedTouches[0].clientY); });
     }
   })();
+  // Botón Atrás del teléfono: cierra lo que esté abierto o vuelve a la página de botones anterior.
+  // Cada apertura y cada cambio de página a mano deja una entrada en el historial. Al cerrar con "Cerrar",
+  // la entrada queda como sobrante (dead): se reutiliza en la próxima apertura o se salta al volver.
+  var panels = ['setp', 'how', 'sharep', 'notep', 'countp', 'pcp', 'atemp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
+  function anyOpen() { return panels.some(function (id) { return $(id).style.display === 'block'; }); }
+  function note(s, add) { try { history[add ? 'pushState' : 'replaceState'](s, ''); } catch (e) {} }
+  function settle() { var s = history.state || {}, on = anyOpen(); note({ page: page, open: on && !!s.open, dead: !on && !!(s.dead || s.open) }); }
+  function mark(on) { var s = history.state || {}; note({ page: page, open: on }, !(s.dead || s.open)); }
+  function go(n) { var old = page; show(n); if (page !== old) mark(false); }
+  // Abrir una carpeta deja una entrada marcada (up): volver la gasta, para que el botón Atrás no la abra otra vez.
+  var leaving = false;
+  function enter(n) { if (n === page || n >= pages.length) return; go(n); note({ page: page, up: true }); }
+  function leave() {
+    var s = history.state || {};
+    if (s.page === page && (s.up || s.dead)) { leaving = true; history.back(); return; }
+    leaving = false; if (pages[page].padre >= 0) show(pages[page].padre); note({ page: page });
+  }
+  function sync() { var s = history.state || {}, on = anyOpen(); if (on && !s.open) mark(true); else if (!on && s.open) settle(); }
+  if (window.MutationObserver) {
+    var watcher = new MutationObserver(sync);
+    panels.forEach(function (id) { watcher.observe($(id), { attributes: true, attributeFilter: ['style'] }); });
+  }
+  window.onpopstate = function (e) {
+    var s = e.state;
+    if (!s || typeof s.page !== 'number' || !pages.length) return;
+    if (leaving && s.page === page) return leave();
+    leaving = false;
+    if (anyOpen()) {
+      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeCount(); closePc(); closeAtem(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
+      note({ page: page, dead: !!s.dead });
+    } else if (s.page !== page && s.page < pages.length) { show(s.page); wake(); }
+    else history.back(); // entrada sobrante: no cambia nada, sigue hacia atrás
+  };
   window.onresize = function () { layout(); fit(); };
   document.oncontextmenu = function () { return false; };
   // Mueve la imagen unos píxeles cada minuto para no marcar la pantalla AMOLED.

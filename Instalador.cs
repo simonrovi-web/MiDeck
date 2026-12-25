@@ -13,12 +13,12 @@ using WF = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Instalador de MiDeck")]
 [assembly: AssemblyProduct("MiDeck")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyVersion("4.1.0.0")]
+[assembly: AssemblyFileVersion("4.1.0.0")]
 
 static class Setup
 {
-    public const string Version = "2.0.0";
+    public const string Version = "4.1.0";
 #if PRUEBA
     const string Id = "MiDeck prueba"; // para probar sin tocar una instalación real
 #else
@@ -28,7 +28,8 @@ static class Setup
     const string UninstallKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + Id;
     const string Uninstaller = "Desinstalar.exe", Res = "app/", New = ".nuevo";
     // Datos del usuario: nunca se sobrescriben y solo se borran si lo pide.
-    static readonly string[] Data = { "config.json", "pin.txt", "config.respaldo.json" };
+    static readonly string[] Data = { "config.json", "pin.txt", "config.respaldo.json", "telefonos.json", "notas.json", "contadores.json" };
+    static readonly string[] Folders = { "imagenes", "sonidos", "contadores" };
 
     public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Id);
     static readonly string Exe = Path.Combine(Dir, "MiDeck.exe");
@@ -119,8 +120,17 @@ static class Setup
 
             CloseAll();
             if (import != null && !HasData)
+            {
                 foreach (string d in Data)
                     if (File.Exists(Path.Combine(import, d))) File.Copy(Path.Combine(import, d), Path.Combine(Dir, d), true);
+                foreach (string folder in Folders)
+                {
+                    string own = Path.Combine(import, folder);
+                    if (!Directory.Exists(own)) continue;
+                    Directory.CreateDirectory(Path.Combine(Dir, folder));
+                    foreach (string f in Directory.GetFiles(own)) if (Mine(f)) File.Copy(f, Path.Combine(Dir, folder, Path.GetFileName(f)), true);
+                }
+            }
             foreach (string name in files)
             {
                 string to = Path.Combine(Dir, name);
@@ -160,6 +170,9 @@ static class Setup
         Process.Start(new ProcessStartInfo(Exe) { WorkingDirectory = Dir, UseShellExecute = false });
     }
 
+    // Archivos guardados por MiDeck: imágenes y sonidos, con una huella de 16 cifras por nombre, y contadores para OBS.
+    static bool Mine(string f) { return System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(f), "^([0-9a-f]{16}\\.(png|mp3|wav|wma)|contador-[0-9a-z]{6,12}\\.txt)\\z"); }
+
     public static void Uninstall(bool data)
     {
         CloseAll();
@@ -169,7 +182,17 @@ static class Setup
             string name = res.StartsWith(Res) ? res.Substring(Res.Length) : null;
             if (name != null && Array.IndexOf(Data, name) < 0) Remove(Path.Combine(Dir, name));
         }
-        if (data) foreach (string d in Data) Remove(Path.Combine(Dir, d));
+        if (data)
+        {
+            foreach (string d in Data) Remove(Path.Combine(Dir, d));
+            foreach (string folder in Folders)
+            {
+                string own = Path.Combine(Dir, folder);
+                if (!Directory.Exists(own)) continue;
+                foreach (string f in Directory.GetFiles(own)) if (Mine(f)) Remove(f);
+                if (Directory.GetFileSystemEntries(own).Length == 0) Directory.Delete(own);
+            }
+        }
         File.Delete(MenuLink);
         File.Delete(DesktopLink);
         string run = RunValue();

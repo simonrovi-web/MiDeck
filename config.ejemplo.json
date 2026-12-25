@@ -33,7 +33,12 @@
           "icono": "copiar",
           "color": "#4da3ff",
           "tipo": "teclas",
-          "valor": "Ctrl+C", "largo": { "texto": "Cortar", "tipo": "teclas", "valor": "Ctrl+X" }
+          "valor": "Ctrl+C",
+          "largo": {
+            "texto": "Cortar",
+            "tipo": "teclas",
+            "valor": "Ctrl+X"
+          }
         },
         {
           "texto": "Pegar",
@@ -47,7 +52,12 @@
           "icono": "deshacer",
           "color": "#4da3ff",
           "tipo": "teclas",
-          "valor": "Ctrl+Z", "largo": { "texto": "Rehacer", "tipo": "teclas", "valor": "Ctrl+Y" }
+          "valor": "Ctrl+Z",
+          "largo": {
+            "texto": "Rehacer",
+            "tipo": "teclas",
+            "valor": "Ctrl+Y"
+          }
         },
         {
           "texto": "Anterior",
@@ -205,6 +215,13 @@
           "icono": "ojo",
           "color": "#4da3ff",
           "tipo": "visor",
+          "valor": ""
+        },
+        {
+          "texto": "Panel OBS",
+          "icono": "mezcla",
+          "color": "#ff4d5e",
+          "tipo": "panelobs",
           "valor": ""
         }
       ],
