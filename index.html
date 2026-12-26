@@ -132,6 +132,11 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #abody #ago .on { background: #ffc457; border-color: #ffc457; color: #000; }
 #abody #astyle button { height: 44px; font-size: 14px; } #astyle button.on { border-color: #f2f3f5; font-weight: 600; }
 #akeys button { font-size: 14px; } #akeys button.on { background: #ff4d5e; border-color: #ff4d5e; color: #000; } #akeys button.arm { border-color: #fff; }
+#abar { position: relative; clear: both; height: 60px; margin: 0 1%; border: 2px solid #a3a8b0; border-radius: 10px; background: #111317; overflow: hidden; touch-action: none; -ms-touch-action: none; }
+#abar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #ffc457; pointer-events: none; } #abar span { position: absolute; left: 0; right: 0; line-height: 56px; text-align: center; font-size: 15px; pointer-events: none; }
+#abar.moving span { visibility: hidden; }
+#abody #arate button { height: 44px; width: 23%; font-size: 14px; } #arate button.on { border-color: #f2f3f5; font-weight: 600; }
+#amacl button.on { background: #ffc457; border-color: #ffc457; color: #000; } #auxs button.on { background: #4da3ff; border-color: #4da3ff; color: #000; }
 #abody #amore { width: 98%; height: 44px; margin-top: 12px; font-size: 14px; color: #a3a8b0; }
 @media (min-width: 600px) and (orientation: landscape) { #abody button { width: 14.66%; } #abody #astyle button, #abody #akeys button { width: 23%; } }
 /* Control del PC */
@@ -205,6 +210,9 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #oitems button { position: relative; display: block; width: 98%; height: 52px; margin: 4px 1%; padding: 0 84px 0 14px; border: 2px solid #2a2e35; border-radius: 12px; background: #111317; color: #a3a8b0; font: inherit; font-size: 15px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
 #oitems button span { position: absolute; right: 14px; top: 0; line-height: 48px; font-size: 13px; }
 #oitems button.on { color: #f2f3f5; border-color: #3ecf8e; } #oitems button.on span { color: #3ecf8e; }
+.ovid { clear: both; padding: 10px 1% 0; overflow: hidden; } .ovid b { display: block; font-size: 15px; line-height: 22px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ovid span { font-size: 13px; line-height: 20px; color: #a3a8b0; }
+.ovid button { float: left; width: 32%; height: 48px; margin: 4px 2% 0 0; padding: 0 2px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 14px; outline: none; } .ovid button:last-child { margin-right: 0; width: 31%; } .ovid button.on { border-color: #3ecf8e; }
+.ovid textarea { display: block; width: 100%; height: 64px; padding: 8px 10px; border: 2px solid #555b64; border-radius: 10px; background: #111317; color: #fff; font: inherit; font-size: 16px; line-height: 21px; outline: none; resize: none; } #otexts .ovid button { width: 49%; } #otexts .ovid button:last-child { width: 49%; }
 #obsp .chips { margin: 0; } #obsp .chips button { height: 44px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 14px; outline: none; }
 #obsp .chips button.on { border-color: #f2f3f5; font-weight: 600; }
 #owait { position: absolute; left: 24px; right: 24px; top: 40%; text-align: center; color: #a3a8b0; font-size: 16px; line-height: 24px; }
@@ -415,7 +423,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div class="two"><button id="shcopy" type="button">Copiar aquí</button><button id="shlink" type="button">Abrir enlace</button></div>
 <div id="shpick"><button type="button" tabindex="-1">Enviar fotos al PC</button><input id="shfile" type="file" accept="image/*" multiple aria-label="Enviar fotos al PC"></div>
 <div id="shbar"><i></i></div><p id="shnote"></p></div></div>
-<div id="atemp"><div class="head"><span id="atitle">ATEM</span><button id="aclose" type="button">Cerrar</button></div><div id="abody"><p id="await"></p><div id="aall"><h3>Programa</h3><div id="apgm"></div><h3>Previo</h3><div id="apvw"></div><div id="ago"><button id="acut" type="button">CUT</button><button id="aauto" type="button">AUTO</button></div><h3>Transición</h3><div id="astyle"></div><h3>Rótulos y negro</h3><div id="akeys"></div><button id="amore" type="button"></button></div></div></div>
+<div id="atemp"><div class="head"><span id="atitle">ATEM</span><button id="aclose" type="button">Cerrar</button></div><div id="abody"><p id="await"></p><div id="aall"><h3>Programa</h3><div id="apgm"></div><h3>Previo</h3><div id="apvw"></div><div id="ago"><button id="acut" type="button">CUT</button><button id="aauto" type="button">AUTO</button></div><h3>Palanca</h3><div id="abar"><i></i><span>Arrastra hacia la derecha</span></div><h3>Transición</h3><div id="astyle"></div><h3>Duración</h3><div id="arate"></div><h3>Rótulos y negro</h3><div id="akeys"></div><div id="amacs"><h3>Macros del ATEM</h3><div id="amacl"></div></div><div id="auxs"></div><button id="amore" type="button"></button></div></div></div>
 <div id="pcp"><div class="head"><span>Control del PC</span><button id="pcclose" type="button">Cerrar</button></div><div id="pcbody"><p id="pcwait">Leyendo el PC…</p><div id="pcall"><h3>Suena por</h3><div id="pcout"></div><h3>Micrófono</h3><div id="pcmic"></div><h3>Brillo</h3><div id="pclum"></div><h3>Programas abiertos</h3><div id="pcapps"></div></div></div></div>
 <div id="checkp"><div class="head"><span>Antes de emitir</span><button id="kclose" type="button">Cerrar</button></div><div id="kbody"><div class="in"><p id="ksum"></p><div id="krows"></div><div id="kgo"><button id="krec" type="button"></button><button id="klive" type="button"></button></div></div></div></div>
 <div id="countp"><div class="head"><span id="ctitle"></span><button id="cclose" type="button">Cerrar</button></div><div id="cbody"><div id="cnum"></div><button id="cminus" type="button" aria-label="Restar uno">−1</button><button id="cplus" type="button" aria-label="Sumar uno">+1</button><button id="czero" type="button">Poner a cero</button></div></div>
@@ -427,9 +435,9 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div id="obsp"><div class="head"><span id="otitle">OBS</span><button id="oclose" type="button">Cerrar</button></div><div id="owait"></div>
   <div id="oarea"><div id="opic"><img id="oimg" alt="Lo que emite OBS"></div><div id="obody">
     <div class="opage on"><button id="olive" class="big" type="button">Directo<span></span></button><button id="orec" class="big" type="button">Grabar<span></span></button><div id="ostate"></div><button id="ocut" class="big wide" type="button">Pasar al aire</button><div id="oscenes"></div></div>
-    <div class="opage"><h2 id="oitemh"></h2><div id="oitems"></div></div>
+    <div class="opage"><h2 id="oitemh"></h2><div id="oitems"></div><div id="ovids"></div><div id="otexts"></div></div>
     <div class="opage"><div id="oaudio"></div><p>Al hablar, la barra fina del micrófono debería llegar al amarillo sin quedarse en el rojo.</p></div>
-    <div class="opage"><h2>Grabación y cámara</h2><button id="opause" class="big" type="button">Pausar<span></span></button><button id="ocam" class="big" type="button">Cámara virtual<span></span></button><button id="orep" class="big" type="button">Repetición<span></span></button><button id="osave" class="big" type="button">Guardar repetición<span></span></button>
+    <div class="opage"><h2>Grabación y cámara</h2><button id="opause" class="big" type="button">Pausar<span></span></button><button id="ocam" class="big" type="button">Cámara virtual<span></span></button><button id="orep" class="big" type="button">Repetición<span></span></button><button id="osave" class="big" type="button">Guardar repetición<span></span></button><button id="oshot" class="big wide" type="button">Capturar lo que está al aire<span>Se guarda junto a tus grabaciones</span></button>
       <h2>Modo estudio</h2><button id="ostudio" class="big wide" type="button">Preparar antes de emitir<span></span></button>
       <h2>Transición</h2><div id="otrans" class="chips"></div><div id="otime"><h2>Duración</h2><div id="odur" class="chips"></div></div>
       <h2>Este teléfono</h2><button id="opics" class="big wide" type="button">Imágenes en vivo<span></span></button>
@@ -1047,23 +1055,65 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   // Panel del ATEM: programa, previo, transiciones y rótulos.
   var atOpen = false, atTimer, atTurn = 0, atKeys = "", atAll = false, atNow = null, atArm = 0;
   function openAtem() { closeAtem(); atOpen = viewing = true; wake(); closeMix(); rest(false); atKeys = ""; atNow = null; $("atitle").textContent = "ATEM"; $("await").textContent = "Conectando…"; $("await").style.display = "block"; $("aall").style.display = "none"; $("abody").scrollTop = 0; $("atemp").style.display = "block"; readAtem(); }
-  function closeAtem() { if (!atOpen) return; atOpen = viewing = false; atTurn++; clearTimeout(atTimer); clearTimeout(atArm); atArm = 0; $("atemp").style.display = "none"; }
+  function closeAtem() { if (!atOpen) return; atOpen = viewing = false; atTurn++; clearTimeout(atTimer); clearTimeout(atArm); atArm = 0; barHeld = false; barWant = -1; $("atemp").style.display = "none"; }
   function tellAtem(what) { wake(); atTurn++; clearTimeout(atTimer); call("POST", "/api/atem", function (s, d) { fail(s, d); clearTimeout(atTimer); if (atOpen) atTimer = setTimeout(readAtem, 40); }, JSON.stringify({ que: what })); }
   function atBtn(box, text, go) { var b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = go; $(box).appendChild(b); return b; }
   function atLit(box, i, on) { var b = $(box).children[i]; b.className = on ? "on" : b.className === "arm" ? "arm" : ""; b.setAttribute("aria-pressed", on ? "true" : "false"); }
   function calmAtem() { clearTimeout(atArm); atArm = 0; var b = $("akeys").lastChild; if (b) { b.className = b.className === "arm" ? "" : b.className; b.textContent = "Fundir a negro"; } }
   function buildAtem(d, shown) {
-    calmAtem(); ["apgm", "apvw", "astyle", "akeys"].forEach(function (n) { $(n).innerHTML = ""; });
+    calmAtem(); ["apgm", "apvw", "astyle", "akeys", "arate", "amacl", "auxs"].forEach(function (n) { $(n).innerHTML = ""; });
     shown.forEach(function (f) { atBtn("apgm", f.nombre, function () { tellAtem("programa:" + f.id); }); atBtn("apvw", f.nombre, function () { tellAtem("previo:" + f.id); }); });
     ["Mezcla", "Dip", "Cortinilla"].forEach(function (t, i) { atBtn("astyle", t, function () { tellAtem("estilo:" + i); }); });
     d.key.forEach(function (x, i) { atBtn("akeys", "Key " + (i + 1), function () { tellAtem("key:" + (i + 1) + (atNow.key[i] ? ":no" : ":si")); }); });
     d.dsk.forEach(function (x, i) { atBtn("akeys", "DSK " + (i + 1), function () { tellAtem("dsk:" + (i + 1) + (atNow.dsk[i] ? ":no" : ":si")); }); });
+    d.dsk.forEach(function (x, i) { atBtn("akeys", "DSK " + (i + 1) + " suave", function () { tellAtem("rotulo:" + (i + 1) + (atNow.dsk[i] ? ":no" : ":si")); }); });
+    atTimes(d).forEach(function (t) { atBtn("arate", comma(t / 1000) + " s", function () { tellAtem("duracion:" + t); }); });
+    d.macros.forEach(function (m) { atBtn("amacl", m.nombre, function () { tellAtem("macro:" + m.id); }); });
+    if (d.macros.length) { atBtn("amacl", "Seguir", function () { tellAtem("macro:seguir"); }); atBtn("amacl", "Parar", function () { tellAtem("macro:parar"); }); }
+    $("amacs").style.display = d.macros.length ? "block" : "none";
+    d.aux.forEach(function (a) {
+      var h = document.createElement("h3"), x = document.createElement("div"); h.textContent = d.aux.length > 1 ? "Salida auxiliar " + a.id : "Salida auxiliar"; x.id = "aux" + a.id; $("auxs").appendChild(h); $("auxs").appendChild(x);
+      atOuts(d, a).forEach(function (f) { atBtn(x.id, f.nombre, function () { tellAtem("aux:" + a.id + ":" + f.id); }); });
+    });
     var b = atBtn("akeys", "Fundir a negro", function () {
       if (atNow.negro || atNow.fundiendo) { calmAtem(); tellAtem("negro:no"); return; }
       if (atArm) { calmAtem(); tellAtem("negro:si"); return; }
       b.className = "arm"; b.textContent = "¿Seguro?"; atArm = setTimeout(calmAtem, 3000);
     });
   }
+  function atTimes(d) { var t = [500, 1000, 1500, 2000]; if (d.duracion !== null && t.indexOf(d.duracion) < 0) t.push(d.duracion); return t; }
+  function atOuts(d, a) { return d.auxfuentes.filter(function (f) { return atAll || f.camara || f.id === a.fuente; }); }
+  // Palanca: cuenta lo que se mueve el dedo, así tocarla sin querer no cambia nada. Al llegar al final hay que soltar.
+  var barAt = 0, barX = 0, barFrom = 0, barHeld = false, barWant = -1, barBusy = false;
+  function putBar(v) { $("abar").firstChild.style.width = v / 100 + "%"; $("abar").className = v ? "moving" : ""; }
+  function sendBar() {
+    if (barBusy || barWant < 0) return;
+    var v = barWant; barWant = -1; barBusy = true;
+    call("POST", "/api/atem", function (s, d) {
+      barBusy = false; fail(s, d); if (s !== 200) { barHeld = false; barWant = -1; }
+      if (v === 10000) { barWant = -1; barAt = 0; atTurn++; clearTimeout(atTimer); if (atOpen) atTimer = setTimeout(readAtem, 150); }
+      sendBar();
+    }, JSON.stringify({ que: "barra:" + v }));
+  }
+  function barDown(x) { if (!atNow || barBusy) return; wake(); barHeld = true; barX = x; barFrom = barAt; }
+  function barMove(x) {
+    if (!barHeld) return;
+    var v = Math.round(Math.max(0, Math.min(10000, barFrom + (x - barX) / ($("abar").clientWidth * 0.85) * 10000)));
+    if (v === barAt) return;
+    barAt = v; putBar(v); barWant = v; if (v === 10000) barHeld = false; sendBar();
+  }
+  function barUp() { barHeld = false; }
+  (function (b) {
+    if (window.PointerEvent) {
+      b.addEventListener("pointerdown", function (e) { try { b.setPointerCapture(e.pointerId); } catch (x) {} barDown(e.clientX); });
+      b.addEventListener("pointermove", function (e) { barMove(e.clientX); });
+      b.addEventListener("pointerup", barUp); b.addEventListener("pointercancel", barUp);
+    } else {
+      b.addEventListener("touchstart", function (e) { e.preventDefault(); barDown(e.touches[0].clientX); });
+      b.addEventListener("touchmove", function (e) { e.preventDefault(); barMove(e.touches[0].clientX); });
+      b.addEventListener("touchend", barUp); b.addEventListener("touchcancel", barUp);
+    }
+  })($("abar"));
   function readAtem() {
     clearTimeout(atTimer);
     if (!atOpen) return;
@@ -1079,12 +1129,18 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       atNow = d;
       // Lo que esté en el aire o en previo se ve siempre, aunque no sea una cámara.
       var shown = d.fuentes.filter(function (f) { return atAll || f.camara || f.id === d.programa || f.id === d.previo; });
-      var keys = JSON.stringify([shown, d.key.length, d.dsk.length]);
+      var keys = JSON.stringify([shown, d.key.length, d.dsk.length, d.macros, atTimes(d), d.aux.map(function (a) { return [a.id, atOuts(d, a)]; })]);
       if (keys !== atKeys) { atKeys = keys; buildAtem(d, shown); }
       shown.forEach(function (f, i) { atLit("apgm", i, f.id === d.programa || (d.transicion && f.id === d.previo)); atLit("apvw", i, f.id === d.previo); });
       [0, 1, 2].forEach(function (i) { atLit("astyle", i, d.estilo === i); });
       d.key.forEach(function (x, i) { atLit("akeys", i, x); }); d.dsk.forEach(function (x, i) { atLit("akeys", d.key.length + i, x); });
-      atLit("akeys", d.key.length + d.dsk.length, d.negro || d.fundiendo);
+      d.dsk.forEach(function (x, i) { atLit("akeys", d.key.length + d.dsk.length + i, x); });
+      atLit("akeys", d.key.length + 2 * d.dsk.length, d.negro || d.fundiendo);
+      atTimes(d).forEach(function (t, i) { atLit("arate", i, t === d.duracion); });
+      d.macros.forEach(function (m, i) { atLit("amacl", i, m.id === d.macro); });
+      if (d.macros.length) { $("amacl").children[d.macros.length].style.display = d.esperando ? "" : "none"; $("amacl").lastChild.style.display = d.macro >= 0 ? "" : "none"; }
+      d.aux.forEach(function (a) { atOuts(d, a).forEach(function (f, i) { atLit("aux" + a.id, i, f.id === a.fuente); }); });
+      if (!barHeld && !barBusy) { barAt = d.barra; putBar(d.barra); }
       $("aauto").className = d.transicion ? "on" : ""; $("amore").textContent = atAll ? "Mostrar solo las cámaras" : "Mostrar todas las fuentes";
     });
   }
@@ -1419,7 +1475,40 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       b.onclick = function () { pick(o[0]); }; c.appendChild(b); box.appendChild(c);
     });
   }
+  // Vídeos y textos de OBS. Solo se rehacen si cambian sus nombres, para no borrar lo que se está escribiendo.
+  var mediaKeys = "", mediaRows = [], textRows = [];
+  function clock(ms) { var s = Math.floor(ms / 1000), m = Math.floor(s / 60); s = s % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+  function obsBox(box, name) { var r = document.createElement("div"), b = document.createElement("b"); r.className = "ovid"; b.textContent = name; r.appendChild(b); $(box).appendChild(r); return r; }
+  function obsBtn(r, text, go) { var b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = go; r.appendChild(b); return b; }
+  function obsHead(box, text) { var h = document.createElement("h2"); h.textContent = text; $(box).appendChild(h); }
+  function obsMedia(d) {
+    var keys = JSON.stringify([d.videos, d.textos].map(function (l) { return l.map(function (o) { return o.nombre; }); }));
+    if (keys !== mediaKeys) {
+      mediaKeys = keys; $("ovids").innerHTML = $("otexts").innerHTML = "";
+      if (d.videos.length) obsHead("ovids", "Vídeos y música");
+      mediaRows = d.videos.map(function (o) {
+        var r = obsBox("ovids", o.nombre), me = { time: document.createElement("span") }; r.appendChild(me.time); r.appendChild(document.createElement("br"));
+        me.play = obsBtn(r, "", function () { tellObs("video", o.nombre, me.on ? 0 : 1); });
+        obsBtn(r, "Desde el inicio", function () { tellObs("video", o.nombre, 2); }); obsBtn(r, "Parar", function () { tellObs("video", o.nombre, 3); });
+        return me;
+      });
+      if (d.textos.length) obsHead("otexts", "Textos en pantalla");
+      textRows = d.textos.map(function (o) {
+        var r = obsBox("otexts", o.nombre), t = document.createElement("textarea"), me = { el: t, now: o.texto };
+        t.maxLength = 1000; t.setAttribute("aria-label", "Texto de " + o.nombre); t.value = o.texto; r.appendChild(t);
+        me.put = obsBtn(r, "Poner en pantalla", function () {
+          var v = t.value; t.blur(); wake();
+          call("POST", "/api/obs/texto", function (s, a) { if (s === 200) { me.now = v; say("Texto cambiado"); } else fail(s, a); }, JSON.stringify({ nombre: o.nombre, texto: v }));
+        });
+        obsBtn(r, "Dejar como estaba", function () { t.value = me.now; });
+        return me;
+      });
+    }
+    d.videos.forEach(function (o, i) { var r = mediaRows[i]; r.on = o.suena; r.play.textContent = o.suena ? "Pausar" : "Reproducir"; r.play.className = o.suena ? "on" : ""; r.time.textContent = (o.suena ? "En marcha" : o.pausa ? "En pausa" : "Parado") + (o.dura > 0 && (o.suena || o.pausa) ? ", quedan " + clock(Math.max(0, o.dura - o.va)) : ""); });
+    d.textos.forEach(function (o, i) { var r = textRows[i]; if (r.el.value === r.now && document.activeElement !== r.el) r.el.value = o.texto; r.now = o.texto; });
+  }
   function obsMore(d) {
+    obsMedia(d);
     var title = d.directo ? 'En directo ' + d.directoTiempo : d.grabando ? (d.pausa ? 'Grabación en pausa' : 'Grabando ' + d.grabandoTiempo) : 'OBS';
     $('otitle').textContent = title; if (d.directo || (d.grabando && !d.pausa)) $('otitle').insertBefore(document.createElement('i'), $('otitle').firstChild);
     $('ocut').style.display = d.estudio ? 'block' : 'none'; $('ocut').disabled = !d.previa || d.previa === d.escena;
@@ -1450,7 +1539,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     }
     $('ostats').textContent = comma(d.fps) + ' fotogramas por segundo. OBS usa el ' + comma(d.cpu) + ' % del procesador. Quedan ' + comma(d.libresGB) + ' GB para grabar.' + (d.directo ? ' Subida: ' + d.kbps + ' kbps.' : '');
   }
-  function openObs() { closeObs(); obsOpen = viewing = true; wake(); closeMix(); rest(false); obsKeys = itemKeys = transKeys = ''; thumbs = {}; obsNow = null; picTurn = picNext = 0; $('otitle').textContent = 'OBS'; $('oimg').removeAttribute('src'); showObsTab(0); drawPics(); $('owait').textContent = 'Conectando…'; $('oarea').style.display = $('otabs').style.display = 'none'; $('obsp').style.display = 'block'; readObs(); loadPic(++picRun); }
+  function openObs() { closeObs(); obsOpen = viewing = true; wake(); closeMix(); rest(false); obsKeys = itemKeys = transKeys = mediaKeys = ''; thumbs = {}; obsNow = null; picTurn = picNext = 0; $('otitle').textContent = 'OBS'; $('oimg').removeAttribute('src'); showObsTab(0); drawPics(); $('owait').textContent = 'Conectando…'; $('oarea').style.display = $('otabs').style.display = 'none'; $('obsp').style.display = 'block'; readObs(); loadPic(++picRun); }
   function closeObs() { if (!obsOpen) return; obsOpen = viewing = false; clearTimeout(obsTimer); clearTimeout(picTimer); obsArm = ''; linkMeters(); $('obsp').style.display = 'none'; }
   function tellObs(what, name, v, done, id) { call('POST', '/api/obs/' + what, function (s, d) { fail(s, d); if (done) done(); else readObs(); }, JSON.stringify({ nombre: name, valor: v, id: id || 0 })); }
   function readObs() {
@@ -1515,6 +1604,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   $('ocam').onclick = function () { if (obsNow) tellObs('camara', '', obsNow.camara ? 0 : 1); };
   $('orep').onclick = function () { if (obsNow) tellObs('repeticion', '', obsNow.repeticion ? 0 : 1); };
   $('osave').onclick = function () { call('POST', '/api/obs/guardar', function (s, d) { if (s === 200) say('Repetición guardada'); else fail(s, d); }, '{}'); };
+  $('oshot').onclick = function () { var b = this; b.disabled = true; call('POST', '/api/obs/captura', function (s, d) { b.disabled = false; if (s === 200) say('Guardada: ' + d.archivo); else fail(s, d); }, '{}'); };
   $('ostudio').onclick = function () { if (obsNow) tellObs('estudio', '', obsNow.estudio ? 0 : 1); };
   $('opics').onclick = function () { pref('obs-imagen', pref('obs-imagen') === 'no' ? '' : 'no'); drawPics(); };
   // Visor NDI: pide un cuadro, lo muestra y entonces pide el siguiente, al ritmo que aguante el teléfono.

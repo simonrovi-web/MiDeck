@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -37,7 +38,7 @@ class Pruebas
             deck = Process.Start(new ProcessStartInfo(Path.Combine(Dir, "Pruebas.exe"), "--mideck") { UseShellExecute = false, WorkingDirectory = Dir, RedirectStandardOutput = true });
             deck.OutputDataReceived += delegate { }; deck.BeginOutputReadLine();
             if (!Until(10, () => Get("/api/botones").Code == 200)) { Test("MiDeck se abre", () => false); return End(); }
-            Access(); Settings(); BackUps(); Favourites(); WithObs(); Diaries();
+            Access(); Settings(); BackUps(); Favourites(); WithObs(); WithAtem(); Diaries();
         }
         finally { if (deck != null && !deck.HasExited) { deck.Kill(); deck.WaitForExit(5000); } }
         return End();
@@ -270,8 +271,45 @@ class Pruebas
             obs.Scene = "Juego";
             return Until(12, () => Editor("GET", "automaticas", null).Body.Contains("se repet"));
         });
+        Change(c => c["automaticas"] = new object[0]); obs.Scene = "Juego";
+
+        Func<string, Answer> run = v => Editor("POST", "probar", "{\"tipo\":\"obs\",\"valor\":" + Json.Write(v) + "}");
+        Test("vídeo: empieza, se pausa y sigue", () => run("video:Intro").Code == 200 && obs.Media == "RESTART" && run("video:Intro").Code == 200 && obs.Media == "PAUSE" && run("video:Intro").Code == 200 && obs.Media == "PLAY");
+        Test("vídeo: desde el principio y parar", () => run("reiniciar:Intro").Code == 200 && obs.Media == "RESTART" && run("pararvideo:Intro").Code == 200 && obs.Media == "STOP" && run("video:No existe").Code == 400);
+        Test("texto: lo pone, con flechas y saltos de línea", () => run("texto:Rótulo \u2192 Ana \u2192 Luis\n\"Hola\"").Code == 200 && obs.Text == "Ana \u2192 Luis\n\"Hola\"" && run("texto:Rótulo \u2192 ").Code == 200 && obs.Text == "");
+        Test("filtro: se enciende y se apaga", () => run("filtro:Cámara \u2192 Desenfoque").Code == 200 && obs.FilterOn && run("filtro:Cámara \u2192 Desenfoque").Code == 200 && !obs.FilterOn && run("filtro:Cámara \u2192 Otro").Code == 400);
+        Test("página web: se recarga", () => run("recargar:Alertas").Code == 200 && obs.Reloads == 1);
+        Test("captura: va a la carpeta de grabaciones", () => run("captura").Code == 200 && Regex.IsMatch(obs.Shot, "^D:/Vídeos/Captura \\d{4}-\\d\\d-\\d\\d \\d\\d\\.\\d\\d\\.\\d\\d\\.png$"));
+        obs.Logo = false;
+        Test("elemento un rato: aparece y se oculta solo", () => run("mostrar:Logo \u2192 2").Code == 200 && obs.Logo && !Until(1, () => !obs.Logo) && Until(3, () => !obs.Logo));
+        Test("elemento un rato: otro toque lo oculta ya, y el siguiente cuenta de nuevo", () => { run("mostrar:Logo \u2192 2"); run("mostrar:Logo \u2192 2"); if (obs.Logo) return false; Thread.Sleep(1000); run("mostrar:Logo \u2192 2"); Thread.Sleep(1400); return obs.Logo && Until(2, () => !obs.Logo); });
+        Test("el editor recibe los vídeos, textos, filtros y páginas", () => { string b = Editor("GET", "obs", null).Body; var d = Json.Parse(b); return Json.Write(d["videos"]) == "[\"Intro\"]" && Json.Write(d["textos"]) == "[\"Rótulo\"]" && Json.Write(d["web"]) == "[\"Alertas\"]" && ((System.Collections.IList)d["filtros"]).Contains("Cámara \u2192 Desenfoque"); });
+
         obs.Stop();
         Test("al cerrar OBS, «Mi OBS» se queda", () => Until(8, () => Json.Str(Get("/api/estado").Data, "obs") == "False") && PageNames().Contains("Mi OBS"));
+    }
+
+    static void WithAtem()
+    {
+        Console.WriteLine("ATEM");
+        foreach (string w in new[] { "macro:x", "macro:", "barra:-1", "duracion:0", "duracion:5", "aux:0:1", "aux:1", "rotulo:5", "programa:1\\n" })
+            Test("se rechaza una orden mal escrita: " + w, () => { var c = Config(); ((dynamic)c["paginas"])[0]["botones"][0] = Json.Parse("{\"texto\":\"x\",\"tipo\":\"atem\",\"valor\":\"" + w + "\"}"); return Save(c).Code == 400; });
+        FakeAtem atem;
+        try { atem = new FakeAtem(); } catch (SocketException) { Console.WriteLine("  (sin probar: otro programa usa el puerto 9910)"); return; }
+        Test("se guarda su dirección, una acción por cámara y su panel", () => Change(c => { c["atem"] = Json.Parse("{\"direccion\":\"127.0.0.1\"}"); c["automaticas"] = new object[] { Json.Parse("{\"id\":\"c1\",\"activa\":true,\"cuando\":\"camaraatem\",\"entrada\":\"3\",\"tipo\":\"avisos\"}") }; var l = new List<object>(Program.Items(((dynamic)c["paginas"])[0], "botones").ToArray()); l.Add(Json.Parse("{\"texto\":\"Mezclador\",\"tipo\":\"panelatem\",\"valor\":\"\"}")); ((dynamic)c["paginas"])[0]["botones"] = l.ToArray(); }));
+        Func<Dictionary<string, object>> now = () => Get("/api/atem").Data;
+        Func<string, Answer> tell = v => Post("/api/atem", "{\"que\":\"" + v + "\"}");
+        Func<string, string, string, bool> sent = (v, name, data) => { atem.Last = ""; return tell(v).Code == 200 && Until(2, () => atem.Last == name + " " + data); };
+        Test("se conecta y lee macros, salida auxiliar y duración", () => Until(12, () => Json.Str(now(), "conectado") == "True") && Json.Write(now()["macros"]) == "[{\"id\":2,\"nombre\":\"Entrada\"}]" && Json.Str(now(), "duracion") == "1000" && Json.Write(now()["aux"]) == "[{\"id\":1,\"fuente\":1}]");
+        string file = Path.Combine(Dir, "control.log"); File.Delete(file);
+        Test("poner la cámara de la acción la ejecuta", () => tell("programa:2").Code == 200 && !File.Exists(file) && tell("programa:3").Code == 200 && Until(3, () => File.Exists(file) && File.ReadAllText(file).Contains("avisos True")));
+        Test("macro: la ejecuta y otro toque la para", () => sent("macro:2", "MAct", "00-02-00-00") && Until(2, () => Json.Str(now(), "macro") == "2") && sent("macro:2", "MAct", "FF-FF-01-00") && Until(2, () => Json.Str(now(), "macro") == "-1"));
+        Test("macro: una que no existe se dice", () => tell("macro:9").Code == 400);
+        Test("duración: cambia los tres tipos", () => { atem.Log.Clear(); return tell("duracion:500").Code == 200 && Until(2, () => Json.Str(now(), "duracion") == "500") && atem.Log.Count == 3; });
+        Test("palanca: manda la posición", () => sent("barra:2500", "CTPs", "00-00-09-C4") && Until(2, () => Json.Str(now(), "barra") == "2500"));
+        Test("salida auxiliar: cambia la fuente", () => sent("aux:1:2", "CAuS", "01-00-00-02") && tell("aux:2:1").Code == 400 && tell("aux:1:77").Code == 400);
+        Test("rótulo suave: pide el estado que falta y no lo repite", () => { bool ok = sent("rotulo:1:si", "DDsA", "01-00-01-00") && Until(2, () => ((System.Collections.IList)now()["dsk"])[0].Equals(true)); atem.Last = ""; return ok && tell("rotulo:1:si").Code == 200 && atem.Last == ""; });
+        atem.Stop();
     }
 
     static void Diaries()
@@ -289,6 +327,54 @@ class Pruebas
     }
 }
 
+// Lo justo de un ATEM de 25 cuadros por segundo, con dos entradas más, una macro, un DSK y una salida auxiliar.
+class FakeAtem
+{
+    public volatile string Last = ""; public readonly List<string> Log = new List<string>();
+    readonly Socket s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+    EndPoint who; int id, seen;
+
+    public FakeAtem()
+    {
+        s.IOControl(-1744830452, new byte[4], null);
+        s.Bind(new IPEndPoint(IPAddress.Loopback, 9910));
+        new Thread(delegate() { try { while (true) Turn(); } catch (Exception) { } }) { IsBackground = true }.Start();
+    }
+    public void Stop() { s.Close(); }
+
+    void Raw(int flags, int ack, int n, byte[] p)
+    {
+        var b = new byte[12 + p.Length]; b[0] = (byte)(flags << 3 | b.Length >> 8); b[1] = (byte)b.Length; b[2] = 0x80; b[3] = 1;
+        b[4] = (byte)(ack >> 8); b[5] = (byte)ack; b[10] = (byte)(n >> 8); b[11] = (byte)n; p.CopyTo(b, 12); s.SendTo(b, who);
+    }
+    void Tell(string name, params byte[] d) { var p = new byte[8 + d.Length]; p[1] = (byte)p.Length; Encoding.ASCII.GetBytes(name, 0, 4, p, 4); d.CopyTo(p, 8); Raw(1, 0, ++id, p); }
+    void Input(byte n) { var d = new byte[36]; d[1] = n; Encoding.ASCII.GetBytes("Cam " + n, 0, 5, d, 2); d[34] = 1; d[35] = 1; Tell("InPr", d); }
+
+    void Turn()
+    {
+        if (!s.Poll(400000, SelectMode.SelectRead)) { if (who != null && seen >= 0) Raw(1, 0, ++id, new byte[0]); return; }
+        var b = new byte[2048]; EndPoint from = new IPEndPoint(IPAddress.Any, 0); int n = s.ReceiveFrom(b, ref from), f = b[0] >> 3;
+        if ((f & 2) != 0) { who = from; id = 0; seen = -1; Raw(2, 0, 0, new byte[] { 2, 0, 0, 1, 0, 0, 0, 0 }); return; }
+        if (seen < 0)
+        {
+            seen = 0; Tell("_ver", 0, 2, 0, 0x1c); Tell("VidM", 6, 0, 0, 0); Input(1); Input(2); Input(3); Tell("PrgI", 0, 0, 0, 1); Tell("PrvI", 0, 0, 0, 2); Tell("TrSS", 0, 0, 1, 0, 1, 0, 0, 0);
+            Tell("TMxP", 0, 25, 0, 0); Tell("DskS", 0, 0, 0, 0, 0, 0, 0, 0); Tell("AuxS", 0, 0, 0, 1); Tell("MRPr", 0, 0, 0xff, 0xff);
+            Tell("MPrp", 0, 1, 0, 0, 0, 0, 0, 0); Tell("MPrp", 0, 2, 1, 0, 0, 7, 0, 0, 69, 110, 116, 114, 97, 100, 97, 0); Tell("InCm", 1, 0, 0, 0);
+        }
+        if ((f & 1) == 0) return;
+        int num = b[10] << 8 | b[11]; Raw(16, num, 0, new byte[0]);
+        if (num <= seen) return; seen = num;
+        string name = Encoding.ASCII.GetString(b, 16, 4), data = BitConverter.ToString(b, 20, n - 20);
+        lock (Log) Log.Add(name + " " + data); Last = name + " " + data;
+        if (name == "CPgI") Tell("PrgI", 0, 0, b[22], b[23]);
+        else if (name == "MAct") { if (b[22] == 0) Tell("MRPr", 1, 0, b[20], b[21]); else Tell("MRPr", 0, 0, 0xff, 0xff); }
+        else if (name == "CTMx") Tell("TMxP", 0, b[21], 0, 0);
+        else if (name == "CTPs") { bool end = (b[22] << 8 | b[23]) == 10000; Tell("TrPs", 0, (byte)(end ? 0 : 1), 10, 0, end ? (byte)0 : b[22], end ? (byte)0 : b[23], 0, 0); }
+        else if (name == "CAuS") Tell("AuxS", b[21], 0, b[22], b[23]);
+        else if (name == "DDsA") Tell("DskS", b[21], b[22], 0, 0, 0, 0, 0, 0);
+    }
+}
+
 // Lo justo de OBS (obs-websocket 5) para estas pruebas.
 class FakeObs
 {
@@ -296,6 +382,8 @@ class FakeObs
     public volatile string Scene = "Juego", Preview = "Juego";
     public volatile bool Studio, Recording, Live, Muted, Empty;
     public double Volume = 1, Free = 200000;
+    public volatile string Media = "", Text = "x", Shot = "";
+    public volatile bool FilterOn, Logo; public volatile int Reloads;
     readonly HttpListener web = new HttpListener();
     readonly List<WebSocket> open = new List<WebSocket>();
     readonly string key;
@@ -343,15 +431,28 @@ class FakeObs
         string scene = Json.Str(q, "sceneName"), input = Json.Str(q, "inputName");
         lock (this)
         {
-            if (input != "" && input != "Micro") { ok = false; return null; }
+            if (input != "" && Array.IndexOf(new[] { "Micro", "Intro", "Rótulo", "Alertas" }, input) < 0) { ok = false; return null; }
             switch (t)
             {
                 case "GetRecordStatus": return D("outputActive", Recording, "outputPaused", false, "outputTimecode", "00:00:05.000");
                 case "GetStreamStatus": return D("outputActive", Live, "outputTimecode", "00:00:05.000", "outputReconnecting", false, "outputSkippedFrames", 0, "outputTotalFrames", 1000, "outputBytes", 0);
                 case "GetCurrentProgramScene": return D("currentProgramSceneName", Scene);
                 case "GetSceneList": return D("currentProgramSceneName", Scene, "currentPreviewSceneName", Studio ? Preview : null, "scenes", List("sceneName", Scenes));
-                case "GetInputList": return D("inputs", List("inputName", new[] { "Micro", "Imagen" }));
-                case "GetInputVolume": return D("inputVolumeMul", Volume);
+                case "GetInputList": return D("inputs", new object[] { D("inputName", "Micro", "inputKind", "wasapi_input_capture"), D("inputName", "Imagen", "inputKind", "image_source"), D("inputName", "Intro", "inputKind", "ffmpeg_source"), D("inputName", "Rótulo", "inputKind", "text_gdiplus_v3"), D("inputName", "Alertas", "inputKind", "browser_source") });
+                case "GetMediaInputStatus": return D("mediaState", Media == "PLAY" || Media == "RESTART" ? "OBS_MEDIA_STATE_PLAYING" : Media == "PAUSE" ? "OBS_MEDIA_STATE_PAUSED" : "OBS_MEDIA_STATE_STOPPED", "mediaDuration", 60000, "mediaCursor", 1000);
+                case "TriggerMediaInputAction": Media = Json.Str(q, "mediaAction").Replace("OBS_WEBSOCKET_MEDIA_INPUT_ACTION_", ""); return D();
+                case "GetInputSettings": return D("inputSettings", D("text", Text));
+                case "SetInputSettings": Text = Json.Str(Json.Obj(q, "inputSettings"), "text"); return D();
+                case "PressInputPropertiesButton": if (Json.Str(q, "propertyName") == "refreshnocache") Reloads++; return D();
+                case "GetRecordDirectory": return D("recordDirectory", "D:/Vídeos");
+                case "SaveSourceScreenshot": Shot = Json.Str(q, "imageFilePath"); return D();
+                case "GetSourceFilterList": return D("filters", Json.Str(q, "sourceName") == "Cámara" ? List("filterName", new[] { "Desenfoque" }) : new object[0]);
+                case "GetSourceFilter": if (Json.Str(q, "filterName") != "Desenfoque") ok = false; return D("filterEnabled", FilterOn);
+                case "SetSourceFilterEnabled": FilterOn = (bool)q["filterEnabled"]; return D();
+                case "GetSceneItemId": if (Json.Str(q, "sourceName") != "Logo") ok = false; return D("sceneItemId", 2);
+                case "GetSceneItemEnabled": return D("sceneItemEnabled", Logo);
+                case "SetSceneItemEnabled": Logo = (bool)q["sceneItemEnabled"]; return D();
+                case "GetInputVolume": if (input != "Micro") ok = false; return D("inputVolumeMul", Volume);
                 case "GetInputMute": return D("inputMuted", Muted);
                 case "GetSpecialInputs": return D("mic1", "Micro");
                 case "GetStats": return D("availableDiskSpace", Free);

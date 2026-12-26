@@ -164,7 +164,8 @@ const $ = id => document.getElementById(id);
 const COLORS = ['#ff4d5e', '#ff9f43', '#f5b83d', '#3ecf8e', '#4da3ff', '#8b93ff', '#f2f3f5'];
 const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS', visor: 'Ver vídeo NDI en el teléfono', tiempo: 'Temporizador', info: 'Mostrar información', raton: 'Ratón y teclado táctil', pantalla: 'Ver y tocar la pantalla del PC', midi: 'Mando MIDI (FL Studio)', panelobs: 'Panel de OBS completo', atem: 'Controlar el ATEM (cámaras)', panelatem: 'Panel del ATEM completo', ventanas: 'Ver las ventanas abiertas', control: 'Control del PC (sonido, brillo, programas)', salida: 'Cambiar altavoces o micrófono', brillo: 'Cambiar el brillo del monitor', enviar: 'Pasar textos y fotos', nota: 'Ver una nota o lista de tareas', audio: 'Reproducir un sonido', contador: 'Contador', nivel: 'Deslizador (volumen o brillo)', revisar: 'Comprobación antes de emitir', momento: 'Marcar un momento de la grabación', chat: 'Leer el chat de Twitch', carpeta: 'Abrir una carpeta de botones', energia: 'Suspender, reiniciar o apagar' };
 // Plantillas: programas que las activan y botones "Nombre|icono|color|atajo".
-const NAMED = ['escena', 'preparar', 'silenciar', 'elemento'];
+const NAMED = ['escena', 'preparar', 'silenciar', 'elemento', 'mostrar', 'texto', 'video', 'reiniciar', 'pararvideo', 'filtro', 'recargar'];
+const ARROW = ' \u2192 '; // separa los dos datos de "mostrar" y "texto"
 const TEMPLATES = {
   'Control ATEM': [['ATEM Software Control.exe'], ['Cámara 1|foto|0|atem:programa:1', 'Cámara 2|foto|0|atem:programa:2', 'Cámara 3|foto|0|atem:programa:3', 'Cámara 4|foto|0|atem:programa:4', 'Cámara 5|foto|0|atem:programa:5', 'Cámara 6|foto|0|atem:programa:6', 'CUT|recorte|2|atem:cut', 'AUTO|girar|2|atem:auto', 'Rótulo|escena|0|atem:dsk:1', 'Negro|noche|0|atem:negro', 'Panel ATEM|mezcla|4|panelatem:']],
   'Control OBS': [['obs64.exe'], ['Directo|vivo|0|obs:stream', 'Grabar|grabar|0|obs:grabar', 'Pausar|reloj|0|obs:pausa', 'Repetición|girar|2|obs:repeticion', 'Guardar rep.|guardar|2|obs:guardar', 'Cámara virtual|ojo|3|obs:camara', 'Modo estudio|escena|4|obs:estudio', 'Pasar al aire|siguiente|3|obs:pasar', 'Marcar momento|marca|2|momento:10:', 'Panel OBS|mezcla|4|panelobs:']],
@@ -250,8 +251,10 @@ const AUTO = { escena: 'Cambiar de escena en OBS', grabar: 'Empezar a grabar en 
 const DAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'], DAYNAMES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const autos = () => cfg.automaticas || [];
 const OBS_WHEN = { graba: 'Al empezar a grabar en OBS', nograba: 'Al dejar de grabar en OBS', emite: 'Al empezar el directo', noemite: 'Al terminar el directo', escenaobs: 'Al cambiar de escena en OBS' };
+const ATEM_WHEN = { camaraatem: 'Al poner una cámara al aire en el ATEM' };
 function autoWhen(a) {
   if (a.cuando === 'escenaobs') return 'Al pasar a la escena ' + (a.escena || '…');
+  if (a.cuando === 'camaraatem') return 'Al poner al aire la entrada ' + (a.entrada || '…') + ' del ATEM';
   if (Object.hasOwn(OBS_WHEN, a.cuando)) return OBS_WHEN[a.cuando];
   if (a.cuando !== 'hora') return (a.cuando === 'cierra' ? 'Al cerrar ' : 'Al abrir ') + (a.programa || '…');
   const d = a.dias || '';
@@ -302,7 +305,7 @@ function drawAuto(side) {
   const a = autos()[auto], k = 'auto' + a.id, redo = fn => { change(fn); drawSide(); };
   const on = el('input', { type: 'checkbox', checked: !!a.activa, onchange: () => change(() => a.activa = on.checked) });
   const parts = [el('h2', {}, 'Acción automática'), el('div', { className: 'f' }, el('label', { className: 'check' }, on, 'Activada')),
-    field('Cuándo', select({ abre: 'Al abrir un programa', cierra: 'Al cerrar un programa', hora: 'A una hora', ...OBS_WHEN }, a.cuando, v => redo(() => a.cuando = v)))];
+    field('Cuándo', select({ abre: 'Al abrir un programa', cierra: 'Al cerrar un programa', hora: 'A una hora', ...OBS_WHEN, ...ATEM_WHEN }, a.cuando, v => redo(() => a.cuando = v)))];
   if (a.cuando === 'hora') {
     const h = el('input', { type: 'time', value: a.hora || '', oninput: () => change(() => a.hora = h.value, k + 'h') });
     const has = n => !a.dias || a.dias.includes(n);
@@ -310,6 +313,11 @@ function drawAuto(side) {
     parts.push(field('Hora', h, 'Si el PC está apagado o suspendido a esa hora, no se ejecuta después.'), field('Días', el('div', { className: 'row mods' }, ...days)));
   } else if (a.cuando === 'escenaobs') {
     parts.push(field('Escena', sceneSelect(a.escena || '', v => change(() => a.escena = v)), 'Se ejecuta al pasar a esta escena, la cambies donde la cambies.'));
+  } else if (a.cuando === 'camaraatem') {
+    const s = el('select', { onchange: () => change(() => a.entrada = s.value) }), now = a.entrada || '';
+    s.append(el('option', { value: now }, now ? 'Entrada ' + now : 'Elige una'));
+    atemSources().then(f => { s.replaceChildren(...(f.some(x => String(x.id) === now) ? [] : [el('option', { value: now }, now ? 'Entrada ' + now : 'Elige una')]), ...f.map(x => el('option', { value: x.id }, x.nombre))); s.value = now; });
+    parts.push(field('Cámara', s, 'Se ejecuta la cambies donde la cambies: en el teléfono, en el mezclador o en su programa. Sirve, por ejemplo, para que OBS cambie de escena.'));
   } else if (Object.hasOwn(OBS_WHEN, a.cuando)) {
     parts.push(el('p', { className: 'hint', style: 'margin-bottom:18px' }, 'Necesita la conexión con OBS. Lo que ya estuviera en marcha al conectar no cuenta.'));
   } else {
@@ -613,19 +621,24 @@ function action(b, i) {
   }
   if (b.tipo === 'obs') {
     const [k, ...rest] = (b.valor || 'grabar').split(':'), arg = rest.join(':');
-    const kind = select({ grabar: 'Iniciar o detener grabación', pausa: 'Pausar o seguir grabando', stream: 'Iniciar o detener stream', escena: 'Cambiar de escena', preparar: 'Preparar una escena y emitirla al segundo toque', silenciar: 'Silenciar una fuente', elemento: 'Mostrar u ocultar un elemento', repeticion: 'Encender o apagar la repetición', guardar: 'Guardar la repetición', camara: 'Encender o apagar la cámara virtual', estudio: 'Encender o apagar el modo estudio', pasar: 'Pasar al aire (modo estudio)' }, k, v => { change(() => b.valor = NAMED.includes(v) ? v + ':' : v); drawSide(); });
-    const out = [field('En OBS', kind, { preparar: 'El primer toque la prepara en el modo estudio, sin que se vea; el botón queda con un borde verde. El segundo la pasa al aire.', repeticion: 'Activa antes el búfer de repetición en los ajustes de salida de OBS.', guardar: 'Guarda los últimos segundos. La repetición tiene que estar encendida.', pasar: 'Pone en emisión la escena preparada. El modo estudio tiene que estar encendido.' }[k])];
+    const kind = select({ grabar: 'Iniciar o detener grabación', pausa: 'Pausar o seguir grabando', stream: 'Iniciar o detener stream', escena: 'Cambiar de escena', preparar: 'Preparar una escena y emitirla al segundo toque', silenciar: 'Silenciar una fuente', elemento: 'Mostrar u ocultar un elemento', mostrar: 'Mostrar un elemento unos segundos', texto: 'Poner un texto en pantalla', filtro: 'Encender o apagar un filtro', video: 'Reproducir o pausar un vídeo o música', reiniciar: 'Reproducir un vídeo desde el principio', pararvideo: 'Parar un vídeo o música', recargar: 'Recargar una página web de la escena', captura: 'Guardar una captura de lo que está al aire', repeticion: 'Encender o apagar la repetición', guardar: 'Guardar la repetición', camara: 'Encender o apagar la cámara virtual', estudio: 'Encender o apagar el modo estudio', pasar: 'Pasar al aire (modo estudio)' }, k, v => { change(() => b.valor = v === 'mostrar' ? 'mostrar:' + ARROW + '8' : v === 'texto' ? 'texto:' + ARROW : NAMED.includes(v) ? v + ':' : v); drawSide(); });
+    const two = k === 'mostrar' || k === 'texto', cut = two ? arg.indexOf(ARROW) : -1, first = cut < 0 ? arg : arg.slice(0, cut);
+    let second = cut < 0 ? '' : arg.slice(cut + ARROW.length), name = first;
+    const put = v => { name = v; b.valor = k + ':' + v + (two ? ARROW + second : ''); };
+    const out = [field('En OBS', kind, { mostrar: 'Se oculta solo al pasar el tiempo. Otro toque antes lo oculta ya.', texto: 'Para nombres y rótulos preparados. Desde el panel de OBS completo también puedes escribirlos en el momento.', filtro: 'El botón se enciende cuando el filtro está activo.', captura: 'Guarda una imagen PNG en la carpeta de grabaciones de OBS.', recargar: 'Útil cuando se atascan las alertas o el chat.', preparar: 'El primer toque la prepara en el modo estudio, sin que se vea; el botón queda con un borde verde. El segundo la pasa al aire.', repeticion: 'Activa antes el búfer de repetición en los ajustes de salida de OBS.', guardar: 'Guarda los últimos segundos. La repetición tiene que estar encendida.', pasar: 'Pone en emisión la escena preparada. El modo estudio tiene que estar encendido.' }[k])];
     if (NAMED.includes(k)) {
-      const a = el('input', { value: arg, oninput: () => change(() => b.valor = k + ':' + a.value, 'val' + i) });
-      a.setAttribute('list', k === 'escena' || k === 'preparar' ? 'scenes' : k === 'elemento' ? 'items' : 'inputs');
+      const a = el('input', { value: first, oninput: () => change(() => put(a.value), 'val' + i) });
+      a.setAttribute('list', k === 'escena' || k === 'preparar' ? 'scenes' : k === 'elemento' || k === 'mostrar' ? 'items' : 'inputs');
       // Con OBS conectado se elige de una lista. Si el nombre guardado ya no existe en OBS, se avisa.
       api('obs').then(o => {
-        const names = { escena: o.escenas, preparar: o.escenas, elemento: o.elementos, silenciar: o.fuentes }[k];
+        const names = { escena: o.escenas, preparar: o.escenas, elemento: o.elementos, mostrar: o.elementos, texto: o.textos, video: o.videos, reiniciar: o.videos, pararvideo: o.videos, filtro: o.filtros, recargar: o.web, silenciar: o.fuentes }[k];
         if (!o.conectado || !names.length || !a.isConnected) return;
-        const s = el('select', { onchange: () => change(() => b.valor = k + ':' + s.value) }, ...(names.includes(arg) ? [] : [el('option', { value: arg }, arg ? arg + ' (no está en OBS)' : 'Elige de la lista')]), ...names.map(v => el('option', { value: v }, v)));
-        s.value = arg; if (a.id) s.id = a.id; if (a.value === arg) a.replaceWith(s);
+        const s = el('select', { onchange: () => change(() => put(s.value)) }, ...(names.includes(name) ? [] : [el('option', { value: name }, name ? name + ' (no está en OBS)' : 'Elige de la lista')]), ...names.map(v => el('option', { value: v }, v)));
+        s.value = name; if (a.id) s.id = a.id; if (document.activeElement !== a) a.replaceWith(s);
       }).catch(() => {});
-      out.push(field(k === 'escena' || k === 'preparar' ? 'Nombre de la escena' : k === 'elemento' ? 'Nombre del elemento' : 'Nombre de la fuente', a, 'Debe ser igual que en OBS. Con OBS abierto, aquí salen tus nombres.' + (k === 'elemento' ? ' Actúa en la escena que esté en emisión.' : '')));
+      out.push(field(k === 'escena' || k === 'preparar' ? 'Nombre de la escena' : k === 'elemento' || k === 'mostrar' ? 'Nombre del elemento' : k === 'filtro' ? 'Fuente y filtro' : 'Nombre de la fuente', a, (k === 'filtro' ? 'Abre OBS para elegirlo de la lista.' : 'Debe ser igual que en OBS. Con OBS abierto, aquí salen tus nombres.') + (k === 'elemento' || k === 'mostrar' ? ' Actúa en la escena que esté en emisión.' : '')));
+      if (k === 'mostrar') { const n = el('input', { type: 'number', min: 1, max: 600, value: second, oninput: () => change(() => { second = n.value; put(name); }, 'val2' + i) }); out.push(field('Segundos en pantalla', n)); }
+      if (k === 'texto') { const t = el('textarea', { value: second, rows: 3, maxLength: 1000, oninput: () => change(() => { second = t.value; put(name); }, 'val2' + i) }); out.push(field('Texto', t, 'Si lo dejas vacío, el botón borra el texto de la pantalla.')); }
     }
     loadObs(); return out;
   }
@@ -668,15 +681,29 @@ function action(b, i) {
     out.push(field(k === 'obs' ? 'Fuente de OBS' : 'Programa', s, k === 'obs' ? 'Abre OBS para ver sus fuentes de sonido.' : 'Salen los programas que están usando el audio. Si falta, pon algo a sonar en él y vuelve a elegir este botón.'));
     return out;
   }
-  if (b.tipo === 'panelatem') return [el('div', { className: 'f' }, el('p', { className: 'hint' }, 'Abre en el teléfono el mezclador: programa, previo, CUT, AUTO, tipo de transición, rótulos y fundido a negro. Conecta antes el ATEM desde la ventana de MiDeck, en Conectar ATEM.'))];
+  if (b.tipo === 'panelatem') return [el('div', { className: 'f' }, el('p', { className: 'hint' }, 'Abre en el teléfono el mezclador: programa, previo, CUT, AUTO, palanca, transiciones, rótulos, macros, salida auxiliar y fundido a negro. Conecta antes el ATEM desde la ventana de MiDeck, en Conectar ATEM.'))];
   if (b.tipo === 'atem') {
-    const [k, n = ''] = (b.valor || 'cut').split(':'), cam = ['programa', 'mezcla', 'previo'].includes(k), num = ['dsk', 'key'].includes(k);
-    const kind = select({ programa: 'Poner una cámara al aire, de golpe', mezcla: 'Poner una cámara al aire, con transición', previo: 'Preparar una cámara en previo', cut: 'CUT: cambiar previo por programa', auto: 'AUTO: cambiar con transición', dsk: 'Mostrar u ocultar un DSK (rótulo)', key: 'Mostrar u ocultar un Key', negro: 'Fundir a negro, o volver' }, k, v => { change(() => b.valor = ['cut', 'auto', 'negro'].includes(v) ? v : v + ':' + (['dsk', 'key'].includes(v) ? 1 : cam ? n : 1)); drawSide(); });
+    const [k, n = ''] = (b.valor || 'cut').split(':'), cam = ['programa', 'mezcla', 'previo'].includes(k), num = ['dsk', 'key', 'rotulo'].includes(k);
+    const kind = select({ programa: 'Poner una cámara al aire, de golpe', mezcla: 'Poner una cámara al aire, con transición', previo: 'Preparar una cámara en previo', cut: 'CUT: cambiar previo por programa', auto: 'AUTO: cambiar con transición', rotulo: 'Mostrar u ocultar un DSK (rótulo), con fundido', dsk: 'Mostrar u ocultar un DSK (rótulo), de golpe', key: 'Mostrar u ocultar un Key', negro: 'Fundir a negro, o volver', macro: 'Ejecutar una macro del ATEM', duracion: 'Cambiar la duración de las transiciones', aux: 'Elegir qué sale por una salida auxiliar' }, k, v => { change(() => b.valor = ['cut', 'auto', 'negro'].includes(v) ? v : v === 'macro' ? 'macro:0' : v === 'duracion' ? 'duracion:1000' : v === 'aux' ? 'aux:1:1' : v + ':' + (cam && ['programa', 'mezcla', 'previo'].includes(v) ? n : 1)); drawSide(); });
     const out = [field('En el ATEM', kind, 'El botón se enciende cuando está activo. Conecta antes el ATEM desde la ventana de MiDeck, en Conectar ATEM.')];
     if (cam) {
       const s = el('select', { onchange: () => change(() => b.valor = k + ':' + s.value) }); s.append(el('option', { value: n }, 'Entrada ' + n));
       atemSources().then(f => { s.replaceChildren(...(f.some(x => String(x.id) === n) ? [] : [el('option', { value: n }, 'Entrada ' + n)]), ...f.map(x => el('option', { value: x.id }, x.nombre))); s.value = n; });
       out.push(field('Cámara o fuente', s));
+    }
+    if (k === 'duracion') { const t = el('input', { type: 'number', min: 0.1, max: 8, step: 0.1, value: n / 1000, oninput: () => { const ms = Math.round(t.value * 1000); if (ms >= 100 && ms <= 8000) change(() => b.valor = 'duracion:' + ms, 'val' + i); } }); out.push(field('Segundos', t, 'Vale para mezcla, dip y cortinilla. El ATEM admite como mucho 250 cuadros: unos 4 segundos a 60 por segundo.')); }
+    if (k === 'macro' || k === 'aux') {
+      const fill = (s, now, list, none) => { s.replaceChildren(...(list.some(x => String(x[0]) === now) ? [] : [el('option', { value: now }, none)]), ...list.map(x => el('option', { value: x[0] }, x[1]))); s.value = now; };
+      if (k === 'macro') {
+        const s = el('select', { onchange: () => change(() => { b.valor = 'macro:' + s.value; if (!b.texto || b.texto === 'Nuevo') b.texto = s.selectedOptions[0].textContent.slice(0, 24); }) }); fill(s, n, [], 'Macro ' + (Number(n) + 1));
+        api('atem').then(d => fill(s, n, d.macros.map(m => [m.id, m.nombre]), 'Macro ' + (Number(n) + 1) + ' (no está en el ATEM)')).catch(() => {});
+        out.push(field('Macro', s, 'Se crean en ATEM Software Control. Con el ATEM conectado, aquí salen sus nombres. Con la macro en marcha, otro toque la para.'));
+      } else {
+        const from = (b.valor || '').split(':')[2] || '1', o = el('select', {}), s = el('select', {}); o.onchange = s.onchange = () => change(() => b.valor = 'aux:' + o.value + ':' + s.value);
+        fill(o, n, [], 'Salida ' + n); fill(s, from, [], 'Entrada ' + from);
+        api('atem').then(d => { fill(o, n, d.aux.map(x => [x.id, 'Salida ' + x.id]), 'Salida ' + n); fill(s, from, d.auxfuentes.map(x => [x.id, x.nombre]), 'Entrada ' + from); }).catch(() => {});
+        out.push(field('Salida auxiliar', o, 'No todos los ATEM la tienen.'), field('Qué sale', s));
+      }
     }
     if (num) out.push(field('Número', select({ 1: '1', 2: '2', 3: '3', 4: '4' }, n, v => change(() => b.valor = k + ':' + v))));
     return out;
@@ -833,13 +860,13 @@ function loadApps() { return appsJob || (appsJob = api('apps').then(a => { apps 
 async function atemSources() {
   let d; try { d = await api('atem'); } catch {}
   const f = d && d.fuentes.length ? d.fuentes : [1, 2, 3, 4, 5, 6].map(n => ({ id: n, nombre: 'Entrada ' + n }));
-  $('atemacts').replaceChildren(...[['cut', 'CUT'], ['auto', 'AUTO'], ...f.flatMap(x => [['programa:' + x.id, 'Al aire: ' + x.nombre], ['previo:' + x.id, 'A previo: ' + x.nombre], ['mezcla:' + x.id, 'Con transición: ' + x.nombre]]), ['dsk:1', 'DSK 1'], ['key:1', 'Key 1'], ['negro', 'Fundir a negro']].map(o => el('option', { value: o[0], label: o[1] })));
+  $('atemacts').replaceChildren(...[['cut', 'CUT'], ['auto', 'AUTO'], ...f.flatMap(x => [['programa:' + x.id, 'Al aire: ' + x.nombre], ['previo:' + x.id, 'A previo: ' + x.nombre], ['mezcla:' + x.id, 'Con transición: ' + x.nombre]]), ['dsk:1:si', 'Mostrar DSK 1'], ['dsk:1:no', 'Ocultar DSK 1'], ['rotulo:1:si', 'Mostrar DSK 1 con fundido'], ['rotulo:1:no', 'Ocultar DSK 1 con fundido'], ['key:1:si', 'Mostrar Key 1'], ['key:1:no', 'Ocultar Key 1'], ['duracion:1000', 'Transiciones de 1 segundo'], ...(d && d.macros || []).map(m => ['macro:' + m.id, 'Macro: ' + m.nombre]), ['negro:si', 'Fundir a negro'], ['negro:no', 'Volver de negro']].map(o => el('option', { value: o[0], label: o[1] })));
   return f;
 }
-const OBS_SAYS = { 'grabar:si': 'Empezar a grabar', 'grabar:no': 'Parar la grabación', 'stream:si': 'Empezar el directo', 'stream:no': 'Terminar el directo', 'repeticion:si': 'Encender la repetición', 'repeticion:no': 'Apagar la repetición', 'camara:si': 'Encender la cámara virtual', 'camara:no': 'Apagar la cámara virtual', 'estudio:si': 'Encender el modo estudio', 'estudio:no': 'Apagar el modo estudio', grabar: 'Empezar o parar la grabación', stream: 'Empezar o terminar el directo', pausa: 'Pausar o seguir', guardar: 'Guardar la repetición', pasar: 'Pasar al aire (estudio)' };
+const OBS_SAYS = { 'grabar:si': 'Empezar a grabar', 'grabar:no': 'Parar la grabación', 'stream:si': 'Empezar el directo', 'stream:no': 'Terminar el directo', 'repeticion:si': 'Encender la repetición', 'repeticion:no': 'Apagar la repetición', 'camara:si': 'Encender la cámara virtual', 'camara:no': 'Apagar la cámara virtual', 'estudio:si': 'Encender el modo estudio', 'estudio:no': 'Apagar el modo estudio', grabar: 'Empezar o parar la grabación', stream: 'Empezar o terminar el directo', pausa: 'Pausar o seguir', guardar: 'Guardar la repetición', pasar: 'Pasar al aire (estudio)', captura: 'Guardar una captura' };
 async function loadObs() {
   try { const o = await api('obs'); $('scenes').replaceChildren(...o.escenas.map(v => el('option', { value: v }))); $('inputs').replaceChildren(...o.fuentes.map(v => el('option', { value: v }))); $('items').replaceChildren(...o.elementos.map(v => el('option', { value: v })));
-    $('obsacts').replaceChildren(...['grabar:si', 'grabar:no', 'stream:si', 'stream:no', 'grabar', 'stream', 'pausa', 'repeticion:si', 'repeticion:no', 'repeticion', 'guardar', 'camara:si', 'camara:no', 'camara', 'estudio:si', 'estudio:no', 'estudio', 'pasar', ...o.escenas.map(v => 'escena:' + v), ...o.fuentes.map(v => 'silenciar:' + v), ...o.elementos.map(v => 'elemento:' + v)].map(v => el('option', { value: v, label: OBS_SAYS[v] || v }))); } catch {}
+    $('obsacts').replaceChildren(...['grabar:si', 'grabar:no', 'stream:si', 'stream:no', 'grabar', 'stream', 'pausa', 'repeticion:si', 'repeticion:no', 'repeticion', 'guardar', 'camara:si', 'camara:no', 'camara', 'estudio:si', 'estudio:no', 'estudio', 'pasar', ...o.escenas.map(v => 'escena:' + v), ...o.fuentes.map(v => 'silenciar:' + v), ...o.elementos.map(v => 'elemento:' + v), ...o.elementos.map(v => 'mostrar:' + v + ARROW + '8'), ...o.videos.flatMap(v => ['video:' + v, 'reiniciar:' + v, 'pararvideo:' + v]), ...o.filtros.map(v => 'filtro:' + v), ...o.textos.map(v => 'texto:' + v + ARROW), ...o.web.map(v => 'recargar:' + v), 'captura'].map(v => el('option', { value: v, label: OBS_SAYS[v] || v }))); } catch {}
 }
 async function tryOut(b, btn) {
   const body = JSON.stringify({ tipo: b.tipo, valor: b.valor });

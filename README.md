@@ -23,15 +23,16 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Cambia de página según el programa que estés usando.
 - Agrupa botones en carpetas.
 - Funciona con varios teléfonos a la vez, cada uno con las páginas que elijas.
-- Controla un mezclador ATEM de Blackmagic por la red: programa, previo, CUT, AUTO y rótulos.
+- Controla un mezclador ATEM de Blackmagic por la red: programa, previo, CUT, AUTO, palanca de transición, rótulos, macros y salida auxiliar.
 - Cambia de altavoces, ajusta el brillo del monitor y cierra programas bloqueados.
 - Lleva contadores que OBS puede mostrar en pantalla.
 - Al conectar OBS, muestra sola una página con tus escenas y fuentes de sonido, que cambia cuando las cambias en OBS.
+- Escribe los rótulos de OBS desde el teléfono, reproduce sus vídeos, enciende filtros, muestra un elemento unos segundos y guarda capturas.
 - Marca momentos mientras grabas o emites: apunta el minuto en un archivo de texto junto al vídeo.
 - Muestra el chat de Twitch en el teléfono, sin iniciar sesión y solo para leer.
 - Reproduce sonidos en el PC (MP3, WAV, M4A, OGG y otros), cada uno con su volumen.
 - Muestra notas en el teléfono: un guion que avanza solo o una lista de tareas para marcar.
-- Ejecuta acciones automáticas al abrir o cerrar un programa, a una hora, o cuando OBS empieza a grabar, termina el directo o cambia de escena.
+- Ejecuta acciones automáticas al abrir o cerrar un programa, a una hora, o cuando OBS empieza a grabar, termina el directo o cambia de escena, o al poner una cámara al aire en el ATEM.
 - Prepara una escena de OBS con un toque y la emite con otro.
 - Comprueba antes de emitir el micrófono, la escena, el espacio libre y el ATEM.
 - Pone en el ATEM la cámara que elijas para cada escena de OBS.
@@ -87,7 +88,7 @@ El [manual en PDF](docs/manual.pdf) lo explica paso a paso, con solución de pro
 
 Descarga o clona el repositorio y ejecuta `Compilar.cmd`. Crea `MiDeck.exe` y un `config.json` con los botones de ejemplo. `CrearInstalador.cmd` crea además `Instalar-MiDeck.exe`.
 
-`Probar.cmd` pasa las pruebas automáticas, en menos de un minuto. Usa una copia aparte y un OBS simulado: no pulsa teclas, no cambia el sonido y no toca el MiDeck que tengas instalado.
+`Probar.cmd` pasa las pruebas automáticas, en menos de un minuto. Usa una copia aparte, con un OBS y un ATEM simulados: no pulsa teclas, no cambia el sonido y no toca el MiDeck que tengas instalado.
 
 ## Cambiar los botones
 
