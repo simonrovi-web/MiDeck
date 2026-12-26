@@ -498,6 +498,7 @@ static class ObsPage
     public static bool Careful { get { return Json.Str(Json.Obj(Program.Config, "obs"), "preparar") == "True"; } }
     public static string Stamp { get { return Wanted ? now.Stamp : ""; } }
     public static int Scenes { get { return now.Scenes.Count; } }
+    public static List<string> SceneNames { get { return now.Scenes; } }
     public static List<string> Audio { get { return now.Audio; } }
 
     static List<string> Names(Dictionary<string, object> d, string key)
@@ -852,7 +853,7 @@ static class ObsWatch
     static bool known, rec, live; static string scene = ""; static DateTime lost = DateTime.MaxValue;
 
     // Con cámaras o acciones unidas a escenas se mira más a menudo.
-    public static bool Fast { get { return AtemLink.Any || Auto.WantsScenes; } }
+    public static bool Fast { get { return AtemLink.Any || Auto.WantsScenes || Stage.Lamps; } }
 
     static void Recording(bool on) { if (rec == on) return; rec = on; Auto.Happened(on ? "graba" : "nograba", ""); }
     static void Live(bool on) { if (live == on) return; live = on; Auto.Happened(on ? "emite" : "noemite", ""); }
@@ -1132,12 +1133,28 @@ class Obs
         rec = a; live = b; run = n; dir = d;
     }
 
+    // Momento en que empezaron, según OBS (0 si no están en marcha).
+    long liveSince, recSince;
+    static long Since(Dictionary<string, object> status) { double s = Seconds(status); return s < 0 ? 0 : DateTime.UtcNow.AddSeconds(-s).Ticks; }
+    int For(bool on, ref long since) { long t = Interlocked.Read(ref since); return Connected && on && t > 0 ? Math.Max(0, (int)((DateTime.UtcNow.Ticks - t) / TimeSpan.TicksPerSecond)) : -1; }
+    public int LiveFor { get { return For(Streaming, ref liveSince); } }
+    public int RecordedFor { get { return For(Recording, ref recSince); } }
+
+    // Las escenas, para los teléfonos que hacen de luz sin un ATEM.
+    public void Lights(Dictionary<string, object> res)
+    {
+        var list = new List<object>(); string at = Scene, next = Preview; bool studio = Studio;
+        if (Connected) foreach (string n in ObsPage.SceneNames) list.Add(new Dictionary<string, object> { { "id", "obs:" + n }, { "nombre", n }, { "luz", n == at ? "aire" : studio && n == next ? "previo" : "" } });
+        res["obs"] = Connected; res["emite"] = Streaming || Recording; res["escenas"] = list; res["atem"] = Atem.Address != "";
+    }
+
     void Refresh()
     {
-        Recording = Json.Str(Request("GetRecordStatus", null, true), "outputActive") == "True";
+        var taped = Request("GetRecordStatus", null, true);
+        Recording = Json.Str(taped, "outputActive") == "True"; Interlocked.Exchange(ref recSince, Since(taped));
         Seen(Recording);
         var live = Request("GetStreamStatus", null, true);
-        Streaming = Json.Str(live, "outputActive") == "True";
+        Streaming = Json.Str(live, "outputActive") == "True"; Interlocked.Exchange(ref liveSince, Since(live));
         Watch(live);
         Scene = Json.Str(Request("GetCurrentProgramScene", null, true), "currentProgramSceneName");
         var muted = new HashSet<string>();
@@ -1185,6 +1202,7 @@ class Obs
         string s = Json.Str(Request("GetCurrentProgramScene", null, true), "currentProgramSceneName");
         if (s == "") return;
         Scene = s; ObsWatch.Scene(s);
+        if (Studio && Stage.Lamps) Preview = Json.Str(Request("GetCurrentPreviewScene", null, true), "currentPreviewSceneName");
     }
 
     // true si es la escena preparada en el modo estudio y todavía no está al aire.
@@ -3854,6 +3872,8 @@ static class Atem
     static readonly HashSet<int> dskMoving = new HashSet<int>();
     static readonly int[] rates = new int[3]; // cuadros de Mezcla, Dip y Cortinilla
     static int lastIn, lastOut, program, preview, style, bar, macro = -1, firmware; static double fps = 25;
+    static readonly HashSet<int> onAir = new HashSet<int>(), onNext = new HashSet<int>(); // según el propio ATEM: cuenta también rótulos y transiciones
+    static long lostUntil;
     static bool ready, full, black, fading, moving, waiting;
     static volatile bool again;
     static string product = "";
@@ -3876,7 +3896,30 @@ static class Atem
         return a.ToString();
     }
 
-    public static void Retry() { again = true; wake.Set(); }
+    // Si no responde en su dirección, se usa la del único ATEM que aparezca en la red, sin cambiar la guardada.
+    static volatile string instead, why = "";
+    static volatile bool scan, searching;
+
+    public static void Retry() { instead = null; why = ""; again = true; wake.Set(); }
+    // Se ha enchufado un cable, ha cambiado la red o lo piden desde el teléfono: no hay que esperar al próximo intento.
+    public static void Hurry() { if (Connected || Address == "") return; scan = true; wake.Set(); }
+    public static bool Busy { get { return searching || scan; } }
+    public static string Place { get { return instead ?? Address; } }
+
+    // Por qué no responde, según los cables y las redes de este PC.
+    static string Why(string a)
+    {
+        string start = a.Substring(0, a.LastIndexOf('.') + 1); bool same = start.StartsWith("127."), dead = false;
+        foreach (var i in NetworkInterface.GetAllNetworkInterfaces())
+            foreach (var u in i.GetIPProperties().UnicastAddresses)
+            {
+                if (u.Address.AddressFamily != AddressFamily.InterNetwork || !u.Address.ToString().StartsWith(start)) continue;
+                if (i.OperationalStatus == OperationalStatus.Up) same = true; else if (i.NetworkInterfaceType != NetworkInterfaceType.Wireless80211) dead = true;
+            }
+        if (same) return "El ATEM no responde en " + a + ". Mira que esté encendido y conectado a la red. Si lo está, comprueba su dirección con ATEM Setup";
+        if (dead) return "Al PC no le llega señal por el cable de red del ATEM. Enciende el ATEM y mira que el cable esté bien metido en los dos extremos";
+        return "El ATEM usa la dirección " + a + ", que es de otra red. Conéctalo por USB y ponle una de la red de este PC con ATEM Setup";
+    }
 
     static void Clear()
     {
@@ -3885,7 +3928,7 @@ static class Atem
             if (sock != null) { sock.Close(); sock = null; }
             foreach (var p in flight) p.Tries = -1;
             foreach (var p in flight) p.Done.Set();
-            flight.Clear(); sources.Clear(); dsk.Clear(); key.Clear(); toAux.Clear(); macros.Clear(); aux.Clear(); dskMoving.Clear();
+            flight.Clear(); sources.Clear(); dsk.Clear(); key.Clear(); toAux.Clear(); macros.Clear(); aux.Clear(); dskMoving.Clear(); onAir.Clear(); onNext.Clear();
             Array.Clear(rates, 0, 3); bar = firmware = 0; macro = -1; fps = 25; waiting = false;
             ready = black = fading = moving = false; product = ""; lastIn = lastOut = 0;
         }
@@ -3894,21 +3937,46 @@ static class Atem
     public static void Loop()
     {
         int fails = 0; string told = "";
+        NetworkChange.NetworkAddressChanged += delegate { Hurry(); };
         while (true)
         {
             string a = "";
             try
             {
-                a = Clean(Address);
-                if (a != "") { again = false; Talk(a, delegate { fails = 0; Program.Log("ATEM conectado: " + product); told = ""; }); }
+                a = Clean(Place);
+                if (a != "") { again = false; Talk(a, delegate { fails = 0; why = ""; scan = false; Program.Log("ATEM conectado: " + product + (instead == null ? "" : ", en " + instead)); told = ""; }); }
             }
             catch (SocketException) { }
             catch (ObjectDisposedException) { }
             catch (DeckException e) { if (e.Message != told) Program.Log("ATEM: " + e.Message); told = e.Message; }
             catch (Exception e) { Program.Log("ATEM: " + e.Message); }
+            if (Connected && !again) { Interlocked.Exchange(ref lostUntil, DateTime.UtcNow.AddSeconds(20).Ticks); Program.Log("ATEM: se perdió la conexión"); }
             Clear();
-            wake.WaitOne(a == "" ? 3000 : again ? 50 : Math.Min(5000, 1000 * ++fails));
+            if (a != "" && !again)
+            {
+                fails++; instead = null;
+                try { if (Look(a, fails)) continue; }
+                catch (Exception e) { Program.Log("ATEM, al buscarlo: " + e.Message); }
+                finally { searching = false; }
+            }
+            wake.WaitOne(a == "" ? 3000 : again || scan ? 50 : Math.Min(5000, 1000 * fails));
         }
+    }
+
+    // Explica el fallo y, de vez en cuando, busca el ATEM en otra dirección. Devuelve true si hay que probar ya.
+    static bool Look(string a, int fails)
+    {
+        try { a = Clean(Address); } catch (DeckException) { return false; }
+        if (a == "") return false;
+        string now = Why(a);
+        if (now != why) { why = now; Program.Log("ATEM: " + now); }
+        if (!scan && fails != 2 && fails % 60 != 0) return false;
+        searching = true; scan = false;
+        var found = Search();
+        if (found.Contains(a)) return true;
+        if (found.Count == 1) { instead = found[0]; return true; }
+        if (found.Count > 1) why = "Hay varios ATEM en la red. En el PC, abre «Conectar ATEM» y elige uno";
+        return false;
     }
 
     static void Talk(string address, Action joined)
@@ -4011,6 +4079,15 @@ static class Atem
                 if (b[d + 2] != 0) macros[m] = title == "" ? "Macro " + (m + 1) : title; else macros.Remove(m);
             }
             else if (name == "MRPr" && n >= 4) { macro = (b[d] & 3) != 0 ? U16(b, d + 2) : -1; waiting = (b[d] & 2) != 0; }
+            else if (name == "TlSr" && n >= 2)
+            {
+                onAir.Clear(); onNext.Clear();
+                for (int i = 0, k = d + 2; i < U16(b, d) && k + 3 <= d + n; i++, k += 3)
+                {
+                    if ((b[k + 2] & 1) != 0) onAir.Add(U16(b, k));
+                    if ((b[k + 2] & 2) != 0) onNext.Add(U16(b, k));
+                }
+            }
             else if (name == "AuxS" && n >= 4) aux[b[d] + 1] = U16(b, d + 2);
             else if (n < 4 || (name == "DskS" ? false : b[d] != 0)) continue; // otros M/E
             else if (name == "PrgI")
@@ -4056,7 +4133,7 @@ static class Atem
         if (ready) return "";
         if (a == "") return "Conecta antes el ATEM: en el PC, icono de MiDeck junto al reloj, «Conectar ATEM»";
         if (full) return "El ATEM ya tiene demasiados programas conectados. Cierra alguno";
-        return "El ATEM no responde en " + a;
+        return why == "" ? "Conectando con el ATEM" : why;
     }
 
     public static string Status() { lock (gate) return State(); }
@@ -4181,11 +4258,29 @@ static class Atem
             var outs = new List<object>(); foreach (var x in toAux.Values) outs.Add(new Dictionary<string, object> { { "id", x.Id }, { "nombre", x.Name }, { "camara", x.Kind == 0 || x.Id == 10010 } });
             var saved = new List<object>(); foreach (var x in macros) saved.Add(new Dictionary<string, object> { { "id", x.Key }, { "nombre", x.Value } });
             var buses = new List<object>(); foreach (var x in aux) buses.Add(new Dictionary<string, object> { { "id", x.Key }, { "fuente", x.Value } });
-            return new Dictionary<string, object> { { "conectado", ready }, { "estado", State() }, { "equipo", product }, { "programa", program }, { "previo", preview }, { "fuentes", list },
+            return new Dictionary<string, object> { { "conectado", ready }, { "estado", State() }, { "buscando", Busy }, { "puede", Address != "" }, { "equipo", product }, { "programa", program }, { "previo", preview }, { "fuentes", list },
                 { "transicion", moving }, { "estilo", style }, { "negro", black }, { "fundiendo", fading }, { "dsk", new List<bool>(dsk.Values) }, { "key", new List<bool>(key.Values) },
                 { "barra", bar }, { "duracion", style < 3 && rates[style] > 0 ? (object)Lasts(rates[style]) : null }, { "macros", saved }, { "macro", macro }, { "esperando", waiting }, { "aux", buses }, { "auxfuentes", outs } };
         }
     }
+
+    // Para el teléfono que hace de luz junto a una cámara.
+    public static Dictionary<string, object> Lights()
+    {
+        lock (gate)
+        {
+            var list = new List<object>();
+            foreach (var x in sources.Values)
+            {
+                bool air = x.Id == program || onAir.Contains(x.Id) || moving && x.Id == preview;
+                list.Add(new Dictionary<string, object> { { "id", x.Id }, { "nombre", x.Name }, { "camara", x.Kind == 0 }, { "luz", air ? "aire" : x.Id == preview || onNext.Contains(x.Id) ? "previo" : "" } });
+            }
+            return new Dictionary<string, object> { { "conectado", ready }, { "estado", State() }, { "fuentes", list } };
+        }
+    }
+
+    // Se cortó hace un momento, sin haberlo pedido.
+    public static bool Lost { get { return !Connected && Address != "" && DateTime.UtcNow.Ticks < Interlocked.Read(ref lostUntil); } }
 
     static IEnumerable<byte[]> Nets()
     {
@@ -4196,13 +4291,6 @@ static class Atem
         }
     }
 
-    // true si el PC tiene una dirección que empieza igual (redes domésticas, máscara 255.255.255.0).
-    public static bool SameNet(string address)
-    {
-        foreach (var b in Nets()) if (address.StartsWith(b[0] + "." + b[1] + "." + b[2] + ".")) return true;
-        return address.StartsWith("127.");
-    }
-
     // Saluda a cada dirección de la red del PC y a la de fábrica. Contesta solo un ATEM.
     public static List<string> Search()
     {
@@ -4211,7 +4299,7 @@ static class Atem
         {
             s.IOControl(-1744830452, new byte[4], null); // que una dirección sin nadie no corte la búsqueda
             s.Bind(new IPEndPoint(IPAddress.Any, 0));
-            var to = new HashSet<string> { "192.168.10.240" };
+            var to = new HashSet<string> { "192.168.10.240" }; if (Address != "") to.Add(Address);
 #if PRUEBA
             to = new HashSet<string> { "127.0.0.1" }; // las pruebas no salen de este PC
 #else
@@ -4247,7 +4335,7 @@ class AtemForm : CornerForm
     {
         var state = new WF.Label { AutoSize = true, UseMnemonic = false, MaximumSize = new Dr.Size(Font.Height * 24, 0), Font = new Dr.Font("Segoe UI Semibold", 12f), Margin = new WF.Padding(0, 0, 0, 12) };
         Box.Controls.Add(state);
-        Box.Controls.Add(Window.Text1("1. Conecta el ATEM con un cable de red al mismo router que este PC.\n2. Enciéndelo y pulsa Buscar.\n3. Si no aparece, escribe la dirección que tiene en ATEM Software Control.", Window.Soft));
+        Box.Controls.Add(Window.Text1("1. Enciende el ATEM y conéctalo con un cable de red a este PC o al mismo router.\n2. Pulsa Buscar y luego Conectar.\n3. Si no aparece, escribe la dirección que tiene en ATEM Software Control.", Window.Soft));
         var ip = new WF.TextBox { Text = Atem.Address, Width = Font.Height * 10, Margin = new WF.Padding(0, 4, 8, 0), AccessibleName = "Dirección del ATEM" };
         var line = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 10, 0, 14) };
         line.Controls.Add(ip);
@@ -4290,9 +4378,8 @@ class AtemForm : CornerForm
         {
             string a = Atem.Address, s = Atem.Status(), t = searching ? "Buscando…" : note != "" ? note
                 : a == "" ? "Falta la dirección del ATEM."
-                : s == "" ? "Conectado: " + (Atem.Product == "" ? "ATEM" : Atem.Product)
+                : s == "" ? "Conectado: " + (Atem.Product == "" ? "ATEM" : Atem.Product) + (Atem.Place == a ? "" : ", en " + Atem.Place)
                 : DateTime.UtcNow < until ? "Conectando…"
-                : !Atem.SameNet(a) ? s + ". Este PC está en otra red: cambia la dirección del ATEM por USB con ATEM Setup."
                 : s + ".";
             if (state.Text != t) state.Text = t;
             state.ForeColor = s == "" && note == "" && !searching ? Dr.Color.FromArgb(62, 207, 142) : Dr.Color.FromArgb(255, 196, 87);
@@ -5282,7 +5369,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "5.1.0";
+    public const string Version = "5.4.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -5397,8 +5484,54 @@ static class Updates
 }
 
 // Botones temporizador. La cuenta la lleva el PC: sigue aunque el teléfono se apague.
+// Pantalla del presentador: un teléfono delante de quien habla, con la hora, el directo, los temporizadores y los mensajes del equipo.
+static class Stage
+{
+    static readonly object gate = new object();
+    static string text = ""; static bool seen; static int number;
+    static long looked, lamp;
+
+    static string Clean(string v) { return (v ?? "").Replace("\r", " ").Replace("\n", " ").Trim(); }
+    public static void Check(string v) { if (Clean(v).Length > 80) throw new DeckException("el mensaje puede tener 80 letras como mucho"); }
+
+    static bool Recent(ref long when) { return DateTime.UtcNow.Ticks - Interlocked.Read(ref when) < 4 * TimeSpan.TicksPerSecond; }
+    public static void Lamp() { Interlocked.Exchange(ref lamp, DateTime.UtcNow.Ticks); }
+    public static bool Lamps { get { return Recent(ref lamp); } }
+
+    // Un mensaje vacío quita el que haya.
+    public static string Send(string v)
+    {
+        v = Clean(v);
+        lock (gate) { text = v; seen = false; number++; }
+        return v == "" ? "Mensaje quitado" : Recent(ref looked) ? "Mensaje enviado" : "Enviado, pero no hay ninguna pantalla del presentador abierta";
+    }
+    public static string Toggle(string v) { return Send(On(v) ? "" : v); }
+
+    // Encendido hasta que quien presenta lo toca. El botón de escribir se enciende con cualquier mensaje.
+    public static bool On(string v) { v = Clean(v); lock (gate) return text != "" && !seen && (v == "" || v == text); }
+    public static void Seen(int n) { lock (gate) if (n == number) seen = true; }
+    public static Dictionary<string, object> Sent() { lock (gate) return new Dictionary<string, object> { { "texto", text }, { "visto", seen }, { "pantalla", Recent(ref looked) } }; }
+
+    public static Dictionary<string, object> Screen()
+    {
+        Interlocked.Exchange(ref looked, DateTime.UtcNow.Ticks);
+        var res = new Dictionary<string, object> { { "hora", DateTime.Now.ToString("HH:mm") }, { "directo", Program.Obs.LiveFor }, { "grabando", Program.Obs.RecordedFor }, { "tiempos", Timers.All() } };
+        lock (gate) { res["mensaje"] = seen ? "" : text; res["n"] = number; }
+        return res;
+    }
+}
+
 static class Timers
 {
+    // Los que están en marcha, primero el que acaba antes.
+    public static List<object> All()
+    {
+        var list = new List<KeyValuePair<string, Item>>();
+        lock (items) list.AddRange(items);
+        list.Sort((a, b) => a.Value.End.CompareTo(b.Value.End));
+        return list.ConvertAll(p => (object)new Dictionary<string, object> { { "nombre", p.Key.Split('\n')[0] }, { "queda", Math.Max(0, (int)Math.Ceiling((p.Value.End - DateTime.UtcNow).TotalSeconds)) } });
+    }
+
     class Item { public DateTime End; public bool Told; }
     static readonly Dictionary<string, Item> items = new Dictionary<string, Item>();
     static Timer clock;
@@ -5920,7 +6053,8 @@ static class Program
         string v = value as string ?? "";
         if (t == "microfono" && v != "" && v != "si" && v != "no") throw new DeckException("elige qué hacer con el micrófono");
         if (t == "volumen") { int p; if (!int.TryParse(v, out p) || p < 0 || p > 100) throw new DeckException("el volumen va de 0 a 100"); return; }
-        if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "ventanas" || t == "control" || t == "enviar" || t == "carpeta" || t == "revisar") return;
+        if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "luz" || t == "presentador" || t == "ventanas" || t == "control" || t == "enviar" || t == "carpeta" || t == "revisar") return;
+        if (t == "mensaje") { Stage.Check(v); return; }
         if (t == "atem") { Atem.Check(v); return; }
         if (t == "salida") { Endpoints.Check(v); return; }
         if (t == "brillo") { int b; if (!int.TryParse(v, out b) || b < 5 || b > 100) throw new DeckException("el brillo va de 5 a 100"); return; }
@@ -5948,7 +6082,7 @@ static class Program
                 string kind, arg; Macros.Split(s, out kind, out arg);
                 if (kind == "esperarobs") continue;
                 if (kind == "macro") throw new DeckException("una macro no puede contener otra");
-                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
+                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "luz" || kind == "presentador" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
                 if (kind != "esperar") { CheckAction(kind, arg); continue; }
                 if (!int.TryParse(arg, out ms) || ms < 0 || ms > Macros.MostWait || (wait += ms) > Macros.MostWait) throw new DeckException("las esperas deben sumar como mucho 60 segundos");
             }
@@ -6242,13 +6376,14 @@ static class Program
         else if (t == "audio") Sounds.Play(v, false);
         else if (t == "contador") Counters.Add(v);
         else if (t == "momento") Moments.Add(v);
+        else if (t == "mensaje") Stage.Send(v);
         else if (t == "salida") Endpoints.Use(v);
         else if (t == "atem") Atem.Do(v);
         else if (t == "brillo") Bright.Set(0, int.Parse(v));
         else if (t == "energia") Power.Toggle(v);
         else if (t == "tiempo") throw new DeckException("El temporizador se inicia desde el teléfono");
         else if (t == "nivel") Level.Toggle(v);
-        else if (t == "raton" || t == "revisar" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "ventanas" || t == "control" || t == "enviar" || t == "nota" || t == "chat" || t == "carpeta" || t == "info") throw new DeckException("Esta función se abre desde el teléfono");
+        else if (t == "raton" || t == "revisar" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "luz" || t == "presentador" || t == "ventanas" || t == "control" || t == "enviar" || t == "nota" || t == "chat" || t == "carpeta" || t == "info") throw new DeckException("Esta función se abre desde el teléfono");
         else if (t == "visor") throw new DeckException("El visor se abre desde el teléfono");
         else throw new DeckException("Tipo de botón desconocido: " + t);
     }
@@ -6544,6 +6679,13 @@ static class Program
         "Ctrl+C", "Ctrl+X", "Ctrl+V", "Ctrl+Z", "Ctrl+Y", "Ctrl+A", "Ctrl+S", "Ctrl+F", "Alt+Tab", "Win+Tab", "Win+D", "Win", "F5", "F11" };
 
     // El ratón y la pantalla dan acceso a todo el PC: solo funcionan si el dueño añadió su botón en el editor.
+    static List<string> Warnings()
+    {
+        var all = new List<string>(Obs.Alerts());
+        if (Atem.Lost) all.Add("Se perdió la conexión con el ATEM.");
+        return all;
+    }
+
     static bool Has(string type)
     {
         foreach (var b in Buttons())
@@ -6761,7 +6903,7 @@ static class Program
                     res.Add(new Dictionary<string, object> {
                         {"largo",Json.Str(b,"tipo")=="contador" ? "" : hold == null ? null : Json.Str(hold,"texto")},
                         {"id",id++},{"texto",Json.Str(b,"texto")},{"icono",IsPicture(b)?"auto":Json.Str(b,"icono")},{"lleno",Json.Str(b,"lleno")=="True"&&Json.Str(b,"icono").StartsWith("img:")},{"color",Json.Str(b,"color")},
-                        {"carpeta",Folder(all,b)},{"obs",Json.Str(b,"tipo")=="obs"},{"nivel",Json.Str(b,"tipo")=="nivel"},{"info",Json.Str(b,"tipo")=="info"||Json.Str(b,"tipo")=="contador"},{"energia",Json.Str(b,"tipo")=="energia"},{"confirmar",Json.Str(b,"confirmar")=="True"||(Json.Str(b,"tipo")=="energia"&&(Json.Str(b,"valor")=="apagar"||Json.Str(b,"valor")=="reiniciar"))} });
+                        {"carpeta",Folder(all,b)},{"obs",Json.Str(b,"tipo")=="obs"},{"atem",Json.Str(b,"tipo")=="atem"},{"nivel",Json.Str(b,"tipo")=="nivel"},{"info",Json.Str(b,"tipo")=="info"||Json.Str(b,"tipo")=="contador"},{"energia",Json.Str(b,"tipo")=="energia"},{"confirmar",Json.Str(b,"confirmar")=="True"||(Json.Str(b,"tipo")=="energia"&&(Json.Str(b,"valor")=="apagar"||Json.Str(b,"valor")=="reiniciar"))} });
                 }
                 pages.Add(new Dictionary<string, object> { { "nombre", Json.Str(p, "nombre") }, { "padre", Json.Str(p, "carpeta") == "" ? -1 : Parent(all, pages.Count) }, { "botones", res } });
             }
@@ -6793,9 +6935,9 @@ static class Program
                 if (t == "nivel") levels[act.Count.ToString()] = Level.State(Json.Str(b, "valor"), ref apps);
                 if (t == "obs" && Obs.IsNext(Json.Str(b, "valor"))) next.Add(act.Count);
                 object raw; b.TryGetValue("valor", out raw);
-                act.Add(t == "microfono" ? mic : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
+                act.Add(t == "microfono" ? mic : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "mensaje" ? Stage.On(Json.Str(b, "valor")) : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
             }
-            return Json.Write(new Dictionary<string, object> { { "version", PanelVersion }, { "obs", Obs.Connected }, { "avisos", Obs.Alerts() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "niveles", levels }, { "previos", next }, { "pagina", AutoPage() },
+            return Json.Write(new Dictionary<string, object> { { "version", PanelVersion }, { "obs", Obs.Connected }, { "atem", Atem.Address == "" ? null : (object)Atem.Connected }, { "avisos", Warnings() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "niveles", levels }, { "previos", next }, { "pagina", AutoPage() },
                 { "volumen", vol }, { "silencio", mute }, { "cpu", Sys.Cpu }, { "ram", Sys.Ram() },
                 { "hora", DateTime.Now.ToString("HH:mm") }, { "fecha", DateTime.Now.ToString("dddd, d 'de' MMMM", Spanish) }, { "media", Media.State() } });
         }
@@ -6868,6 +7010,25 @@ static class Program
                 return "{\"ok\":true}";
             }
         }
+        if (method == "GET" && path == "/api/luz")
+        {
+            if (!Has("luz")) throw new DeckException("Añade antes un botón de luz de cámara en el editor");
+            Stage.Lamp();
+            var lights = Atem.Lights(); Obs.Lights(lights);
+            return Json.Write(lights);
+        }
+        if (path == "/api/presentador" || path == "/api/presentador/visto")
+        {
+            if (!Has("presentador")) throw new DeckException("Añade antes un botón de pantalla del presentador en el editor");
+            if (method == "GET") return Json.Write(Stage.Screen());
+            if (method == "POST") { int which; try { int.TryParse(Json.Str(Json.Parse(r.Body), "n"), out which); } catch (Exception) { which = 0; } Stage.Seen(which); return "{\"ok\":true}"; }
+        }
+        if (path == "/api/mensaje")
+        {
+            if (!Has("mensaje")) throw new DeckException("Añade antes un botón de mensaje al presentador en el editor");
+            if (method == "GET") return Json.Write(Stage.Sent());
+            if (method == "POST") { string words; try { words = Json.Str(Json.Parse(r.Body), "texto"); } catch (Exception) { throw new DeckException("No se entiende el mensaje"); } Stage.Check(words); return Json.Write(new Dictionary<string, object> { { "mensaje", Stage.Send(words) } }); }
+        }
         if (path == "/api/atem")
         {
             if (!Has("panelatem")) throw new DeckException("Añade antes un botón de panel del ATEM en el editor");
@@ -6876,6 +7037,7 @@ static class Program
             {
                 Dictionary<string, object> q;
                 try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+                if (Json.Str(q, "que") == "buscar") { Atem.Hurry(); return "{\"ok\":true}"; }
                 Atem.Do(Json.Str(q, "que"));
                 return "{\"ok\":true}";
             }
@@ -6953,6 +7115,13 @@ static class Program
             if (Json.Str(act, "tipo") == "revisar") return "{\"revisar\":true}";
             if (Json.Str(act, "tipo") == "nivel") { Level.Toggle(Json.Str(act, "valor")); return "{\"pronto\":true}"; }
             if (Json.Str(act, "tipo") == "panelatem") return "{\"panelatem\":true}";
+            if (Json.Str(act, "tipo") == "luz") return "{\"luz\":true}";
+            if (Json.Str(act, "tipo") == "presentador") return "{\"presentador\":true}";
+            if (Json.Str(act, "tipo") == "mensaje")
+            {
+                if (Json.Str(act, "valor").Trim() == "") return "{\"escribir\":true}";
+                return Json.Write(new Dictionary<string, object> { { "pronto", true }, { "mensaje", Stage.Toggle(Json.Str(act, "valor")) } });
+            }
             if (Json.Str(act, "tipo") == "momento") return Json.Write(new Dictionary<string, object> { { "mensaje", Moments.Add(v as string ?? "") } });
             if (Json.Str(act, "tipo") == "chat") return Json.Write(new Dictionary<string, object> { { "chat", v as string ?? "" } });
             if (Json.Str(act, "tipo") == "atem") { Atem.Do(Json.Str(act, "valor")); return "{\"pronto\":true}"; }

@@ -285,6 +285,27 @@ class Pruebas
         Test("elemento un rato: otro toque lo oculta ya, y el siguiente cuenta de nuevo", () => { run("mostrar:Logo \u2192 2"); run("mostrar:Logo \u2192 2"); if (obs.Logo) return false; Thread.Sleep(1000); run("mostrar:Logo \u2192 2"); Thread.Sleep(1400); return obs.Logo && Until(2, () => !obs.Logo); });
         Test("el editor recibe los vídeos, textos, filtros y páginas", () => { string b = Editor("GET", "obs", null).Body; var d = Json.Parse(b); return Json.Write(d["videos"]) == "[\"Intro\"]" && Json.Write(d["textos"]) == "[\"Rótulo\"]" && Json.Write(d["web"]) == "[\"Alertas\"]" && ((System.Collections.IList)d["filtros"]).Contains("Cámara \u2192 Desenfoque"); });
 
+        Func<string, string> lit = n => { foreach (Dictionary<string, object> f in (System.Collections.IList)Get("/api/luz").Data["escenas"]) if (Json.Str(f, "id") == "obs:" + n) return Json.Str(f, "luz"); return "falta"; };
+        Action<string, string, string> add = (text, type, value) => Change(c => { var l = new List<object>(Program.Items(((dynamic)c["paginas"])[0], "botones").ToArray()); l.Add(new Dictionary<string, object> { { "texto", text }, { "tipo", type }, { "valor", value } }); ((dynamic)c["paginas"])[0]["botones"] = l; });
+        Test("la luz de cámara pide antes su botón", () => Get("/api/luz").Code == 400);
+        add("LuzObs", "luz", "");
+        obs.Studio = true; obs.Scene = "Juego"; obs.Preview = "Final";
+        Test("luz de cámara con OBS: roja en la escena al aire, verde en la preparada", () => Until(5, () => lit("Juego") == "aire" && lit("Final") == "previo" && lit("Cámara") == ""));
+        obs.Studio = false; obs.Scene = "Cámara";
+        Test("luz de cámara con OBS: cambia con la escena", () => Until(5, () => lit("Cámara") == "aire" && lit("Juego") == "" && lit("Final") == ""));
+        Test("el presentador y los mensajes piden antes su botón", () => Get("/api/presentador").Code == 400 && Get("/api/mensaje").Code == 400);
+        add("Pantalla", "presentador", ""); add("Escribir", "mensaje", ""); add("Acelera", "mensaje", "Acelera"); add("Cuenta", "tiempo", "2:00");
+        Func<Dictionary<string, object>> stage = () => Get("/api/presentador").Data;
+        Test("mensaje: sin pantalla abierta lo dice y el botón se enciende", () => Press("General", "Acelera").Body.Contains("ninguna pantalla") && Lit("General", "Acelera") && Lit("General", "Escribir"));
+        Test("mensaje: llega a la pantalla, y al tocarlo se apaga el botón", () => { var d = stage(); return Json.Str(d, "mensaje") == "Acelera" && Post("/api/presentador/visto", "{\"n\":" + Json.Str(d, "n") + "}").Code == 200 && Json.Str(stage(), "mensaje") == "" && !Lit("General", "Acelera") && Json.Str(Get("/api/mensaje").Data, "visto") == "True"; });
+        Test("mensaje: tocar uno antiguo no quita el nuevo", () => { string old = Json.Str(stage(), "n"); Post("/api/mensaje", "{\"texto\":\"Uno\"}"); Post("/api/presentador/visto", "{\"n\":" + old + "}"); return Json.Str(stage(), "mensaje") == "Uno"; });
+        Test("mensaje: otro toque lo quita y no caben más de 80 letras", () => Press("General", "Acelera").Code == 200 && Press("General", "Acelera").Code == 200 && Json.Str(stage(), "mensaje") == "" && Post("/api/mensaje", "{\"texto\":\"" + new string('a', 81) + "\"}").Code == 400);
+        Test("la pantalla muestra el temporizador en marcha", () => { Press("General", "Cuenta"); string s = Json.Write(stage()["tiempos"]); Press("General", "Cuenta"); return s.Contains("\"nombre\":\"Cuenta\"") && (s.Contains("120") || s.Contains("119")) && Json.Write(stage()["tiempos"]) == "[]"; });
+        obs.Live = true;
+        Test("la pantalla muestra el tiempo en directo", () => Until(5, () => { int s; return int.TryParse(Json.Str(stage(), "directo"), out s) && s >= 5 && s < 9; }));
+        obs.Live = false;
+        Test("y lo quita al terminar", () => Until(5, () => Json.Str(stage(), "directo") == "-1"));
+
         obs.Stop();
         Test("al cerrar OBS, «Mi OBS» se queda", () => Until(8, () => Json.Str(Get("/api/estado").Data, "obs") == "False") && PageNames().Contains("Mi OBS"));
     }
@@ -309,7 +330,21 @@ class Pruebas
         Test("palanca: manda la posición", () => sent("barra:2500", "CTPs", "00-00-09-C4") && Until(2, () => Json.Str(now(), "barra") == "2500"));
         Test("salida auxiliar: cambia la fuente", () => sent("aux:1:2", "CAuS", "01-00-00-02") && tell("aux:2:1").Code == 400 && tell("aux:1:77").Code == 400);
         Test("rótulo suave: pide el estado que falta y no lo repite", () => { bool ok = sent("rotulo:1:si", "DDsA", "01-00-01-00") && Until(2, () => ((System.Collections.IList)now()["dsk"])[0].Equals(true)); atem.Last = ""; return ok && tell("rotulo:1:si").Code == 200 && atem.Last == ""; });
+        Test("la luz del teléfono está encendida", () => Json.Str(Get("/api/estado").Data, "atem") == "True");
+        Test("luz de cámara: su botón se guarda y la abre", () => Change(c => { var l = new List<object>(Program.Items(((dynamic)c["paginas"])[0], "botones").ToArray()); l.Add(Json.Parse("{\"texto\":\"Luz\",\"tipo\":\"luz\",\"valor\":\"\"}")); ((dynamic)c["paginas"])[0]["botones"] = l; }) && Press("General", "Luz").Body.Contains("\"luz\":true"));
+        Func<int, string> lamp = n => { foreach (Dictionary<string, object> f in (System.Collections.IList)Get("/api/luz").Data["fuentes"]) if (Json.Str(f, "id") == n.ToString()) return Json.Str(f, "luz"); return "falta"; };
+        Test("luz: roja al aire, verde en previo y apagada si no", () => tell("barra:10000").Code == 200 && tell("programa:1").Code == 200 && Until(2, () => lamp(1) == "aire" && lamp(2) == "previo" && lamp(3) == ""));
+        Test("luz: en plena transición las dos cámaras están al aire", () => tell("barra:3000").Code == 200 && Until(2, () => lamp(1) == "aire" && lamp(2) == "aire") && tell("barra:10000").Code == 200 && Until(2, () => lamp(2) == "previo"));
+        Test("luz: roja también si la cámara sale por un rótulo", () => { atem.Light(3, 1); return Until(2, () => lamp(3) == "aire" && lamp(1) == "aire"); });
+        Func<string, bool> moveTo = a => Change(c => c["atem"] = Json.Parse("{\"direccion\":\"" + a + "\"}"));
         atem.Stop();
+        Test("si se corta, el teléfono avisa y la luz no se queda en rojo", () => Until(9, () => Get("/api/estado").Body.Contains("Se perdió la conexión con el ATEM")) && Json.Str(Get("/api/luz").Data, "conectado") == "False" && lamp(1) == "falta");
+        Test("apagado: la luz se apaga y el teléfono dice qué mirar", () => Until(9, () => Json.Str(now(), "conectado") == "False" && Json.Str(now(), "estado").Contains("Mira que esté encendido")) && Json.Str(Get("/api/estado").Data, "atem") == "False");
+        Test("en otra red: lo dice", () => moveTo("10.254.253.9") && Until(20, () => Json.Str(now(), "estado").Contains("otra red")));
+        atem = new FakeAtem();
+        Test("con otra dirección: al pulsar Buscar se encuentra y conecta", () => tell("buscar").Code == 200 && Until(12, () => Json.Str(now(), "conectado") == "True") && Json.Str(Json.Obj(Config(), "atem"), "direccion") == "10.254.253.9");
+        atem.Stop();
+        Test("sin dirección no hay luz", () => moveTo("") && Until(8, () => Get("/api/estado").Data["atem"] == null));
     }
 
     static void Diaries()
@@ -348,6 +383,7 @@ class FakeAtem
         b[4] = (byte)(ack >> 8); b[5] = (byte)ack; b[10] = (byte)(n >> 8); b[11] = (byte)n; p.CopyTo(b, 12); s.SendTo(b, who);
     }
     void Tell(string name, params byte[] d) { var p = new byte[8 + d.Length]; p[1] = (byte)p.Length; Encoding.ASCII.GetBytes(name, 0, 4, p, 4); d.CopyTo(p, 8); Raw(1, 0, ++id, p); }
+    public void Light(byte source, byte state) { Tell("TlSr", 0, 1, 0, source, state, 0, 0, 0); }
     void Input(byte n) { var d = new byte[36]; d[1] = n; Encoding.ASCII.GetBytes("Cam " + n, 0, 5, d, 2); d[34] = 1; d[35] = 1; Tell("InPr", d); }
 
     void Turn()

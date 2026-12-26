@@ -25,6 +25,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .dim #deck, .dim #mix, .dim #now, .dim #bar, .dim #vol, .dim #tabs { opacity: .4; }
 #stats { position: absolute; right: 0; top: 0; }
 #stats { padding-right: 88px; }
+.atem #ram { display: none; } @media (min-width: 420px) { .atem #ram { display: inline; } }
 #vol { position: absolute; left: 8px; right: 8px; bottom: 52px; height: 48px; }
 #mute { position: absolute; left: 0; top: 0; width: 52px; height: 48px; border: 0; background: none; color: #3ecf8e; }
 #mute.on { color: #ff4d5e; }
@@ -62,7 +63,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
   #tabs { right: 39%; }
 }
 #bar { position: absolute; top: 0; left: 12px; right: 12px; height: 28px; line-height: 28px; font-size: 13px; color: #a3a8b0; }
-#bar span { margin-right: 16px; }
+#bar span { margin-right: 16px; } #bar #ram { margin: 0; }
 #bar i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #555b64; margin-right: 6px; }
 #bar .on i { background: #3ecf8e; }
 .cell { position: absolute; padding: 4px; }
@@ -120,6 +121,29 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #shbar { height: 6px; margin-top: 12px; border-radius: 3px; background: #2a2e35; overflow: hidden; visibility: hidden; }
 #shbar i { display: block; width: 0; height: 6px; background: #3ecf8e; }
 #shnote { margin: 10px 0 0; color: #a3a8b0; font-size: 14px; line-height: 20px; }
+/* Luz de cámara */
+#lampp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#lampp.air { background: #e0182d; color: #fff; } #lampp.next { background: #3ecf8e; color: #04150d; }
+#lampp.air .head, #lampp.next .head { background: none; } #lampp.air .head *, #lampp.next .head * { color: inherit; }
+#lnow { position: absolute; left: 12px; right: 12px; top: 50%; margin-top: -76px; text-align: center; }
+#lname { font-size: 52px; line-height: 60px; font-weight: 700; max-height: 120px; overflow: hidden; word-wrap: break-word; } #lsay { margin-top: 12px; font-size: 24px; line-height: 32px; }
+#lchange { position: absolute; left: 50%; bottom: 24px; width: 200px; height: 52px; margin-left: -100px; border: 2px solid; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 16px; outline: none; }
+#lpick { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 0 12px 16px; overflow-y: auto; } #lpick p { margin: 0; padding: 16px 4px; color: #a3a8b0; font-size: 16px; line-height: 24px; }
+#lpick button { display: block; width: 100%; height: 60px; margin: 0 0 8px; padding: 0 16px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 18px; text-align: left; outline: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 420px) { #lnow { margin-top: -90px; } #lchange { bottom: 12px; height: 44px; } }
+/* Pantalla del presentador y mensajes */
+#stagep, #msgp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#gmain { position: absolute; left: 8px; right: 8px; top: 50%; margin-top: -16vw; text-align: center; } #gbig { font-size: 22vw; line-height: 24vw; font-weight: 700; white-space: nowrap; } #gbig.long { font-size: 18vw; }
+#gwhat { font-size: 20px; line-height: 28px; color: #a3a8b0; } #gmain.soon #gbig { color: #ffc457; } #gmain.end #gbig { color: #ff4d5e; }
+#gfoot { position: absolute; left: 12px; right: 12px; bottom: 16px; font-size: 22px; line-height: 32px; text-align: center; }
+#gnote { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: 100%; padding: 0 16px; border: 0; background: #ffc457; color: #000; font: inherit; outline: none; display: none; }
+#gtext { display: block; font-size: 52px; line-height: 60px; font-weight: 700; word-wrap: break-word; } #gtext.long { font-size: 34px; line-height: 42px; } #gok { display: block; margin-top: 24px; font-size: 18px; line-height: 24px; }
+@media (orientation: landscape) { #gmain { margin-top: -14vw; } #gbig, #gbig.long { font-size: 18vw; line-height: 20vw; } #gfoot { bottom: 8px; } }
+#mbody { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 12px; overflow-y: auto; }
+#mtext { display: block; width: 100%; height: 84px; padding: 10px 12px; border: 2px solid #555b64; border-radius: 10px; background: #111317; color: #fff; font: inherit; font-size: 18px; line-height: 26px; outline: none; resize: none; }
+#mbody button { float: left; width: 49%; height: 52px; margin-top: 8px; padding: 0 4px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; } #mbody button:nth-child(even) { float: right; }
+#mbody #msend { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; font-weight: 600; } #mbody button:disabled { opacity: .4; }
+#mnote { clear: both; margin: 0; padding: 16px 4px 8px; font-size: 16px; line-height: 24px; color: #a3a8b0; } #mnote.on { color: #ffc457; } #mnote.ok { color: #3ecf8e; }
 /* Panel del ATEM */
 #atemp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
 #abody { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 0 6px 16px; overflow-y: auto; }
@@ -132,6 +156,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #abody #ago .on { background: #ffc457; border-color: #ffc457; color: #000; }
 #abody #astyle button { height: 44px; font-size: 14px; } #astyle button.on { border-color: #f2f3f5; font-weight: 600; }
 #akeys button { font-size: 14px; } #akeys button.on { background: #ff4d5e; border-color: #ff4d5e; color: #000; } #akeys button.arm { border-color: #fff; }
+#abody #afind { display: none; float: none; width: 200px; height: 52px; margin: 0 auto; border-color: #a3a8b0; } #abody #afind:disabled { opacity: .5; }
 #abar { position: relative; clear: both; height: 60px; margin: 0 1%; border: 2px solid #a3a8b0; border-radius: 10px; background: #111317; overflow: hidden; touch-action: none; -ms-touch-action: none; }
 #abar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #ffc457; pointer-events: none; } #abar span { position: absolute; left: 0; right: 0; line-height: 56px; text-align: center; font-size: 15px; pointer-events: none; }
 #abar.moving span { visibility: hidden; }
@@ -395,7 +420,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 </style>
 </head>
 <body>
-<div id="bar" style="display:none"><span id="pc"><i></i>PC</span><span id="obs"><i></i>OBS</span><div id="stats"></div><button id="clock" type="button" aria-label="Modo reposo"></button><button id="gear" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="7"/></svg></button></div>
+<div id="bar" style="display:none"><span id="pc"><i></i>PC</span><span id="obs"><i></i>OBS</span><span id="atem" style="display:none"><i></i>ATEM</span><div id="stats"></div><button id="clock" type="button" aria-label="Modo reposo"></button><button id="gear" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="7"/></svg></button></div>
 <div id="inst"><button id="igo" type="button">Instalar en el teléfono</button><button id="ino" type="button" aria-label="Ocultar este aviso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
 <div id="deck"></div>
 <div id="mix"></div>
@@ -423,7 +448,10 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div class="two"><button id="shcopy" type="button">Copiar aquí</button><button id="shlink" type="button">Abrir enlace</button></div>
 <div id="shpick"><button type="button" tabindex="-1">Enviar fotos al PC</button><input id="shfile" type="file" accept="image/*" multiple aria-label="Enviar fotos al PC"></div>
 <div id="shbar"><i></i></div><p id="shnote"></p></div></div>
-<div id="atemp"><div class="head"><span id="atitle">ATEM</span><button id="aclose" type="button">Cerrar</button></div><div id="abody"><p id="await"></p><div id="aall"><h3>Programa</h3><div id="apgm"></div><h3>Previo</h3><div id="apvw"></div><div id="ago"><button id="acut" type="button">CUT</button><button id="aauto" type="button">AUTO</button></div><h3>Palanca</h3><div id="abar"><i></i><span>Arrastra hacia la derecha</span></div><h3>Transición</h3><div id="astyle"></div><h3>Duración</h3><div id="arate"></div><h3>Rótulos y negro</h3><div id="akeys"></div><div id="amacs"><h3>Macros del ATEM</h3><div id="amacl"></div></div><div id="auxs"></div><button id="amore" type="button"></button></div></div></div>
+<div id="stagep"><div class="head"><span>Presentador</span><button id="gclose" type="button">Cerrar</button></div><div id="gmain"><div id="gwhat"></div><div id="gbig"></div></div><div id="gfoot"></div><button id="gnote" type="button"><span id="gtext"></span><span id="gok">Toca para decir que lo has visto</span></button></div>
+<div id="msgp"><div class="head"><span>Mensaje al presentador</span><button id="mshut" type="button">Cerrar</button></div><div id="mbody"><textarea id="mtext" maxlength="80" placeholder="Escribe el mensaje" aria-label="Mensaje"></textarea><div><button id="msend" type="button">Enviar</button><button id="mquit" type="button">Quitar de la pantalla</button></div><p id="mnote"></p><div id="mquick"></div></div></div>
+<div id="lampp"><div class="head"><span>Luz de cámara</span><button id="lclose" type="button">Cerrar</button></div><div id="lnow"><div id="lname"></div><div id="lsay"></div></div><button id="lchange" type="button">Cambiar cámara</button><div id="lpick"><p id="lhint"></p><div id="llist"></div></div></div>
+<div id="atemp"><div class="head"><span id="atitle">ATEM</span><button id="aclose" type="button">Cerrar</button></div><div id="abody"><p id="await"></p><button id="afind" type="button">Buscar ATEM</button><div id="aall"><h3>Programa</h3><div id="apgm"></div><h3>Previo</h3><div id="apvw"></div><div id="ago"><button id="acut" type="button">CUT</button><button id="aauto" type="button">AUTO</button></div><h3>Palanca</h3><div id="abar"><i></i><span>Arrastra hacia la derecha</span></div><h3>Transición</h3><div id="astyle"></div><h3>Duración</h3><div id="arate"></div><h3>Rótulos y negro</h3><div id="akeys"></div><div id="amacs"><h3>Macros del ATEM</h3><div id="amacl"></div></div><div id="auxs"></div><button id="amore" type="button"></button></div></div></div>
 <div id="pcp"><div class="head"><span>Control del PC</span><button id="pcclose" type="button">Cerrar</button></div><div id="pcbody"><p id="pcwait">Leyendo el PC…</p><div id="pcall"><h3>Suena por</h3><div id="pcout"></div><h3>Micrófono</h3><div id="pcmic"></div><h3>Brillo</h3><div id="pclum"></div><h3>Programas abiertos</h3><div id="pcapps"></div></div></div></div>
 <div id="checkp"><div class="head"><span>Antes de emitir</span><button id="kclose" type="button">Cerrar</button></div><div id="kbody"><div class="in"><p id="ksum"></p><div id="krows"></div><div id="kgo"><button id="krec" type="button"></button><button id="klive" type="button"></button></div></div></div></div>
 <div id="countp"><div class="head"><span id="ctitle"></span><button id="cclose" type="button">Cerrar</button></div><div id="cbody"><div id="cnum"></div><button id="cminus" type="button" aria-label="Restar uno">−1</button><button id="cplus" type="button" aria-label="Sumar uno">+1</button><button id="czero" type="button">Poner a cero</button></div></div>
@@ -637,7 +665,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     waitTimer = setTimeout(start, 2000);
   }
   function askPin(err) {
-    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeNote(); closeChat(); closeCount(); closeCheck(); closeShare();
+    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeLamp(); closeStage(); closeMsg(); closeNote(); closeChat(); closeCount(); closeCheck(); closeShare();
     polling = false; closeView(); closeTouch(); closeMidi(); closeSet(); $('how').style.display = 'none'; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
   }
 
@@ -811,12 +839,13 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   function refresh() {
     var d = last, ok = !!d;
     $('pc').className = ok ? 'on' : ''; $('obs').className = ok && d.obs ? 'on' : '';
+    if (ok) $('atem').style.display = d.atem === null ? 'none' : ''; $('atem').className = ok && d.atem ? 'on' : '';
     for (var i = 0; i < cells.length; i++)
-      if (i !== armed) paint(i, !!(ok && d.activos[buttons[i].id]), !ok || (buttons[i].obs && !d.obs));
+      if (i !== armed) paint(i, !!(ok && d.activos[buttons[i].id]), !ok || (buttons[i].obs && !d.obs) || (buttons[i].atem && !d.atem));
     $('rtime').textContent = $('rvid').lastChild.textContent = ok ? d.hora : '--:--'; $('rdate').textContent = ok ? d.fecha : 'Sin conexión con el PC';
     $('rstats').textContent = ok ? 'CPU ' + d.cpu + ' %   RAM ' + d.ram + ' %' : ''; restInfo(ok);
     if (!ok) return;
-    $('stats').innerHTML = 'CPU ' + d.cpu + '%&nbsp;&nbsp;RAM ' + d.ram + '%'; $('clock').textContent = d.hora;
+    $('stats').innerHTML = 'CPU ' + d.cpu + '%<span id="ram">&nbsp;&nbsp;RAM ' + d.ram + '%</span>'; $('bar').className = d.atem === null ? '' : 'atem'; $('clock').textContent = d.hora;
     media(d.media);
     $('mute').className = d.silencio ? 'on' : '';
     if (d.volumen >= 0) master.show(d.volumen);
@@ -1052,9 +1081,96 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     x.send(f);
   }
   $('shclose').onclick = function () { closeShare(); wake(); };
+  // Pantalla del presentador: lo más urgente en grande. Un mensaje lo tapa todo hasta que se toca.
+  var gOpen = false, gTimer, gGuard, gTurn = 0, gSeen = 0, gNumber = 0;
+  function openStage() { closeStage(); gOpen = viewing = true; wake(); closeMix(); rest(false); gShow("", "", "Conectando…"); $("gfoot").textContent = ""; $("gnote").style.display = "none"; $("stagep").style.display = "block"; readStage(); }
+  function closeStage() { if (!gOpen) return; gOpen = viewing = false; gTurn++; clearTimeout(gTimer); clearTimeout(gGuard); $("stagep").style.display = "none"; }
+  function gTime(s) { var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60; return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (r < 10 ? "0" : "") + r; }
+  function gShow(color, big, what) { $("gmain").className = color; $("gbig").className = big.length > 5 ? "long" : ""; if ($("gbig").textContent !== big) $("gbig").textContent = big; if ($("gwhat").textContent !== what) $("gwhat").textContent = what; }
+  function readStage() {
+    clearTimeout(gTimer); clearTimeout(gGuard);
+    if (!gOpen) return;
+    var turn = ++gTurn;
+    function lost() { gShow("", "", "Sin conexión con el PC"); $("gfoot").textContent = ""; }
+    gGuard = setTimeout(function () { if (gOpen) lost(); }, 3000);
+    call("GET", "/api/presentador", function (s, d) {
+      if (!gOpen || turn !== gTurn) return;
+      clearTimeout(gGuard); gTimer = setTimeout(readStage, s === 200 ? 400 : 1500);
+      if (s !== 200 || !d) { lost(); if (s) fail(s, d); return; }
+      var t = d.tiempos[0], air = d.directo >= 0 ? "En directo " + gTime(d.directo) : d.grabando >= 0 ? "Grabando " + gTime(d.grabando) : "", foot = [];
+      if (t) { gShow(t.queda === 0 ? "end" : t.queda <= 60 ? "soon" : "", gTime(t.queda), t.queda === 0 ? "Se acabó el tiempo" : t.nombre || "Queda"); foot = air ? [d.hora, air] : [d.hora]; }
+      else if (air) { gShow("", gTime(d.directo >= 0 ? d.directo : d.grabando), d.directo >= 0 ? "En directo" : "Grabando"); foot = [d.hora]; }
+      else gShow("", d.hora, "Hora");
+      $("gfoot").textContent = foot.join("   ·   ");
+      gNumber = d.n;
+      var on = d.mensaje && d.n !== gSeen;
+      if (on) { $("gtext").textContent = d.mensaje; $("gtext").className = d.mensaje.length > 30 ? "long" : ""; }
+      $("gnote").style.display = on ? "block" : "none";
+    });
+  }
+  $("gnote").onclick = function () { gSeen = gNumber; $("gnote").style.display = "none"; call("POST", "/api/presentador/visto", function (s, d) { if (s !== 200) { gSeen = 0; fail(s, d); } }, JSON.stringify({ n: gNumber })); };
+  $("gclose").onclick = function () { closeStage(); wake(); };
+  // Escribir un mensaje para esa pantalla y saber si se ha visto.
+  var mOpen = false, mTimer, mTurn = 0;
+  function openMsg() { closeMsg(); mOpen = viewing = true; wake(); closeMix(); rest(false); $("mtext").value = ""; $("msend").disabled = true; $("mnote").textContent = ""; $("msgp").style.display = "block"; readMsg(); }
+  function closeMsg() { if (!mOpen) return; mOpen = viewing = false; mTurn++; clearTimeout(mTimer); $("mtext").blur(); $("msgp").style.display = "none"; }
+  function readMsg() {
+    clearTimeout(mTimer);
+    if (!mOpen) return;
+    var turn = ++mTurn;
+    call("GET", "/api/mensaje", function (s, d) {
+      if (!mOpen || turn !== mTurn) return;
+      mTimer = setTimeout(readMsg, s === 200 ? 700 : 2000);
+      if (s !== 200 || !d) return fail(s, d);
+      var on = d.texto && !d.visto;
+      $("mquit").disabled = !on; $("mnote").className = on ? "on" : d.texto ? "ok" : "";
+      $("mnote").textContent = (on ? "Sin leer: «" + d.texto + "»." : d.texto ? "Visto: «" + d.texto + "»." : "No hay ningún mensaje.") + (d.pantalla ? "" : " No hay ninguna pantalla del presentador abierta.");
+    });
+  }
+  function tellStage(t) { mTurn++; clearTimeout(mTimer); call("POST", "/api/mensaje", function (s, d) { if (s === 200) { if (t) { $("mtext").value = ""; $("msend").disabled = true; } } else fail(s, d); readMsg(); }, JSON.stringify({ texto: t })); }
+  $("mtext").oninput = function () { $("msend").disabled = !/\S/.test(this.value); };
+  $("msend").onclick = function () { $("mtext").blur(); tellStage($("mtext").value); };
+  $("mquit").onclick = function () { tellStage(""); };
+  $("mshut").onclick = function () { closeMsg(); wake(); };
+  ["Acelera", "Más despacio", "Habla más alto", "Mira a la cámara", "Queda 1 minuto", "Termina ya"].forEach(function (t) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = function () { tellStage(t); }; $("mquick").appendChild(b); });
+  // Luz de cámara: toda la pantalla dice si la cámara elegida está al aire. La cámara se guarda en cada teléfono.
+  var lOpen = false, lTimer, lGuard, lTurn = 0, lPick = false, lKeys = "";
+  function openLamp() { closeLamp(); lOpen = viewing = true; wake(); closeMix(); rest(false); lPick = !pref("luz"); lKeys = "-"; $("llist").innerHTML = ""; $("lhint").textContent = "Conectando…"; $("lname").textContent = ""; lampSay("", "Conectando…"); lampView(); $("lampp").style.display = "block"; readLamp(); }
+  function closeLamp() { if (!lOpen) return; lOpen = viewing = false; lTurn++; clearTimeout(lTimer); clearTimeout(lGuard); $("lampp").style.display = "none"; }
+  function lampView() { $("lpick").style.display = lPick ? "block" : "none"; $("lnow").style.display = $("lchange").style.display = lPick ? "none" : "block"; if (lPick) $("lampp").className = ""; }
+  function lampSay(color, text) { $("lampp").className = lPick ? "" : color; if ($("lsay").textContent !== text) $("lsay").textContent = text; }
+  function lampOff(text) { lampSay("", text); lKeys = "-"; $("llist").innerHTML = ""; $("lhint").textContent = text; }
+  function readLamp() {
+    clearTimeout(lTimer); clearTimeout(lGuard);
+    if (!lOpen) return;
+    var turn = ++lTurn;
+    // Sin respuesta en 2 segundos no se deja un color que quizá ya no sea cierto.
+    lGuard = setTimeout(function () { if (lOpen) lampOff("Sin conexión con el PC"); }, 2000);
+    call("GET", "/api/luz", function (s, d) {
+      if (!lOpen || turn !== lTurn) return;
+      clearTimeout(lGuard); lTimer = setTimeout(readLamp, s === 200 && d && (d.conectado || d.obs) ? 200 : 1000);
+      if (s !== 200 || !d) { lampOff(s ? "El PC no da el estado de las cámaras" : "Sin conexión con el PC"); if (s) fail(s, d); return; }
+      var cams = d.fuentes.filter(function (f) { return f.camara; }), mine = null, obs = (pref("luz") || "").indexOf("obs:") === 0;
+      if (!cams.length) cams = d.fuentes;
+      if (!d.conectado) cams = [];
+      d.fuentes.concat(d.escenas).forEach(function (f) { if (String(f.id) === pref("luz")) mine = f; });
+      cams = cams.concat(d.escenas);
+      var keys = cams.map(function (f) { return f.id + f.nombre; }).join("|");
+      if (keys !== lKeys) {
+        lKeys = keys; $("llist").innerHTML = ""; $("lhint").textContent = cams.length ? "¿Qué cámara o escena sigue este teléfono?" : d.atem ? "Sin conexión con el ATEM ni con OBS." : "Abre OBS en el PC, o conecta un ATEM desde la ventana de MiDeck.";
+        cams.forEach(function (f) { var b = document.createElement("button"); b.type = "button"; b.textContent = (String(f.id).indexOf("obs:") === 0 ? "Escena: " : "") + f.nombre; b.onclick = function () { pref("luz", String(f.id)); lPick = false; $("lname").textContent = f.nombre; lampSay("", ""); lampView(); readLamp(); }; $("llist").appendChild(b); });
+      }
+      if (!(obs ? d.obs : d.conectado)) { lampSay("", obs ? "Sin conexión con OBS" : "Sin conexión con el ATEM"); if (!$("lname").textContent) $("lname").textContent = obs ? pref("luz").slice(4) : ""; return; }
+      if (!mine) { if (!lPick) { lPick = true; lampView(); } return; }
+      if ($("lname").textContent !== mine.nombre) $("lname").textContent = mine.nombre;
+      lampSay(mine.luz === "aire" ? "air" : mine.luz === "previo" ? "next" : "", mine.luz === "aire" ? (obs && !d.emite ? "En pantalla, sin emitir ni grabar" : "AL AIRE") : mine.luz === "previo" ? "EN PREVIO" : "Fuera del aire");
+    });
+  }
+  $("lchange").onclick = function () { lPick = true; lampView(); };
+  $("lclose").onclick = function () { closeLamp(); wake(); };
   // Panel del ATEM: programa, previo, transiciones y rótulos.
   var atOpen = false, atTimer, atTurn = 0, atKeys = "", atAll = false, atNow = null, atArm = 0;
-  function openAtem() { closeAtem(); atOpen = viewing = true; wake(); closeMix(); rest(false); atKeys = ""; atNow = null; $("atitle").textContent = "ATEM"; $("await").textContent = "Conectando…"; $("await").style.display = "block"; $("aall").style.display = "none"; $("abody").scrollTop = 0; $("atemp").style.display = "block"; readAtem(); }
+  function openAtem() { closeAtem(); atOpen = viewing = true; wake(); closeMix(); rest(false); atKeys = ""; atNow = null; $("atitle").textContent = "ATEM"; $("await").textContent = "Conectando…"; $("await").style.display = "block"; $("aall").style.display = $("afind").style.display = "none"; $("abody").scrollTop = 0; $("atemp").style.display = "block"; readAtem(); }
   function closeAtem() { if (!atOpen) return; atOpen = viewing = false; atTurn++; clearTimeout(atTimer); clearTimeout(atArm); atArm = 0; barHeld = false; barWant = -1; $("atemp").style.display = "none"; }
   function tellAtem(what) { wake(); atTurn++; clearTimeout(atTimer); call("POST", "/api/atem", function (s, d) { fail(s, d); clearTimeout(atTimer); if (atOpen) atTimer = setTimeout(readAtem, 40); }, JSON.stringify({ que: what })); }
   function atBtn(box, text, go) { var b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = go; $(box).appendChild(b); return b; }
@@ -1125,7 +1241,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       if (s !== 200 || !d) return fail(s, d);
       $("await").style.display = d.conectado ? "none" : "block"; $("aall").style.display = d.conectado ? "block" : "none";
       $("atitle").textContent = d.equipo || "ATEM";
-      if (!d.conectado) { $("await").textContent = d.estado; return; }
+      $("afind").style.display = d.conectado || !d.puede ? "none" : "block"; $("afind").disabled = d.buscando; $("afind").textContent = d.buscando ? "Buscando…" : "Buscar ATEM";
+      if (!d.conectado) { $("await").textContent = d.estado + "."; return; }
       atNow = d;
       // Lo que esté en el aire o en previo se ve siempre, aunque no sea una cámara.
       var shown = d.fuentes.filter(function (f) { return atAll || f.camara || f.id === d.programa || f.id === d.previo; });
@@ -1145,6 +1262,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     });
   }
   $("aclose").onclick = function () { closeAtem(); wake(); };
+  $("afind").onclick = function () { this.disabled = true; this.textContent = "Buscando…"; tellAtem("buscar"); };
   $("acut").onclick = function () { tellAtem("cut"); }; $("aauto").onclick = function () { tellAtem("auto"); };
   $("amore").onclick = function () { wake(); atAll = !atAll; readAtem(); };
   // Control del PC: dispositivos de sonido, brillo y programas.
@@ -1926,6 +2044,9 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       else if (d && d.ventanas) openWins();
       else if (d && d.control) openPc();
       else if (d && d.panelatem) openAtem();
+      else if (d && d.luz) openLamp();
+      else if (d && d.presentador) openStage();
+      else if (d && d.escribir) openMsg();
       else if (d && d.revisar) openCheck();
       else if (d && d.chat) openChat(d.chat);
       else if (d && d.pronto) setTimeout(function () { read(function () {}); }, 80);
@@ -2061,7 +2182,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   // Botón Atrás del teléfono: cierra lo que esté abierto o vuelve a la página de botones anterior.
   // Cada apertura y cada cambio de página a mano deja una entrada en el historial. Al cerrar con "Cerrar",
   // la entrada queda como sobrante (dead): se reutiliza en la próxima apertura o se salta al volver.
-  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'pcp', 'atemp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
+  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'pcp', 'atemp', 'lampp', 'stagep', 'msgp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
   function anyOpen() { return panels.some(function (id) { return $(id).style.display === 'block'; }); }
   function note(s, add) { try { history[add ? 'pushState' : 'replaceState'](s, ''); } catch (e) {} }
   function settle() { var s = history.state || {}, on = anyOpen(); note({ page: page, open: on && !!s.open, dead: !on && !!(s.dead || s.open) }); }
@@ -2086,7 +2207,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     if (leaving && s.page === page) return leave();
     leaving = false;
     if (anyOpen()) {
-      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closePc(); closeAtem(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
+      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closePc(); closeAtem(); closeLamp(); closeStage(); closeMsg(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
       note({ page: page, dead: !!s.dead });
     } else if (s.page !== page && s.page < pages.length) { show(s.page); wake(); }
     else history.back(); // entrada sobrante: no cambia nada, sigue hacia atrás
