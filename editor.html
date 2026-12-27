@@ -686,7 +686,7 @@ function action(b, i) {
     return out;
   }
   if (b.tipo === 'luz') return [el('div', { className: 'f' }, el('p', { className: 'hint' }, 'Pon un teléfono junto a cada cámara: muestra lo que sale de OBS, con el borde rojo cuando la cámara está al aire y verde cuando está en previo. Sin OBS, o con «Solo color», el color llena la pantalla. En cada teléfono eliges una cámara del ATEM o una escena de OBS.'))];
-  if (b.tipo === 'puesto') return [el('div', { className: 'f' }, el('p', { className: 'hint' }, 'Para el teléfono de cada camarógrafo: muestra lo que sale de OBS, si su cámara está al aire y los avisos de quien dirige. También se oye su voz, y se responde con botones. La cámara se elige en cada teléfono.'))];
+  if (b.tipo === 'puesto') return [el('div', { className: 'f' }, el('p', { className: 'hint' }, 'Para el teléfono de cada camarógrafo: muestra lo que sale de OBS, si su cámara está al aire y los avisos de quien dirige. Todo el equipo se oye y puede hablar desde su teléfono. Quien no lleva cámara elige «Sin cámara». La primera vez que alguien activa su micrófono, el navegador muestra un aviso que hay que aceptar.'))];
   if (b.tipo === 'intercom') {
     const parts = (b.valor || '').split('\n'), mic = () => (b.valor || '').split('\n')[0];
     const put = () => b.valor = [s.value, ...lines.value.split('\n').map(t => t.trim()).filter(t => t)].join('\n');

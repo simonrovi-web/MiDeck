@@ -9,7 +9,10 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Runtime.InteropServices;
+using System.Net.Security;
+using System.Security.Authentication;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
@@ -5882,7 +5885,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "6.0.0";
+    public const string Version = "6.1.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -6000,11 +6003,11 @@ static class Updates
 // Equipo de cámaras: cada teléfono conectado es un puesto, con su cámara, los avisos que recibe y lo que responde.
 static class Crew
 {
-    public class Line { public readonly Queue<byte[]> Sound = new Queue<byte[]>(); internal Post At; }
+    public class Line { public readonly List<byte[]> Sound = new List<byte[]>(); internal Post At; internal int Id; internal volatile int To; internal string Key; internal long Loud; }
     internal class Post { public int Id, Lines, Number; public string Key, Cam = "", Person = "", Reply = "", Text = ""; public bool Seen = true; public DateTime Left, Ends; }
     static readonly object gate = new object();
     static readonly List<Post> posts = new List<Post>(); static readonly List<Line> lines = new List<Line>();
-    static int last;
+    static int last, lastLine;
 
     // El valor del botón: el micrófono en la primera línea y, si se han cambiado, una frase en cada una de las demás.
     static readonly string[] Usual = { "Prepárate", "Vas a salir al aire", "Plano abierto", "Primer plano", "Más a la izquierda", "Más a la derecha", "Enfoca", "No te muevas", "Sigue así", "Descansa" };
@@ -6040,15 +6043,16 @@ static class Crew
             if (cam != "") p.Cam = Short(cam);
             p.Person = Named(person);
             p.Lines++;
-            var l = new Line { At = p }; lines.Add(l);
+            var l = new Line { At = p, Id = NextLine(), Key = key }; lines.Add(l);
             return l;
         }
     }
-    public static void Leave(Line l) { lock (gate) { lines.Remove(l); l.At.Lines--; l.At.Left = DateTime.UtcNow; } }
+    public static void Leave(Line l) { lock (gate) { lines.Remove(l); if (l.At == null) return; l.At.Lines--; l.At.Left = DateTime.UtcNow; } }
 
     public static void Heard(Line l, char what, string v)
     {
         int n;
+        if (l.At == null) { if (what == 't' && int.TryParse(v, out n) && n >= 0) l.To = n; return; }
         lock (gate)
         {
             if (what == 'c') l.At.Cam = Short(v);
@@ -6073,7 +6077,7 @@ static class Crew
         {
             var p = l.At; var mine = Find(d, p.Cam);
             d["camara"] = p.Cam; d["luz"] = Json.Str(mine, "luz"); d["nombre"] = Json.Str(mine, "nombre");
-            d["mensaje"] = p.Seen ? "" : p.Text; d["n"] = p.Number; d["respuesta"] = p.Reply; d["habla"] = talk && (to == 0 || to == p.Id); d["cuenta"] = Remaining(p); d["escaleta"] = Rundown.Team();
+            d["mensaje"] = p.Seen ? "" : p.Text; d["n"] = p.Number; d["respuesta"] = p.Reply; d["habla"] = talk && (to == 0 || to == p.Id); d["voz"] = Voices(d, l); d["cuenta"] = Remaining(p); d["escaleta"] = Rundown.Team();
             return d;
         }
     }
@@ -6094,10 +6098,10 @@ static class Crew
             {
                 if (!Here(p) && (DateTime.UtcNow - p.Left).TotalSeconds > 60) continue;
                 var mine = Find(d, p.Cam); string name = Json.Str(mine, "nombre");
-                if (name == "") name = p.Cam.StartsWith("obs:") ? p.Cam.Substring(4) : p.Cam == "" ? "Sin cámara elegida" : "Entrada " + p.Cam;
+                if (name == "") name = p.Cam.StartsWith("obs:") ? p.Cam.Substring(4) : p.Cam == "" ? "Sin cámara elegida" : p.Cam == "equipo" ? "Equipo" : "Entrada " + p.Cam;
                 if (p.Person != "") name = p.Person + ", " + (p.Cam == "" ? "sin cámara elegida" : name);
                 if (Here(p)) left = Math.Max(left, Remaining(p));
-                list.Add(new Dictionary<string, object> { { "id", p.Id }, { "nombre", name }, { "telefono", Phones.NameFor(p.Key) }, { "luz", Json.Str(mine, "luz") }, { "aqui", Here(p) }, { "respuesta", p.Reply }, { "mensaje", p.Text }, { "visto", p.Seen } });
+                list.Add(new Dictionary<string, object> { { "id", p.Id }, { "nombre", name }, { "telefono", Phones.NameFor(p.Key) }, { "luz", Json.Str(mine, "luz") }, { "aqui", Here(p) }, { "habla", lines.Exists(l => l.At == p && Talking(l)) }, { "respuesta", p.Reply }, { "mensaje", p.Text }, { "visto", p.Seen } });
             }
         }
         return new Dictionary<string, object> { { "puestos", list }, { "habla", Voice.On }, { "a", Voice.To }, { "nivel", Voice.Level }, { "fallo", Voice.Failed }, { "aire", Program.Obs.HotMic }, { "cuenta", left }, { "frases", own.Count > 0 ? own.ToArray() : Usual } };
@@ -6117,12 +6121,82 @@ static class Crew
     }
     public static void Attend(int id) { lock (gate) foreach (var p in posts) if (p.Id == id && p.Reply == "ayuda") p.Reply = ""; }
 
-    // Reparte un trozo de voz. Si un teléfono va atrasado, pierde lo más viejo en vez de acumular retraso.
-    public static void Say(byte[] b, int to)
+    // Voz del equipo: lo que dice un teléfono llega a todos los demás. Cada trozo lleva delante el número de quien habla (0 es el micrófono del PC)
+    // para que el teléfono pueda juntar varias voces. Si uno va atrasado, pierde lo más viejo en vez de acumular retraso.
+    public static void Say(byte[] b, int to, Line from, string skip)
     {
+        int id = from == null ? 0 : from.Id;
+        var d = new byte[b.Length + 2]; d[0] = (byte)id; d[1] = (byte)(id >> 8); b.CopyTo(d, 2);
         List<Line> who;
-        lock (gate) who = lines.FindAll(l => to == 0 || l.At.Id == to);
-        foreach (var l in who) lock (l) { while (l.Sound.Count >= 8) l.Sound.Dequeue(); l.Sound.Enqueue(b); Monitor.PulseAll(l); }
+        lock (gate) who = lines.FindAll(l => l != from && Hears(l, to) && (l.At != null || l.Key != skip));
+        foreach (var l in who) lock (l)
+        {
+            var mine = l.Sound.FindAll(x => x[0] == d[0] && x[1] == d[1]);
+            if (mine.Count >= 8) l.Sound.Remove(mine[0]);
+            l.Sound.Add(d); Monitor.PulseAll(l);
+        }
+    }
+    // 0 es todo el equipo; con un puesto elegido, lo oyen ese puesto y quien dirige. La prueba del editor (-1) no la oye nadie.
+    static bool Hears(Line l, int to) { return to == 0 || to > 0 && (l.At == null || l.At.Id == to); }
+    public static void Talk(Line l, byte[] b)
+    {
+        if (b.Length < 2 || b.Length % 2 != 0) return;
+        for (int i = 0; i < b.Length; i += 2) if (Math.Abs((int)BitConverter.ToInt16(b, i)) > 300) { l.Loud = DateTime.UtcNow.Ticks; break; }
+        Say(b, l.To, l, "");
+    }
+    static bool Talking(Line l) { return DateTime.UtcNow.Ticks - Interlocked.Read(ref l.Loud) < TimeSpan.TicksPerMillisecond * 600; }
+    static string Title(Dictionary<string, object> lights, Post p)
+    {
+        string name = Json.Str(Find(lights, p.Cam), "nombre");
+        return p.Person != "" ? p.Person : name != "" ? name : p.Cam == "equipo" ? "Equipo" : "Un puesto";
+    }
+    // Nombres de quienes hablan y se oyen en este teléfono.
+    static string Voices(Dictionary<string, object> lights, Line me)
+    {
+        var all = new List<string>();
+        if (Voice.On && Hears(me, Voice.To) && (me.At != null || me.Key != Voice.Owner)) all.Add("Dirección");
+        foreach (var l in lines) if (l != me && Talking(l) && Hears(me, l.To)) { string n = l.At == null ? "Dirección" : Title(lights, l.At); if (!all.Contains(n)) all.Add(n); }
+        return string.Join(", ", all.ToArray());
+    }
+    // Quien dirige también oye y puede hablar desde su teléfono, sin ocupar un puesto.
+    public static Line Direct(string key) { lock (gate) { var l = new Line { Id = NextLine(), Key = key }; lines.Add(l); return l; } }
+    static int NextLine() { do lastLine = lastLine % 32000 + 1; while (lines.Exists(l => l.Id == lastLine)); return lastLine; }
+    public static Dictionary<string, object> Listen(Line l) { var d = Lights(); lock (gate) return new Dictionary<string, object> { { "voz", Voices(d, l) } }; }
+}
+
+// Conexión cifrada, en el mismo puerto que la normal. Los navegadores solo dejan usar el micrófono del teléfono con ella.
+// El certificado lo crea cada PC la primera vez y se queda en su carpeta. Nadie lo avala: el navegador avisa y hay que aceptarlo.
+static class Safe
+{
+    static readonly object gate = new object();
+    static X509Certificate2 cert; static bool tried;
+    public static X509Certificate2 Cert
+    {
+        get
+        {
+            lock (gate)
+            {
+                if (!tried) { tried = true; try { cert = Load(); } catch (Exception e) { Program.Log("Sin conexión cifrada: " + e.Message); } }
+                return cert;
+            }
+        }
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)] // con un .NET antiguo falla al entrar, no al arrancar MiDeck
+    static X509Certificate2 Load()
+    {
+        string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "seguro.pfx");
+        try { if (File.Exists(file)) { var old = new X509Certificate2(File.ReadAllBytes(file), "", X509KeyStorageFlags.UserKeySet); if (old.HasPrivateKey && old.NotAfter > DateTime.Now.AddDays(30)) return old; } } catch (CryptographicException) { }
+        using (var key = new RSACng(2048))
+        {
+            var q = new CertificateRequest("CN=MiDeck", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            q.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
+            q.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
+            q.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") }, false));
+            var names = new SubjectAlternativeNameBuilder(); names.AddDnsName("mideck.local"); q.CertificateExtensions.Add(names.Build());
+            byte[] pfx; using (var made = q.CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddDays(800))) pfx = made.Export(X509ContentType.Pfx, "");
+            File.WriteAllBytes(file, pfx);
+            return new X509Certificate2(pfx, "", X509KeyStorageFlags.UserKeySet);
+        }
     }
 }
 
@@ -6150,6 +6224,7 @@ static class Voice
     static volatile bool on; static volatile int to, level; static volatile string failed = "";
     public static bool On { get { return on; } }
     public static int To { get { return to; } }
+    public static string Owner { get { return owner; } }
     public static int Level { get { return on ? level : 0; } }
     public static string Failed { get { return failed; } }
 
@@ -6188,7 +6263,7 @@ static class Voice
         int top = 0;
         for (int i = 0; i + 1 < b.Length; i += 2) top = Math.Max(top, Math.Abs((int)BitConverter.ToInt16(b, i)));
         level = top * 100 / 32768; on = true;
-        Crew.Say(b, to);
+        Crew.Say(b, to, null, owner);
     }
 
     static int Find(string id)
@@ -6786,7 +6861,7 @@ static class Apps
 
 static class Program
 {
-    class Req { public string Method, Path, Pin = "", Phone = "", Agent = "", Host = "", Version = "", Editor = "", Body = "", Ip; public bool Local; public Stream Input; public int Left; }
+    class Req { public string Method, Path, Pin = "", Phone = "", Agent = "", Host = "", Version = "", Editor = "", Body = "", Ip; public bool Local, Secure; public Stream Input; public int Left; }
     static int port;
     static volatile string version = "";
     static readonly object saveGate = new object();
@@ -7237,6 +7312,7 @@ static class Program
         if (!local)
 #endif
         new Thread(Updates.Loop) { IsBackground = true }.Start();
+        ThreadPool.QueueUserWorkItem(delegate { if (Safe.Cert == null) Log("El micrófono de los teléfonos no se podrá usar."); });
         new Thread(delegate()
         {
             while (true)
@@ -7310,10 +7386,18 @@ static class Program
                 client.ReceiveTimeout = client.SendTimeout = 5000;
                 var ip = ((IPEndPoint)client.Client.RemoteEndPoint).Address;
                 if (!IsPrivate(ip)) return;
-                var s = new BufferedStream(client.GetStream());
+                // Una conexión cifrada empieza siempre por el byte 0x16.
+                Stream net = client.GetStream(); bool secure = false; var peek = new byte[1];
+                if (client.Client.Receive(peek, 1, SocketFlags.Peek) == 1 && peek[0] == 0x16)
+                {
+                    if (Safe.Cert == null) return;
+                    var ssl = new SslStream(net, false); ssl.AuthenticateAsServer(Safe.Cert, false, SslProtocols.Tls12, false);
+                    net = ssl; secure = true;
+                }
+                var s = new BufferedStream(net);
                 var first = ReadLine(s).Split(' ');
                 if (first.Length < 2) return;
-                var r = new Req { Method = first[0], Path = first[1].Split('?')[0], Ip = ip.ToString(), Local = IPAddress.IsLoopback(ip) };
+                var r = new Req { Method = first[0], Path = first[1].Split('?')[0], Ip = ip.ToString(), Local = IPAddress.IsLoopback(ip), Secure = secure };
                 int len = 0;
                 string key = "", origin = "";
                 for (int i = 0; i < 100; i++)
@@ -7333,7 +7417,7 @@ static class Program
                     if (name == "x-editor") r.Editor = val;
                     if (name == "content-length") int.TryParse(val, out len);
                 }
-                if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/midi" || r.Path == "/api/obs/sonido" || r.Path == "/api/puesto")) { Live(client, s, r, key, origin); return; }
+                if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/midi" || r.Path == "/api/obs/sonido" || r.Path == "/api/puesto" || r.Path == "/api/voz")) { Live(client, s, net, r, key, origin); return; }
                 int max = r.Local ? 1 << 20 : r.Path == "/api/enviar/texto" ? 1 << 17 : 4096;
                 // Las fotos se leen después de comprobar el permiso, y van directas al disco.
                 if (r.Method == "POST" && (r.Path == "/api/enviar/foto" || (r.Local && r.Path.StartsWith("/api/editor/sonido/")))) { r.Input = s; r.Left = Math.Max(0, len); client.ReceiveTimeout = 15000; }
@@ -7366,24 +7450,23 @@ static class Program
                 var head = Encoding.ASCII.GetBytes("HTTP/1.1 " + code + " X\r\nContent-Type: " + (picture != null ? "image/png" : type + "; charset=utf-8") +
                     "\r\nContent-Length: " + data.Length +
                     "\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n");
-                var net = client.GetStream();
                 net.Write(head, 0, head.Length);
                 net.Write(data, 0, data.Length);
             }
         }
         catch (IOException) { }
         catch (SocketException) { }
+        catch (AuthenticationException) { } // el teléfono aún no ha aceptado el certificado
         catch (ObjectDisposedException) { }
         catch (Exception e) { Program.Log("Error: " + e.Message); }
     }
 
     // Vídeo NDI y ratón táctil por WebSocket: una sola conexión continua. El teléfono manda primero su PIN.
     // Con el vídeo, después manda un aviso por cada imagen mostrada.
-    static void Live(TcpClient client, Stream s, Req r, string key, string origin)
+    static void Live(TcpClient client, Stream s, Stream net, Req r, string key, string origin)
     {
-        if (origin != "" && origin != "http://" + r.Host) return; // otra web no puede usarlo
+        if (origin != "" && origin != (r.Secure ? "https://" : "http://") + r.Host) return; // otra web no puede usarlo
         client.NoDelay = true;
-        var net = client.GetStream();
         string accept;
         using (var sha = SHA1.Create()) accept = Convert.ToBase64String(sha.ComputeHash(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
         var head = Encoding.ASCII.GetBytes("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
@@ -7413,6 +7496,12 @@ static class Program
                 return;
             }
             if (r.Path == "/api/puesto") { AtPost(s, net, phone == "" ? r.Phone : phone, Json.Str(q, "camara"), Json.Str(q, "nombre")); return; }
+            if (r.Path == "/api/voz")
+            {
+                if (!Has("intercom")) throw new DeckException("Añade antes un botón de intercom en el editor");
+                var line = Crew.Direct(r.Phone); // la misma clave con la que pide el micrófono del PC
+                OnLine(s, net, line, delegate { return Crew.Listen(line); }); return;
+            }
             string name = Json.Str(q, "fuente");
             bool final = Json.Str(q, "programa") != "";
             if (final && !Has("puesto") && !Has("luz")) throw new DeckException("Añade antes un botón de luz de cámara o de puesto de cámara en el editor");
@@ -7497,6 +7586,10 @@ static class Program
     {
         if (!Has("puesto")) throw new DeckException("Añade antes un botón de puesto de cámara en el editor");
         var line = Crew.Join(key, cam, person);
+        OnLine(s, net, line, delegate { return Crew.State(line); });
+    }
+    static void OnLine(Stream s, Stream net, Crew.Line line, Func<Dictionary<string, object>> state)
+    {
         bool gone = false;
         new Thread(delegate()
         {
@@ -7504,8 +7597,10 @@ static class Program
             {
                 while (true)
                 {
-                    int op; string t = Encoding.UTF8.GetString(ReadFrame(s, out op));
+                    int op; var d = ReadFrame(s, out op);
                     if (op == 8) break;
+                    if (op == 2) { Crew.Talk(line, d); continue; }
+                    string t = Encoding.UTF8.GetString(d);
                     if (op == 1 && t != "") Crew.Heard(line, t[0], t.Substring(1));
                 }
             }
@@ -7525,7 +7620,7 @@ static class Program
                     sound = line.Sound.ToArray(); line.Sound.Clear();
                 }
                 foreach (var b in sound) SendFrame(net, 2, b);
-                string now = Json.Write(Crew.State(line));
+                string now = Json.Write(state());
                 if (now == sent && (DateTime.UtcNow - at).TotalMilliseconds < 1000) continue;
                 SendFrame(net, 1, Encoding.UTF8.GetBytes(now)); sent = now; at = DateTime.UtcNow;
             }

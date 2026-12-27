@@ -84,14 +84,14 @@ class Pruebas
     }
 
     // ---- Datos de ejemplo
-    static string FirstConfig;
+    static string FirstConfig; const string Other = "fedcba98765432100123456789abcdef";
     static void Prepare()
     {
         foreach (string f in new[] { "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt", "control.log", "config.respaldo.json", "contadores.json" }) File.Delete(Path.Combine(Dir, f));
         if (Directory.Exists(Path.Combine(Dir, "copias"))) foreach (string f in Directory.GetFiles(Path.Combine(Dir, "copias"), "????-??-??.json")) File.Delete(f);
-        string id; using (var h = SHA256.Create()) id = BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(Phone))).Replace("-", "").ToLowerInvariant();
+        Func<string, string> print = p => { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(p))).Replace("-", "").ToLowerInvariant(); };
         File.WriteAllText(Path.Combine(Dir, "pin.txt"), "123456");
-        File.WriteAllText(Path.Combine(Dir, "telefonos.json"), "{\"telefonos\":[{\"id\":\"" + id + "\",\"nombre\":\"Prueba\",\"visto\":\"\",\"fotos\":false}]}");
+        File.WriteAllText(Path.Combine(Dir, "telefonos.json"), "{\"telefonos\":[{\"id\":\"" + print(Phone) + "\",\"nombre\":\"Prueba\",\"visto\":\"\",\"fotos\":false},{\"id\":\"" + print(Other) + "\",\"nombre\":\"Otro\",\"visto\":\"\",\"fotos\":false}]}");
         FirstConfig = "{\"puerto\":" + Port + ",\"avisarVersiones\":false,\"obs\":{\"direccion\":\"ws://127.0.0.1:" + ObsPort + "\",\"clave\":\"clave-de-prueba\"},\"paginas\":[" +
             "{\"nombre\":\"General\",\"botones\":[" + Counter(1) + "," + Counter(2) + "," + Counter(3) + "," + Counter(4) + "," + Counter(5) + ",{\"texto\":\"Mal\",\"tipo\":\"abrir\",\"valor\":\"C:\\\\no-existe-123.exe\"},{\"texto\":\"Mas\",\"tipo\":\"carpeta\",\"valor\":\"c1\"}]}," +
             "{\"nombre\":\"Directo\",\"botones\":[{\"texto\":\"Juego\",\"tipo\":\"obs\",\"valor\":\"preparar:Juego\"},{\"texto\":\"Final\",\"tipo\":\"obs\",\"valor\":\"preparar:Final\"},{\"texto\":\"Micro\",\"tipo\":\"nivel\",\"valor\":\"obs:Micro\"},{\"texto\":\"Nada\",\"tipo\":\"nivel\",\"valor\":\"obs:No existe\"}," +
@@ -318,7 +318,7 @@ class Pruebas
         Test("intercom: sin puestos abiertos lo dice", () => Post("/api/intercom/mensaje", "{\"a\":0,\"texto\":\"Hola\"}").Body.Contains("ningún puesto"));
         using (var seat = new Seat(Port, "/api/puesto", me, false))
         {
-            Func<Dictionary<string, object>> seatRow = () => { var l = (System.Collections.IList)Get("/api/intercom").Data["puestos"]; return l.Count == 1 ? (Dictionary<string, object>)l[0] : null; };
+            Func<Dictionary<string, object>> seatRow = () => { var l = (System.Collections.IList)Get("/api/intercom").Data["puestos"]; foreach (Dictionary<string, object> p in l) if (!Json.Str(p, "nombre").StartsWith("Luis")) return p; return null; };
             Func<int> who = () => int.Parse(Json.Str(seatRow(), "id"));
             long clock = 1; Func<bool, int, Answer> talk = (on, to) => Post("/api/intercom/voz", "{\"on\":" + (on ? "true" : "false") + ",\"a\":" + to + ",\"t\":" + (++clock) + "}");
             Test("puesto: roja al aire y apagada al cambiar de escena", () => { bool a = Until(5, () => seat["luz"] == "aire" && seat["nombre"] == "Cámara"); obs.Scene = "Juego"; bool b = Until(5, () => seat["luz"] == ""); return a && b; });
@@ -342,6 +342,22 @@ class Pruebas
             Test("voz: una petición atrasada no vuelve a abrir el micrófono", () => { clock -= 2; talk(true, 0); clock += 2; Thread.Sleep(300); return Json.Str(Get("/api/intercom").Data, "habla") == "False"; });
             Test("voz: si se habla a otra cámara, esta no lo oye", () => { int n = seat.Bytes; talk(true, 9999); Thread.Sleep(500); bool a = Json.Str(Get("/api/intercom").Data, "habla") == "True"; talk(false, 0); return a && seat.Bytes == n && seat["habla"] == "False" && Until(2, () => Json.Str(Get("/api/intercom").Data, "habla") == "False"); });
             Test("intercom: avisa si OBS emite con el micrófono abierto", () => { bool quiet = false; try { quiet = Audio.Muted(true); } catch (Exception) { } obs.Muted = false; obs.Live = true; bool a = quiet || Until(6, () => Json.Str(Get("/api/intercom").Data, "aire") == "True"); obs.Live = false; return a && Until(6, () => Json.Str(Get("/api/intercom").Data, "aire") == "False"); });
+            // Voz de ida y vuelta: cada uno oye a los demás y no a sí mismo.
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; ServicePointManager.ServerCertificateValidationCallback = delegate { return true; };
+            using (var boss = new Seat(Port, "/api/voz", hi + "}", false))
+            using (var sound = new Seat(Port, "/api/puesto", hi.Replace(Phone, Other) + ",\"camara\":\"equipo\",\"nombre\":\"Luis\"}", false, true))
+            {
+                Func<string, Dictionary<string, object>> rowOf = n => { foreach (Dictionary<string, object> p in (System.Collections.IList)Get("/api/intercom").Data["puestos"]) if (Json.Str(p, "nombre").StartsWith(n)) return p; return null; };
+                Test("conexión cifrada: el puesto entra por el mismo puerto, y también sin cámara", () => Until(5, () => sound["camara"] == "equipo" && rowOf("Luis") != null && Json.Str(rowOf("Luis"), "nombre") == "Luis, Equipo") && Until(3, () => boss["voz"] == "" && seat["voz"] == ""));
+                Test("conexión cifrada: la página y las órdenes también funcionan", () => { using (var c = new WebClient { Proxy = null }) { c.Headers["X-Pin"] = "123456"; c.Headers["X-Telefono"] = Phone; return c.DownloadString("https://127.0.0.1:" + Port + "/").Contains("MiDeck") && c.DownloadString("https://127.0.0.1:" + Port + "/api/estado").Contains("activos"); } });
+                Test("voz: lo que dice uno del equipo lo oyen las cámaras y quien dirige, y él no", () => { boss.Top = seat.Top = sound.Top = 0; sound.Speak(12000, 12); return Until(3, () => boss.Top > 11000 && seat.Top > 11000) && sound.Top == 0; });
+                Test("voz: se ve quién habla, y deja de verse al callar", () => { sound.Speak(12000, 5); bool a = Until(1, () => seat["voz"] == "Luis" && boss["voz"] == "Luis"); return a && sound["voz"] == "" && Until(2, () => seat["voz"] == "" && boss["voz"] == ""); });
+                Test("voz: dos personas a la vez llegan separadas", () => { seat.From.Clear(); boss.From.Clear(); var t = new Thread(() => sound.Speak(9000, 10)); t.Start(); seat.Speak(7000, 10); t.Join(); return Until(2, () => boss.From.Count == 2) && seat.From.Count == 1; });
+                Test("voz: quien dirige puede hablar solo a uno", () => { int luis = int.Parse(Json.Str(rowOf("Luis"), "id")); boss.Send("t" + luis); Thread.Sleep(200); seat.Top = sound.Top = 0; boss.Speak(12000, 8); bool a = Until(2, () => sound.Top > 11000) && seat.Top == 0; boss.Send("t0"); Thread.Sleep(200); boss.Speak(12000, 8); return a && Until(2, () => seat.Top > 11000); });
+                Test("voz: el micrófono del PC no vuelve al teléfono que lo usa", () => { boss.Top = sound.Top = 0; talk(true, 0); bool a = Until(3, () => sound.Top > 5000); talk(false, 0); return a && boss.Top == 0; });
+            }
+            Test("conexión cifrada: el certificado se conserva y no lleva datos del PC", () => { var c = new System.Security.Cryptography.X509Certificates.X509Certificate2(File.ReadAllBytes(Path.Combine(Dir, "seguro.pfx")), ""); return c.Subject == "CN=MiDeck" && Safe.Cert.Thumbprint == c.Thumbprint; });
+            Test("la voz del equipo no entra sin el PIN", () => { using (var a = new Seat(Port, "/api/voz", hi.Replace("123456", "000000") + "}", false, true)) return Until(4, () => a["code"] == "401"); });
             Test("puesto: la imagen de OBS sigue a la escena, sin repetir el trabajo por cada teléfono", () =>
             {
                 using (var one = new Seat(Port, "/api/ndi/vivo", hi + ",\"programa\":\"si\"}", true)) using (var two = new Seat(Port, "/api/ndi/vivo", hi + ",\"programa\":\"si\"}", true))
@@ -522,9 +538,13 @@ class Seat : IDisposable
 {
     readonly ClientWebSocket w = new ClientWebSocket();
     public volatile Dictionary<string, object> Now = new Dictionary<string, object>(); public volatile int Bytes, Top; public volatile string Frame = "";
-    public Seat(int port, string path, string hello, bool ack)
+    public readonly HashSet<int> From = new HashSet<int>();
+    // Voz: trozos de 40 milisegundos, como los del teléfono.
+    public void Speak(short v, int blocks) { var b = new byte[1920]; for (int i = 0; i < b.Length; i += 2) BitConverter.GetBytes(v).CopyTo(b, i); while (blocks-- > 0) { lock (w) w.SendAsync(new ArraySegment<byte>(b), WebSocketMessageType.Binary, true, CancellationToken.None).Wait(3000); Thread.Sleep(40); } }
+    public Seat(int port, string path, string hello, bool ack) : this(port, path, hello, ack, false) { }
+    public Seat(int port, string path, string hello, bool ack, bool safe)
     {
-        w.ConnectAsync(new Uri("ws://127.0.0.1:" + port + path), CancellationToken.None).Wait(5000);
+        w.ConnectAsync(new Uri((safe ? "wss" : "ws") + "://127.0.0.1:" + port + path), CancellationToken.None).Wait(5000);
         Send(hello);
         // Como el teléfono de verdad, dice cada poco que sigue ahí.
         if (!ack) new Thread(delegate() { try { while (true) { Thread.Sleep(1500); Send("p"); } } catch (Exception) { } }) { IsBackground = true }.Start();
@@ -539,7 +559,7 @@ class Seat : IDisposable
                     do { r = w.ReceiveAsync(new ArraySegment<byte>(buf, n, buf.Length - n), CancellationToken.None).Result; n += r.Count; } while (!r.EndOfMessage);
                     if (r.MessageType == WebSocketMessageType.Close) return;
                     if (r.MessageType == WebSocketMessageType.Text) Now = Json.Parse(Encoding.UTF8.GetString(buf, 0, n));
-                    else { Bytes += n; Frame = Encoding.UTF8.GetString(buf, 0, Math.Min(n, 100)); for (int i = 0; i + 1 < n; i += 2) Top = Math.Max(Top, Math.Abs((int)BitConverter.ToInt16(buf, i))); }
+                    else { Bytes += n; if (!ack && n > 1) lock (From) From.Add(BitConverter.ToInt16(buf, 0)); Frame = Encoding.UTF8.GetString(buf, 0, Math.Min(n, 100)); for (int i = 2; i + 1 < n; i += 2) Top = Math.Max(Top, Math.Abs((int)BitConverter.ToInt16(buf, i))); }
                     if (ack) Send("k");
                 }
             }

@@ -37,7 +37,7 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Comprueba antes de emitir el micrófono, la escena, el espacio libre y el ATEM.
 - Pone en el ATEM la cámara que elijas para cada escena de OBS.
 - Convierte un teléfono en la luz de una cámara (tally): muestra lo que sale de OBS, con el borde rojo al aire y verde en previo.
-- Comunica a quien dirige con los camarógrafos: cada teléfono muestra la imagen final de OBS, su luz de cámara y los avisos y la cuenta atrás, y reproduce la voz de quien dirige.
+- Intercom para todo el equipo: cada persona habla y oye a los demás desde su teléfono. Los camarógrafos ven además la imagen final de OBS, su luz de cámara, los avisos y la cuenta atrás.
 - Lleva la escaleta del programa: un toque pasa de bloque y cambia a la vez la cámara, la escena y el rótulo. El presentador y los camarógrafos ven qué toca, qué sigue y cuánto queda.
 - Cambia sola entre varias cámaras o escenas, y se para en cuanto alguien elige otra a mano.
 - Tiene una pantalla para quien presenta, con la hora, el tiempo en directo, los temporizadores y los mensajes que le envía el equipo.
@@ -115,9 +115,9 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 - La grabación de macros solo se inicia desde el editor, muestra un aviso mientras dura, se detiene al minuto y no guarda nada hasta que pulsas **Guardar**. No escribas contraseñas mientras grabas.
 - El clima se consulta en [Open-Meteo](https://open-meteo.com/) con la posición aproximada de la ciudad que elijas, y solo si creas un botón de clima.
 - El chat se lee de Twitch con una conexión cifrada y anónima, y solo si creas un botón de chat y lo abres.
-- La conexión es HTTP sin cifrar. Úsalo en tu red de casa, no en redes públicas.
+- La conexión normal es HTTP sin cifrar. Para usar el micrófono del teléfono hay otra cifrada, con un certificado que crea cada PC. Usa MiDeck en tu red de casa, no en redes públicas.
 
-`pin.txt`, `config.json`, `config.respaldo.json`, `telefonos.json`, `notas.json`, `contadores.json`, `obs.json`, `atem.json`, `usos.json`, `registro.txt`, `registro.anterior.txt` y las carpetas `imagenes`, `sonidos`, `contadores` y `copias` pueden contener datos privados y están excluidos de Git.
+`pin.txt`, `config.json`, `config.respaldo.json`, `telefonos.json`, `seguro.pfx`, `notas.json`, `contadores.json`, `obs.json`, `atem.json`, `usos.json`, `registro.txt`, `registro.anterior.txt` y las carpetas `imagenes`, `sonidos`, `contadores` y `copias` pueden contener datos privados y están excluidos de Git.
 
 ## Archivos
 

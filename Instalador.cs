@@ -13,12 +13,12 @@ using WF = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Instalador de MiDeck")]
 [assembly: AssemblyProduct("MiDeck")]
-[assembly: AssemblyVersion("6.0.0.0")]
-[assembly: AssemblyFileVersion("6.0.0.0")]
+[assembly: AssemblyVersion("6.1.0.0")]
+[assembly: AssemblyFileVersion("6.1.0.0")]
 
 static class Setup
 {
-    public const string Version = "6.0.0";
+    public const string Version = "6.1.0";
 #if PRUEBA
     const string Id = "MiDeck prueba"; // para probar sin tocar una instalación real
 #else
@@ -28,7 +28,7 @@ static class Setup
     const string UninstallKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + Id;
     const string Uninstaller = "Desinstalar.exe", Res = "app/", New = ".nuevo";
     // Datos del usuario: nunca se sobrescriben y solo se borran si lo pide.
-    static readonly string[] Data = { "config.json", "pin.txt", "config.respaldo.json", "telefonos.json", "notas.json", "contadores.json", "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt" };
+    static readonly string[] Data = { "config.json", "pin.txt", "config.respaldo.json", "telefonos.json", "seguro.pfx", "notas.json", "contadores.json", "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt" };
     static readonly string[] Folders = { "imagenes", "sonidos", "contadores", "copias" };
 
     public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Id);
