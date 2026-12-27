@@ -5507,7 +5507,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "5.7.0";
+    public const string Version = "5.8.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -7037,7 +7037,7 @@ static class Program
             if (r.Path == "/api/puesto") { AtPost(s, net, phone == "" ? r.Phone : phone, Json.Str(q, "camara"), Json.Str(q, "nombre")); return; }
             string name = Json.Str(q, "fuente");
             bool final = Json.Str(q, "programa") != "";
-            if (final && !Has("puesto")) throw new DeckException("Añade antes un botón de puesto de cámara en el editor");
+            if (final && !Has("puesto") && !Has("luz")) throw new DeckException("Añade antes un botón de luz de cámara o de puesto de cámara en el editor");
             int screen = 0;
             if (Json.Str(q, "pantalla") != "")
             {

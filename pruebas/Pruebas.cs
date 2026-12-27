@@ -303,14 +303,15 @@ class Pruebas
 
         Func<string, string> lit = n => { foreach (Dictionary<string, object> f in (System.Collections.IList)Get("/api/luz").Data["escenas"]) if (Json.Str(f, "id") == "obs:" + n) return Json.Str(f, "luz"); return "falta"; };
         Action<string, string, string> add = (text, type, value) => Change(c => { var l = new List<object>(Program.Items(((dynamic)c["paginas"])[0], "botones").ToArray()); l.Add(new Dictionary<string, object> { { "texto", text }, { "tipo", type }, { "valor", value } }); ((dynamic)c["paginas"])[0]["botones"] = l; });
-        Test("la luz de cámara pide antes su botón", () => Get("/api/luz").Code == 400);
+        string hi = "{\"pin\":\"123456\",\"telefono\":\"" + Phone + "\"", me = hi + ",\"camara\":\"obs:Cámara\"}";
+        Test("la luz de cámara pide antes su botón, también para la imagen", () => { using (var b = new Seat(Port, "/api/ndi/vivo", hi + ",\"programa\":\"si\"}", true)) return Get("/api/luz").Code == 400 && Until(3, () => b["error"].Contains("luz de cámara")); });
         add("LuzObs", "luz", "");
+        Test("luz de cámara: recibe la imagen final de OBS", () => { using (var b = new Seat(Port, "/api/ndi/vivo", hi + ",\"programa\":\"si\"}", true)) return Until(4, () => b.Frame == obs.Scene); });
         obs.Studio = true; obs.Scene = "Juego"; obs.Preview = "Final";
         Test("luz de cámara con OBS: roja en la escena al aire, verde en la preparada", () => Until(5, () => lit("Juego") == "aire" && lit("Final") == "previo" && lit("Cámara") == ""));
         obs.Studio = false; obs.Scene = "Cámara";
         Test("luz de cámara con OBS: cambia con la escena", () => Until(5, () => lit("Cámara") == "aire" && lit("Juego") == "" && lit("Final") == ""));
-        string hi = "{\"pin\":\"123456\",\"telefono\":\"" + Phone + "\"", me = hi + ",\"camara\":\"obs:Cámara\"}";
-        Test("el puesto de cámara y el intercom piden antes su botón", () => { using (var a = new Seat(Port, "/api/puesto", me, false)) using (var b = new Seat(Port, "/api/ndi/vivo", hi + ",\"programa\":\"si\"}", true)) return Get("/api/intercom").Code == 400 && Until(3, () => a["error"].Contains("puesto de cámara") && b["error"].Contains("puesto de cámara")); });
+        Test("el puesto de cámara y el intercom piden antes su botón", () => { using (var a = new Seat(Port, "/api/puesto", me, false)) return Get("/api/intercom").Code == 400 && Until(3, () => a["error"].Contains("puesto de cámara")); });
         add("Puesto", "puesto", ""); add("Intercom", "intercom", "");
         Test("el puesto y el intercom se abren desde su botón, y no caben en una macro", () => Press("General", "Puesto").Body.Contains("puesto") && Press("General", "Intercom").Body.Contains("intercom") && !Change(c => ((dynamic)c["paginas"])[0]["botones"][0] = new Dictionary<string, object> { { "texto", "M" }, { "tipo", "macro" }, { "valor", new[] { "intercom:" } } }));
         Test("puesto: sin el PIN no entra", () => { using (var a = new Seat(Port, "/api/puesto", me.Replace("123456", "000000"), false)) return Until(3, () => a["code"] == "401") && a["camara"] == ""; });

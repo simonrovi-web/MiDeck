@@ -684,7 +684,7 @@ function action(b, i) {
     out.push(field(k === 'obs' ? 'Fuente de OBS' : 'Programa', s, k === 'obs' ? 'Abre OBS para ver sus fuentes de sonido.' : 'Salen los programas que están usando el audio. Si falta, pon algo a sonar en él y vuelve a elegir este botón.'));
     return out;
   }
-  if (b.tipo === 'luz') return [el('div', { className: 'f' }, el('p', { className: 'hint' }, 'Pon un teléfono junto a cada cámara: la pantalla se pone roja cuando está al aire y verde cuando está en previo. En cada teléfono eliges una cámara del ATEM o una escena de OBS.'))];
+  if (b.tipo === 'luz') return [el('div', { className: 'f' }, el('p', { className: 'hint' }, 'Pon un teléfono junto a cada cámara: muestra lo que sale de OBS, con el borde rojo cuando la cámara está al aire y verde cuando está en previo. Sin OBS, o con «Solo color», el color llena la pantalla. En cada teléfono eliges una cámara del ATEM o una escena de OBS.'))];
   if (b.tipo === 'puesto') return [el('div', { className: 'f' }, el('p', { className: 'hint' }, 'Para el teléfono de cada camarógrafo: muestra lo que sale de OBS, si su cámara está al aire y los avisos de quien dirige. También se oye su voz, y se responde con botones. La cámara se elige en cada teléfono.'))];
   if (b.tipo === 'intercom') {
     const parts = (b.valor || '').split('\n'), mic = () => (b.valor || '').split('\n')[0];

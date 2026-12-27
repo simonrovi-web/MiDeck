@@ -131,6 +131,17 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #lpick { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 0 12px 16px; overflow-y: auto; } #lpick p { margin: 0; padding: 16px 4px; color: #a3a8b0; font-size: 16px; line-height: 24px; }
 #lpick button { display: block; width: 100%; height: 60px; margin: 0 0 8px; padding: 0 16px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 18px; text-align: left; outline: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-height: 420px) { #lnow { margin-top: -90px; } #lchange { bottom: 12px; height: 44px; } }
+/* Con la imagen de OBS, el color va en el borde */
+#llook { position: absolute; left: 50%; bottom: 24px; width: 150px; height: 52px; margin-left: 6px; border: 2px solid; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 16px; outline: none; } #lampp.two #lchange { width: 150px; margin-left: -156px; }
+#lpic { position: absolute; left: 0; right: 0; top: 52px; height: 56vw; overflow: hidden; display: none; } #limg { position: absolute; }
+#lampp.pic { box-sizing: border-box; border: 16px solid #2a2e35; background: #000; color: #f2f3f5; } #lampp.pic.air { border-color: #ff1f36; } #lampp.pic.next { border-color: #3ecf8e; }
+#lampp.pic #lpic { display: block; } #lampp.pic #lnow { top: 56vw; margin-top: 64px; } #lampp.pic #lname { font-size: 30px; line-height: 38px; max-height: 38px; } #lampp.pic #lsay { margin-top: 4px; font-size: 26px; line-height: 34px; font-weight: 700; } #lampp.pic.air #lsay { color: #ff5b6b; } #lampp.pic.next #lsay { color: #3ecf8e; }
+@media (max-height: 420px) { #llook { bottom: 12px; height: 44px; } }
+@media (orientation: landscape) {
+#lampp.pic #lpic { top: 0; bottom: 52px; height: auto; } #lampp.pic .head { position: absolute; top: auto; left: auto; right: 0; bottom: 0; width: 88px; background: none; } #lampp.pic .head span { display: none; }
+#lampp.pic #lnow { left: 8px; right: 348px; top: auto; bottom: 0; height: 52px; margin: 0; text-align: left; } #lampp.pic #lname { font-size: 16px; line-height: 24px; max-height: 24px; white-space: nowrap; text-overflow: ellipsis; } #lampp.pic #lsay { margin: 0; font-size: 18px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lampp.pic #lchange, #lampp.pic #llook { left: auto; bottom: 4px; height: 44px; margin: 0; font-size: 15px; } #lampp.pic #lchange { right: 92px; width: 144px; } #lampp.pic #llook { right: 244px; width: 100px; }
+}
 /* Pantalla del presentador y mensajes */
 #stagep, #msgp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
 #gmain { position: absolute; left: 8px; right: 8px; top: 50%; margin-top: -16vw; text-align: center; } #gbig { font-size: 22vw; line-height: 24vw; font-weight: 700; white-space: nowrap; } #gbig.long { font-size: 18vw; }
@@ -477,7 +488,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div id="icp"><div class="head"><span>Intercom</span><button id="icclose" type="button">Cerrar</button></div><div id="icbody"><p id="icwarn"></p><div id="iclist"></div><input id="ictext" type="text" maxlength="80" placeholder="Escribe un aviso" aria-label="Aviso"><div id="icquick"><button id="icsend" type="button">Enviar</button><button id="icquit" type="button">Quitar el aviso</button><button id="ic5" class="count" type="button"></button><button id="ic10" class="count" type="button"></button></div></div><div id="icfoot"><div id="iclevel"><i></i></div><button id="ictalk" type="button"></button><button id="iclock" type="button">Dejar abierto</button></div></div>
 <div id="stagep"><div class="head"><span>Presentador</span><button id="gclose" type="button">Cerrar</button></div><div id="gmain"><div id="gwhat"></div><div id="gbig"></div></div><div id="gfoot"></div><button id="gnote" type="button"><span id="gtext"></span><span id="gok">Toca para decir que lo has visto</span></button></div>
 <div id="msgp"><div class="head"><span>Mensaje al presentador</span><button id="mshut" type="button">Cerrar</button></div><div id="mbody"><textarea id="mtext" maxlength="80" placeholder="Escribe el mensaje" aria-label="Mensaje"></textarea><div><button id="msend" type="button">Enviar</button><button id="mquit" type="button">Quitar de la pantalla</button></div><p id="mnote"></p><div id="mquick"></div></div></div>
-<div id="lampp"><div class="head"><span>Luz de cámara</span><button id="lclose" type="button">Cerrar</button></div><div id="lnow"><div id="lname"></div><div id="lsay"></div></div><button id="lchange" type="button">Cambiar cámara</button><div id="lpick"><p id="lhint"></p><div id="llist"></div></div></div>
+<div id="lampp"><div class="head"><span>Luz de cámara</span><button id="lclose" type="button">Cerrar</button></div><div id="lpic"><canvas id="limg"></canvas></div><div id="lnow"><div id="lname"></div><div id="lsay"></div></div><button id="llook" type="button">Solo color</button><button id="lchange" type="button">Cambiar cámara</button><div id="lpick"><p id="lhint"></p><div id="llist"></div></div></div>
 <div id="atemp"><div class="head"><span id="atitle">ATEM</span><button id="aclose" type="button">Cerrar</button></div><div id="abody"><p id="await"></p><button id="afind" type="button">Buscar ATEM</button><div id="aall"><h3>Programa</h3><div id="apgm"></div><h3>Previo</h3><div id="apvw"></div><div id="ago"><button id="acut" type="button">CUT</button><button id="aauto" type="button">AUTO</button></div><h3>Palanca</h3><div id="abar"><i></i><span>Arrastra hacia la derecha</span></div><h3>Transición</h3><div id="astyle"></div><h3>Duración</h3><div id="arate"></div><h3>Rótulos y negro</h3><div id="akeys"></div><div id="amacs"><h3>Macros del ATEM</h3><div id="amacl"></div></div><div id="auxs"></div><button id="amore" type="button"></button></div></div></div>
 <div id="pcp"><div class="head"><span>Control del PC</span><button id="pcclose" type="button">Cerrar</button></div><div id="pcbody"><p id="pcwait">Leyendo el PC…</p><div id="pcall"><h3>Suena por</h3><div id="pcout"></div><h3>Micrófono</h3><div id="pcmic"></div><h3>Brillo</h3><div id="pclum"></div><h3>Programas abiertos</h3><div id="pcapps"></div></div></div></div>
 <div id="checkp"><div class="head"><span>Antes de emitir</span><button id="kclose" type="button">Cerrar</button></div><div id="kbody"><div class="in"><p id="ksum"></p><div id="krows"></div><div id="kgo"><button id="krec" type="button"></button><button id="klive" type="button"></button></div></div></div></div>
@@ -1326,13 +1337,28 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   $("mquit").onclick = function () { tellStage(""); };
   $("mshut").onclick = function () { closeMsg(); wake(); };
   ["Acelera", "Más despacio", "Habla más alto", "Mira a la cámara", "Queda 1 minuto", "Termina ya"].forEach(function (t) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = function () { tellStage(t); }; $("mquick").appendChild(b); });
-  // Luz de cámara: toda la pantalla dice si la cámara elegida está al aire. La cámara se guarda en cada teléfono.
-  var lOpen = false, lTimer, lGuard, lTurn = 0, lPick = false, lKeys = "";
-  function openLamp() { closeLamp(); lOpen = viewing = true; wake(); closeMix(); rest(false); lPick = !pref("luz"); lKeys = "-"; $("llist").innerHTML = ""; $("lhint").textContent = "Conectando…"; $("lname").textContent = ""; lampSay("", "Conectando…"); lampView(); $("lampp").style.display = "block"; readLamp(); }
-  function closeLamp() { if (!lOpen) return; lOpen = viewing = false; lTurn++; clearTimeout(lTimer); clearTimeout(lGuard); $("lampp").style.display = "none"; }
-  function lampView() { $("lpick").style.display = lPick ? "block" : "none"; $("lnow").style.display = $("lchange").style.display = lPick ? "none" : "block"; if (lPick) $("lampp").className = ""; }
-  function lampSay(color, text) { $("lampp").className = lPick ? "" : color; if ($("lsay").textContent !== text) $("lsay").textContent = text; }
-  function lampOff(text) { lampSay("", text); lKeys = "-"; $("llist").innerHTML = ""; $("lhint").textContent = text; }
+  // Luz de cámara: dice si la cámara elegida está al aire. Con OBS, enseña lo que sale y el color va en el borde; si no, llena la pantalla.
+  // La cámara y la forma de verla se guardan en cada teléfono.
+  var lOpen = false, lTimer, lGuard, lTurn = 0, lPick = false, lKeys = "", lStop = null, lShot = false, lColor = "", lObs = false;
+  function lampLook() {
+    var pic = !lPick && lShot && pref("luz-color") !== "si", want = lOpen && !lPick && lObs && pref("luz-color") !== "si", two = !lPick && lObs;
+    $("lampp").className = lPick ? "" : lColor + (pic ? " pic" : "") + (two ? " two" : "");
+    $("llook").style.display = two ? "block" : "none"; $("llook").textContent = pref("luz-color") === "si" ? "Ver OBS" : "Solo color";
+    if (want && !lStop) lStop = stream({ programa: "si" }, {
+      frame: function (i) {
+        var c = $("limg"); if (c.width !== i.width || c.height !== i.height) { c.width = i.width; c.height = i.height; }
+        c.getContext("2d").drawImage(i, 0, 0); if (!lShot) { lShot = true; lampLook(); } fitIn(c, $("lpic"));
+      },
+      empty: lampBlind, fail: lampBlind
+    });
+    else if (!want && lStop) { lStop(); lStop = null; lShot = false; lampLook(); }
+  }
+  function lampBlind() { if (lShot) { lShot = false; lampLook(); } }
+  function openLamp() { closeLamp(); lOpen = viewing = true; wake(); closeMix(); rest(false); lPick = !pref("luz"); lKeys = "-"; lShot = lObs = false; $("llist").innerHTML = ""; $("lhint").textContent = "Conectando…"; $("lname").textContent = ""; lampSay("", "Conectando…"); lampView(); $("lampp").style.display = "block"; readLamp(); }
+  function closeLamp() { if (!lOpen) return; lOpen = viewing = false; lampLook(); lTurn++; clearTimeout(lTimer); clearTimeout(lGuard); $("lampp").style.display = "none"; }
+  function lampView() { $("lpick").style.display = lPick ? "block" : "none"; $("lnow").style.display = $("lchange").style.display = lPick ? "none" : "block"; lampLook(); }
+  function lampSay(color, text) { lColor = color; lampLook(); if ($("lsay").textContent !== text) $("lsay").textContent = text; }
+  function lampOff(text) { lObs = false; lampSay("", text); lKeys = "-"; $("llist").innerHTML = ""; $("lhint").textContent = text; }
   function readLamp() {
     clearTimeout(lTimer); clearTimeout(lGuard);
     if (!lOpen) return;
@@ -1346,6 +1372,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       var cams = d.fuentes.filter(function (f) { return f.camara; }), mine = null, obs = (pref("luz") || "").indexOf("obs:") === 0;
       if (!cams.length) cams = d.fuentes;
       if (!d.conectado) cams = [];
+      lObs = d.obs;
       d.fuentes.concat(d.escenas).forEach(function (f) { if (String(f.id) === pref("luz")) mine = f; });
       cams = cams.concat(d.escenas);
       var keys = cams.map(function (f) { return f.id + f.nombre; }).join("|");
@@ -1360,6 +1387,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     });
   }
   $("lchange").onclick = function () { lPick = true; lampView(); };
+  $("llook").onclick = function () { pref("luz-color", pref("luz-color") === "si" ? "" : "si"); lampLook(); };
   $("lclose").onclick = function () { closeLamp(); wake(); };
   // Panel del ATEM: programa, previo, transiciones y rótulos.
   var atOpen = false, atTimer, atTurn = 0, atKeys = "", atAll = false, atNow = null, atArm = 0;
