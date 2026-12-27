@@ -581,6 +581,71 @@ static class ObsPage
     }
 }
 
+// Página «Mi ATEM»: sale sola en el teléfono al conectar un ATEM, con sus cámaras y sus nombres. Si ya hay un botón del panel del ATEM
+// en las páginas propias, no hace falta y no sale, salvo que se pida. Lo último que se vio queda en atem.json.
+static class AtemPage
+{
+    class Shot { public List<object> Cams = new List<object>(); public int Dsk; public Dictionary<string, object> Page; public string Stamp; }
+    static volatile Shot now = Make(new List<object>(), 0);
+    static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "atem.json");
+
+    static bool Own()
+    {
+        foreach (var p in Program.Items(Program.Config, "paginas")) foreach (var b in Program.Items(p, "botones"))
+            if (Json.Str(b, "tipo") == "panelatem" || Json.Str(Json.Obj(b, "largo"), "tipo") == "panelatem") return true;
+        return false;
+    }
+    public static bool Shown
+    {
+        get
+        {
+            string v = Json.Str(Json.Obj(Program.Config, "atem"), "pagina");
+            return Atem.Address != "" && v != "False" && (v == "True" || !Own());
+        }
+    }
+    public static string Stamp { get { return Shown ? now.Stamp : ""; } }
+
+    static Dictionary<string, object> Button(string text, string icon, string color, string type, string value)
+    {
+        return new Dictionary<string, object> { { "texto", text }, { "icono", icon }, { "color", color }, { "tipo", type }, { "valor", value } };
+    }
+
+    static Shot Make(List<object> cams, int dsk)
+    {
+        var all = new List<object>();
+        foreach (Dictionary<string, object> c in cams) all.Add(Button(Json.Str(c, "nombre"), "foto", "#ff4d5e", "atem", "programa:" + Json.Str(c, "id")));
+        if (cams.Count > 0) { all.Add(Button("CUT", "siguiente", "#f5b83d", "atem", "cut")); all.Add(Button("AUTO", "play", "#f5b83d", "atem", "auto")); }
+        for (int i = 1; i <= dsk; i++) all.Add(Button(dsk > 1 ? "Rótulo " + i : "Rótulo", "chat", "#4da3ff", "atem", "dsk:" + i));
+        all.Add(Button("Panel ATEM", "mezcla", "#3ecf8e", "panelatem", ""));
+        if (cams.Count > 0) all.Add(Button("Luz de cámara", "vivo", "#ff4d5e", "luz", ""));
+        return new Shot { Cams = cams, Dsk = dsk, Page = new Dictionary<string, object> { { "nombre", "Mi ATEM" }, { "botones", all } }, Stamp = "-" + Program.Hash(Json.Write(all)) };
+    }
+
+    public static void Load()
+    {
+        try
+        {
+            if (!File.Exists(FileName)) return;
+            var d = Json.Parse(File.ReadAllText(FileName, Encoding.UTF8)); int n, dsk; int.TryParse(Json.Str(d, "rotulos"), out dsk);
+            var cams = Program.Items(d, "camaras").FindAll(c => int.TryParse(Json.Str(c, "id"), out n));
+            now = Make(cams.ConvertAll(c => (object)c), Math.Max(0, Math.Min(4, dsk)));
+        }
+        catch (Exception) { Program.Log("atem.json no se puede leer: se hará otra vez al conectar el ATEM."); }
+    }
+
+    // Lo llama la conexión con el ATEM cada poco.
+    public static void Take(List<object> cams, int dsk)
+    {
+        var was = now;
+        if (cams.Count == 0 || was.Dsk == dsk && Json.Write(was.Cams) == Json.Write(cams)) return;
+        now = Make(cams, dsk);
+        try { File.WriteAllText(FileName, Json.Write(new Dictionary<string, object> { { "camaras", cams }, { "rotulos", dsk } }), new UTF8Encoding(false)); }
+        catch (Exception e) { Program.Log("No se pudo guardar atem.json: " + e.Message); }
+    }
+
+    public static void Put(List<Dictionary<string, object>> pages) { if (Shown) pages.Add(now.Page); }
+}
+
 // Registro de avisos y errores (registro.txt), para saber qué falló. No guarda lo que se escribe ni lo que se copia.
 static class Diary
 {
@@ -4040,13 +4105,23 @@ static class Atem
         s.ReceiveBufferSize = 1 << 20;
         s.Connect(new IPEndPoint(IPAddress.Parse(address), Port)); // descarta lo que llegue de otra dirección
         s.Send(Hello);
-        var buf = new byte[2048]; var heard = DateTime.UtcNow; bool open = false, was = false;
+        var buf = new byte[2048]; var heard = DateTime.UtcNow; bool open = false, was = false; var look = DateTime.MinValue;
         while (!again)
         {
             if (s.Poll(20000, SelectMode.SelectRead))
             {
                 int n = s.Receive(buf);
                 if (n >= 12 && (((buf[0] & 7) << 8) | buf[1]) == n) { heard = DateTime.UtcNow; lock (gate) Take(buf, n, ref open); }
+            }
+            if (was && DateTime.UtcNow > look)
+            {
+                look = DateTime.UtcNow.AddSeconds(1); var cams = new List<object>(); int keys;
+                lock (gate)
+                {
+                    foreach (var x in sources.Values) if (x.Kind == 0 && cams.Count < 16) cams.Add(new Dictionary<string, object> { { "id", x.Id }, { "nombre", x.Name } });
+                    keys = Math.Min(4, dsk.Count);
+                }
+                AtemPage.Take(cams, keys);
             }
             if ((DateTime.UtcNow - heard).TotalSeconds > (open ? 5 : 2)) throw new DeckException("no responde en " + address);
             lock (gate)
@@ -4427,12 +4502,21 @@ class AtemForm : CornerForm
         row.Controls.Add(Window.Btn("Cerrar", false, delegate { Close(); }));
         Box.Controls.Add(row);
         AcceptButton = go;
+        var mine = new WF.CheckBox { Text = "Mostrar en el teléfono la página «Mi ATEM»", AutoSize = true, Checked = AtemPage.Shown, Margin = new WF.Padding(0, 14, 0, 0) };
+        // Click y no CheckedChanged: la casilla también cambia sola al conectar.
+        mine.Click += delegate
+        {
+            try { Program.SaveAtem("pagina", mine.Checked); note = ""; }
+            catch (Exception) { note = "No se pudo guardar. Inténtalo otra vez."; }
+        };
+        Box.Controls.Add(mine);
 
         Action draw = delegate
         {
+            mine.Enabled = Atem.Address != ""; if (mine.Checked != AtemPage.Shown) mine.Checked = AtemPage.Shown;
             string a = Atem.Address, s = Atem.Status(), t = searching ? "Buscando…" : note != "" ? note
                 : a == "" ? "Falta la dirección del ATEM."
-                : s == "" ? "Conectado: " + (Atem.Product == "" ? "ATEM" : Atem.Product) + (Atem.Place == a ? "" : ", en " + Atem.Place)
+                : s == "" ? "Conectado: " + (Atem.Product == "" ? "ATEM" : Atem.Product) + (Atem.Place == a ? "" : ", en " + Atem.Place) + (AtemPage.Shown ? ". Ya sale en el teléfono, en la página «Mi ATEM»." : "")
                 : DateTime.UtcNow < until ? "Conectando…"
                 : s + ".";
             if (state.Text != t) state.Text = t;
@@ -5423,7 +5507,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "5.6.0";
+    public const string Version = "5.7.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -6488,7 +6572,8 @@ static class Program
     }
 
     // Cambia solo la dirección del ATEM y conserva todo lo demás.
-    public static void SaveAtem(string address)
+    public static void SaveAtem(string address) { SaveAtem("direccion", address); }
+    public static void SaveAtem(string key, object value)
     {
         lock (saveGate)
         {
@@ -6497,7 +6582,7 @@ static class Program
             var c = Json.Parse(Json.Write(Config));
             var a = Json.Obj(c, "atem");
             if (a == null) c["atem"] = a = new Dictionary<string, object>();
-            a["direccion"] = address;
+            a[key] = value;
             Save(Json.Write(c), from);
         }
     }
@@ -6517,8 +6602,8 @@ static class Program
         }
     }
 
-    // Lo que cambia en el teléfono: los botones guardados y la página «Mi OBS».
-    static string PanelVersion { get { return version + ObsPage.Stamp + Favs.Stamp; } }
+    // Lo que cambia en el teléfono: los botones guardados y las páginas «Mi OBS» y «Mi ATEM».
+    static string PanelVersion { get { return version + ObsPage.Stamp + AtemPage.Stamp + Favs.Stamp; } }
 
     // Cambia solo la contraseña de OBS y conserva todo lo demás.
     public static void SaveObsKey(string key)
@@ -6635,6 +6720,7 @@ static class Program
         // El formato antiguo, con "botones" sueltos, es una sola página.
         var res = c.ContainsKey("paginas") ? Items(c, "paginas") : new List<Dictionary<string, object>> { c };
         ObsPage.Put(res, p => Items(p, "botones"));
+        AtemPage.Put(res);
         Favs.Put(res, p => Items(p, "botones"));
         return res;
     }
@@ -6760,6 +6846,7 @@ static class Program
         Copies.Keep(File.ReadAllText(Path.Combine(Dir, "config.json"), Encoding.UTF8));
         Phones.Load();
         ObsPage.Load();
+        AtemPage.Load();
         Favs.Load();
         new Thread(Obs.Loop) { IsBackground = true }.Start();
         new Thread(Atem.Loop) { IsBackground = true }.Start();

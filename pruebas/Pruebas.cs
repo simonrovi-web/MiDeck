@@ -87,7 +87,7 @@ class Pruebas
     static string FirstConfig;
     static void Prepare()
     {
-        foreach (string f in new[] { "obs.json", "usos.json", "registro.txt", "registro.anterior.txt", "control.log", "config.respaldo.json", "contadores.json" }) File.Delete(Path.Combine(Dir, f));
+        foreach (string f in new[] { "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt", "control.log", "config.respaldo.json", "contadores.json" }) File.Delete(Path.Combine(Dir, f));
         if (Directory.Exists(Path.Combine(Dir, "copias"))) foreach (string f in Directory.GetFiles(Path.Combine(Dir, "copias"), "????-??-??.json")) File.Delete(f);
         string id; using (var h = SHA256.Create()) id = BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(Phone))).Replace("-", "").ToLowerInvariant();
         File.WriteAllText(Path.Combine(Dir, "pin.txt"), "123456");
@@ -382,6 +382,12 @@ class Pruebas
         Func<string, Answer> tell = v => Post("/api/atem", "{\"que\":\"" + v + "\"}");
         Func<string, string, string, bool> sent = (v, name, data) => { atem.Last = ""; return tell(v).Code == 200 && Until(2, () => atem.Last == name + " " + data); };
         Test("se conecta y lee macros, salida auxiliar y duración", () => Until(12, () => Json.Str(now(), "conectado") == "True") && Json.Write(now()["macros"]) == "[{\"id\":2,\"nombre\":\"Entrada\"}]" && Json.Str(now(), "duracion") == "1000" && Json.Write(now()["aux"]) == "[{\"id\":1,\"fuente\":1}]");
+        Test("«Mi ATEM» no sale si ya hay un botón del panel", () => !PageNames().Contains("Mi ATEM"));
+        var before = Config();
+        Test("sin botones propios del ATEM, «Mi ATEM» sale sola con sus cámaras", () => Change(c => { foreach (var p in Program.Items(c, "paginas")) p["botones"] = Program.Items(p, "botones").FindAll(b => Json.Str(b, "tipo") != "panelatem"); })
+            && Until(4, () => PageNames().EndsWith("Mi ATEM") && string.Join(",", Program.Items(PagesNow().Find(p => Json.Str(p, "nombre") == "Mi ATEM"), "botones").ConvertAll(b => Json.Str(b, "texto")).ToArray()) == "Cam 1,Cam 2,Cam 3,CUT,AUTO,Rótulo,Panel ATEM,Luz de cámara"));
+        Test("«Mi ATEM»: sus botones mandan la orden, se encienden y abren el panel", () => Press("Mi ATEM", "Cam 2").Code == 200 && atem.Last == "CPgI 00-00-00-02" && Until(2, () => Lit("Mi ATEM", "Cam 2") && !Lit("Mi ATEM", "Cam 1")) && Press("Mi ATEM", "Panel ATEM").Body.Contains("panelatem") && Get("/api/luz").Code == 200 && Press("Mi ATEM", "Cam 1").Code == 200);
+        Test("«Mi ATEM» se puede quitar y volver a poner", () => Change(c => Json.Obj(c, "atem")["pagina"] = false) && !PageNames().Contains("Mi ATEM") && Change(c => Json.Obj(c, "atem")["pagina"] = true) && PageNames().Contains("Mi ATEM") && Save(before).Code == 200 && !PageNames().Contains("Mi ATEM"));
         string file = Path.Combine(Dir, "control.log"); File.Delete(file);
         Test("poner la cámara de la acción la ejecuta", () => tell("programa:2").Code == 200 && !File.Exists(file) && tell("programa:3").Code == 200 && Until(3, () => File.Exists(file) && File.ReadAllText(file).Contains("avisos True")));
         Test("macro: la ejecuta y otro toque la para", () => sent("macro:2", "MAct", "00-02-00-00") && Until(2, () => Json.Str(now(), "macro") == "2") && sent("macro:2", "MAct", "FF-FF-01-00") && Until(2, () => Json.Str(now(), "macro") == "-1"));

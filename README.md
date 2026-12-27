@@ -23,7 +23,7 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Cambia de página según el programa que estés usando.
 - Agrupa botones en carpetas.
 - Funciona con varios teléfonos a la vez, cada uno con las páginas que elijas.
-- Controla un mezclador ATEM de Blackmagic por la red: programa, previo, CUT, AUTO, palanca de transición, rótulos, macros y salida auxiliar.
+- Controla un mezclador ATEM de Blackmagic por la red: programa, previo, CUT, AUTO, palanca de transición, rótulos, macros y salida auxiliar. Al conectarlo, sus cámaras salen solas en el teléfono.
 - Cambia de altavoces, ajusta el brillo del monitor y cierra programas bloqueados.
 - Lleva contadores que OBS puede mostrar en pantalla.
 - Al conectar OBS, muestra sola una página con tus escenas y fuentes de sonido, que cambia cuando las cambias en OBS.
@@ -115,7 +115,7 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 - El chat se lee de Twitch con una conexión cifrada y anónima, y solo si creas un botón de chat y lo abres.
 - La conexión es HTTP sin cifrar. Úsalo en tu red de casa, no en redes públicas.
 
-`pin.txt`, `config.json`, `config.respaldo.json`, `telefonos.json`, `notas.json`, `contadores.json`, `obs.json`, `usos.json`, `registro.txt`, `registro.anterior.txt` y las carpetas `imagenes`, `sonidos`, `contadores` y `copias` pueden contener datos privados y están excluidos de Git.
+`pin.txt`, `config.json`, `config.respaldo.json`, `telefonos.json`, `notas.json`, `contadores.json`, `obs.json`, `atem.json`, `usos.json`, `registro.txt`, `registro.anterior.txt` y las carpetas `imagenes`, `sonidos`, `contadores` y `copias` pueden contener datos privados y están excluidos de Git.
 
 ## Archivos
 
