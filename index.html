@@ -142,6 +142,19 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #lampp.pic #lnow { left: 8px; right: 348px; top: auto; bottom: 0; height: 52px; margin: 0; text-align: left; } #lampp.pic #lname { font-size: 16px; line-height: 24px; max-height: 24px; white-space: nowrap; text-overflow: ellipsis; } #lampp.pic #lsay { margin: 0; font-size: 18px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lampp.pic #lchange, #lampp.pic #llook { left: auto; bottom: 4px; height: 44px; margin: 0; font-size: 15px; } #lampp.pic #lchange { right: 92px; width: 144px; } #lampp.pic #llook { right: 244px; width: 100px; }
 }
+/* Sonido e imagen dentro de imagen del ATEM */
+#abody .snd { position: relative; clear: both; height: 124px; margin: 0 1%; border-bottom: 1px solid #2a2e35; } #abody .snd .name { position: absolute; left: 2px; right: 2px; top: 8px; font-size: 15px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#abody .snd button { position: relative; top: 32px; float: left; width: 32%; height: 40px; margin: 0 2% 0 0; font-size: 14px; } #abody .snd button:nth-of-type(3) { margin-right: 0; } #abody .snd button.on { background: #3ecf8e; border-color: #3ecf8e; color: #000; font-weight: 600; } #abody .snd button.off { background: #ff4d5e; border-color: #ff4d5e; color: #000; font-weight: 600; }
+#abody .snd .slide { left: 2px; right: 48px; top: 72px; } #abody .snd .num { right: 2px; top: 72px; } #abody .all { height: 76px; } #abody .all .slide, #abody .all .num { top: 30px; }
+#apsrc button.on, #apsize button.on { border-color: #f2f3f5; font-weight: 600; } #apspot button.on { background: #ff4d5e; border-color: #ff4d5e; color: #000; } #abody #apsize button { height: 44px; font-size: 14px; } #apsize { padding: 4px 0; clear: both; overflow: hidden; } #abody #apspot button { font-size: 14px; }
+/* Escaleta */
+#rnp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; } #rnp .head span { display: block; margin: 0 92px 0 16px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rnnow { position: absolute; left: 12px; right: 12px; top: 52px; height: 148px; text-align: center; } #rnname { padding-top: 12px; font-size: 20px; line-height: 28px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #rntime { font-size: 60px; line-height: 68px; font-weight: 700; } #rntime.soon { color: #ffc457; } #rntime.end { color: #ff5b6b; } #rnlate { font-size: 15px; line-height: 24px; color: #a3a8b0; } #rnlate.bad { color: #ffc457; }
+#rnlist { position: absolute; left: 0; right: 0; top: 200px; bottom: 92px; padding: 0 12px; overflow-y: auto; } #rnlist button { display: block; position: relative; width: 100%; height: 48px; margin: 0 0 6px; padding: 0 84px 0 12px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 16px; text-align: left; outline: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rnlist button span { position: absolute; right: 12px; top: 0; line-height: 44px; color: #a3a8b0; } #rnlist button.on { border-color: #ff4d5e; font-weight: 600; } #rnlist button.done { color: #a3a8b0; } #rnlist button.arm { border-color: #ffc457; } #rnbad { margin: 0 0 8px; color: #ffc457; font-size: 14px; line-height: 20px; }
+#rnfoot { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 72px; } #rnfoot button { position: absolute; top: 0; height: 72px; border: 2px solid #a3a8b0; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 16px; outline: none; } #rnnext { left: 0; right: 124px; } #rnp #rnnext { font-size: 22px; font-weight: 600; background: #3ecf8e; border-color: #3ecf8e; color: #04150d; } #rnend { right: 0; width: 112px; } #rnfoot #rnend.arm { border-color: #ff4d5e; } #rnp.idle #rnnext { right: 0; } #rnp.idle #rnend { display: none; }
+@media (orientation: landscape) { #rnnow { right: 50%; } #rnlist { left: 50%; top: 60px; bottom: 8px; } #rnfoot { right: 50%; bottom: 8px; margin-right: 4px; } }
+#purun { display: none; margin: 0 0 8px; padding: 6px 10px; border: 1px solid; border-radius: 10px; font-size: 15px; line-height: 20px; text-align: center; } #purun b { display: block; font-size: 17px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Pantalla del presentador y mensajes */
 #stagep, #msgp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
 #gmain { position: absolute; left: 8px; right: 8px; top: 50%; margin-top: -16vw; text-align: center; } #gbig { font-size: 22vw; line-height: 24vw; font-weight: 700; white-space: nowrap; } #gbig.long { font-size: 18vw; }
@@ -484,12 +497,13 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div class="two"><button id="shcopy" type="button">Copiar aquí</button><button id="shlink" type="button">Abrir enlace</button></div>
 <div id="shpick"><button type="button" tabindex="-1">Enviar fotos al PC</button><input id="shfile" type="file" accept="image/*" multiple aria-label="Enviar fotos al PC"></div>
 <div id="shbar"><i></i></div><p id="shnote"></p></div></div>
-<div id="pup"><div class="head"><span id="putitle">Puesto de cámara</span><button id="puclose" type="button">Cerrar</button></div><div id="pumain"><div id="puview"><canvas id="puimg"></canvas><p id="puno"></p><div id="pucount"><b></b></div></div><div id="puside"><div id="pusay"></div><p id="putalk"></p><button id="pumsg" type="button"><b></b><span>Toca para decir que lo has visto</span></button><div id="purep"><button id="puready" class="r" type="button">Listo</button><button id="puhold" class="r" type="button">Un momento</button><button id="puhelp" class="r" type="button">Ayuda</button></div><div id="pufoot"><button id="pusound" type="button"></button><button id="pucam" type="button">Cambiar cámara</button></div></div></div><div id="pupick"><p id="puhint"></p><input id="puname" type="text" maxlength="30" placeholder="Tu nombre (opcional)" aria-label="Tu nombre"><div id="pulist"></div></div></div>
+<div id="pup"><div class="head"><span id="putitle">Puesto de cámara</span><button id="puclose" type="button">Cerrar</button></div><div id="pumain"><div id="puview"><canvas id="puimg"></canvas><p id="puno"></p><div id="pucount"><b></b></div></div><div id="puside"><div id="pusay"></div><p id="putalk"></p><div id="purun"><b></b><span></span></div><button id="pumsg" type="button"><b></b><span>Toca para decir que lo has visto</span></button><div id="purep"><button id="puready" class="r" type="button">Listo</button><button id="puhold" class="r" type="button">Un momento</button><button id="puhelp" class="r" type="button">Ayuda</button></div><div id="pufoot"><button id="pusound" type="button"></button><button id="pucam" type="button">Cambiar cámara</button></div></div></div><div id="pupick"><p id="puhint"></p><input id="puname" type="text" maxlength="30" placeholder="Tu nombre (opcional)" aria-label="Tu nombre"><div id="pulist"></div></div></div>
 <div id="icp"><div class="head"><span>Intercom</span><button id="icclose" type="button">Cerrar</button></div><div id="icbody"><p id="icwarn"></p><div id="iclist"></div><input id="ictext" type="text" maxlength="80" placeholder="Escribe un aviso" aria-label="Aviso"><div id="icquick"><button id="icsend" type="button">Enviar</button><button id="icquit" type="button">Quitar el aviso</button><button id="ic5" class="count" type="button"></button><button id="ic10" class="count" type="button"></button></div></div><div id="icfoot"><div id="iclevel"><i></i></div><button id="ictalk" type="button"></button><button id="iclock" type="button">Dejar abierto</button></div></div>
 <div id="stagep"><div class="head"><span>Presentador</span><button id="gclose" type="button">Cerrar</button></div><div id="gmain"><div id="gwhat"></div><div id="gbig"></div></div><div id="gfoot"></div><button id="gnote" type="button"><span id="gtext"></span><span id="gok">Toca para decir que lo has visto</span></button></div>
 <div id="msgp"><div class="head"><span>Mensaje al presentador</span><button id="mshut" type="button">Cerrar</button></div><div id="mbody"><textarea id="mtext" maxlength="80" placeholder="Escribe el mensaje" aria-label="Mensaje"></textarea><div><button id="msend" type="button">Enviar</button><button id="mquit" type="button">Quitar de la pantalla</button></div><p id="mnote"></p><div id="mquick"></div></div></div>
 <div id="lampp"><div class="head"><span>Luz de cámara</span><button id="lclose" type="button">Cerrar</button></div><div id="lpic"><canvas id="limg"></canvas></div><div id="lnow"><div id="lname"></div><div id="lsay"></div></div><button id="llook" type="button">Solo color</button><button id="lchange" type="button">Cambiar cámara</button><div id="lpick"><p id="lhint"></p><div id="llist"></div></div></div>
-<div id="atemp"><div class="head"><span id="atitle">ATEM</span><button id="aclose" type="button">Cerrar</button></div><div id="abody"><p id="await"></p><button id="afind" type="button">Buscar ATEM</button><div id="aall"><h3>Programa</h3><div id="apgm"></div><h3>Previo</h3><div id="apvw"></div><div id="ago"><button id="acut" type="button">CUT</button><button id="aauto" type="button">AUTO</button></div><h3>Palanca</h3><div id="abar"><i></i><span>Arrastra hacia la derecha</span></div><h3>Transición</h3><div id="astyle"></div><h3>Duración</h3><div id="arate"></div><h3>Rótulos y negro</h3><div id="akeys"></div><div id="amacs"><h3>Macros del ATEM</h3><div id="amacl"></div></div><div id="auxs"></div><button id="amore" type="button"></button></div></div></div>
+<div id="rnp"><div class="head"><span id="rntitle"></span><button id="rnclose" type="button">Cerrar</button></div><div id="rnnow"><div id="rnname"></div><div id="rntime"></div><div id="rnlate"></div></div><div id="rnlist"><p id="rnbad"></p><div id="rnrows"></div></div><div id="rnfoot"><button id="rnnext" type="button">Siguiente</button><button id="rnend" type="button">Terminar</button></div></div>
+<div id="atemp"><div class="head"><span id="atitle">ATEM</span><button id="aclose" type="button">Cerrar</button></div><div id="abody"><p id="await"></p><button id="afind" type="button">Buscar ATEM</button><div id="aall"><h3>Programa</h3><div id="apgm"></div><h3>Previo</h3><div id="apvw"></div><div id="ago"><button id="acut" type="button">CUT</button><button id="aauto" type="button">AUTO</button></div><h3>Palanca</h3><div id="abar"><i></i><span>Arrastra hacia la derecha</span></div><h3>Transición</h3><div id="astyle"></div><h3>Duración</h3><div id="arate"></div><h3>Rótulos y negro</h3><div id="akeys"></div><div id="amacs"><h3>Macros del ATEM</h3><div id="amacl"></div></div><div id="auxs"></div><div id="apips"><h3>Imagen dentro de imagen</h3><div id="apsrc"></div><div id="apsize"></div><div id="apspot"></div></div><div id="asnds"><h3>Sonido</h3><div id="asnd"></div></div><button id="amore" type="button"></button></div></div></div>
 <div id="pcp"><div class="head"><span>Control del PC</span><button id="pcclose" type="button">Cerrar</button></div><div id="pcbody"><p id="pcwait">Leyendo el PC…</p><div id="pcall"><h3>Suena por</h3><div id="pcout"></div><h3>Micrófono</h3><div id="pcmic"></div><h3>Brillo</h3><div id="pclum"></div><h3>Programas abiertos</h3><div id="pcapps"></div></div></div></div>
 <div id="checkp"><div class="head"><span>Antes de emitir</span><button id="kclose" type="button">Cerrar</button></div><div id="kbody"><div class="in"><p id="ksum"></p><div id="krows"></div><div id="kgo"><button id="krec" type="button"></button><button id="klive" type="button"></button></div></div></div></div>
 <div id="countp"><div class="head"><span id="ctitle"></span><button id="cclose" type="button">Cerrar</button></div><div id="cbody"><div id="cnum"></div><button id="cminus" type="button" aria-label="Restar uno">−1</button><button id="cplus" type="button" aria-label="Sumar uno">+1</button><button id="czero" type="button">Poner a cero</button></div></div>
@@ -703,7 +717,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     waitTimer = setTimeout(start, 2000);
   }
   function askPin(err) {
-    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeNote(); closeChat(); closeCount(); closeCheck(); closeShare();
+    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeRun(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeNote(); closeChat(); closeCount(); closeCheck(); closeShare();
     polling = false; closeView(); closeTouch(); closeMidi(); closeSet(); $('how').style.display = 'none'; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
   }
 
@@ -1199,6 +1213,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     else if (!d.nombre) puShow("", "Esa cámara ya no está");
     else puShow(d.luz === "aire" ? "air" : d.luz === "previo" ? "next" : "", d.luz === "aire" ? (obs && !d.emite ? "En pantalla, sin emitir" : "AL AIRE") : d.luz === "previo" ? "EN PREVIO" : "Fuera del aire");
     $("putalk").textContent = d.habla ? (pref("puesto-mudo") === "si" || !auReady() ? "Te hablan, pero no tienes sonido" : "Te están hablando") : "";
+    var e = d.escaleta, u = $("purun"); u.style.display = e ? "block" : "none";
+    if (e) { u.firstChild.textContent = teamTime(e) + "  " + e.ahora; u.lastChild.textContent = e.sigue ? "Después: " + e.sigue : "Último bloque"; }
     var m = $("pumsg"); m.style.display = d.mensaje ? "block" : "none"; m.className = d.mensaje.length > 24 ? "long" : ""; if (m.firstChild.textContent !== d.mensaje) m.firstChild.textContent = d.mensaje;
     [["puready", "listo"], ["puhold", "espera"], ["puhelp", "ayuda"]].forEach(function (x) { var on = d.respuesta === x[1]; $(x[0]).className = on ? "r on" : "r"; $(x[0]).setAttribute("aria-pressed", on ? "true" : "false"); });
   }
@@ -1301,8 +1317,9 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       if (!gOpen || turn !== gTurn) return;
       clearTimeout(gGuard); gTimer = setTimeout(readStage, s === 200 ? 400 : 1500);
       if (s !== 200 || !d) { lost(); if (s) fail(s, d); return; }
-      var t = d.tiempos[0], air = d.directo >= 0 ? "En directo " + gTime(d.directo) : d.grabando >= 0 ? "Grabando " + gTime(d.grabando) : "", foot = [];
-      if (t) { gShow(t.queda === 0 ? "end" : t.queda <= 60 ? "soon" : "", gTime(t.queda), t.queda === 0 ? "Se acabó el tiempo" : t.nombre || "Queda"); foot = air ? [d.hora, air] : [d.hora]; }
+      var e = d.escaleta, t = d.tiempos[0], air = d.directo >= 0 ? "En directo " + gTime(d.directo) : d.grabando >= 0 ? "Grabando " + gTime(d.grabando) : "", foot = [];
+      if (e) { gShow(e.queda === null ? "" : e.queda < 0 ? "end" : e.queda <= 30 ? "soon" : "", teamTime(e), e.ahora); foot = [e.sigue ? "Después: " + e.sigue : "Último bloque", d.hora]; if (t) foot.push((t.nombre || "Queda") + " " + gTime(t.queda)); }
+      else if (t) { gShow(t.queda === 0 ? "end" : t.queda <= 60 ? "soon" : "", gTime(t.queda), t.queda === 0 ? "Se acabó el tiempo" : t.nombre || "Queda"); foot = air ? [d.hora, air] : [d.hora]; }
       else if (air) { gShow("", gTime(d.directo >= 0 ? d.directo : d.grabando), d.directo >= 0 ? "En directo" : "Grabando"); foot = [d.hora]; }
       else gShow("", d.hora, "Hora");
       $("gfoot").textContent = foot.join("   ·   ");
@@ -1314,6 +1331,50 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   }
   $("gnote").onclick = function () { gSeen = gNumber; $("gnote").style.display = "none"; call("POST", "/api/presentador/visto", function (s, d) { if (s !== 200) { gSeen = 0; fail(s, d); } }, JSON.stringify({ n: gNumber })); };
   $("gclose").onclick = function () { closeStage(); wake(); };
+  // Escaleta: el orden del programa. Quien dirige pasa de bloque; tocar un bloque dos veces salta a él.
+  var rnOpen = false, rnTimer, rnTurn = 0, rnId = "", rnKeys = "", rnNow = null, rnArm = -1, rnArmTimer;
+  function openRun(id, title) { closeRun(); rnOpen = viewing = true; rnId = id; rnKeys = "-"; rnNow = null; wake(); closeMix(); rest(false); $("rntitle").textContent = title || "Escaleta"; $("rnname").textContent = "Conectando…"; $("rntime").textContent = $("rnlate").textContent = ""; $("rnrows").innerHTML = ""; $("rnbad").textContent = ""; $("rnnext").disabled = true; $("rnp").className = "idle"; $("rnp").style.display = "block"; readRun(); }
+  function closeRun() { if (!rnOpen) return; rnOpen = viewing = false; rnTurn++; clearTimeout(rnTimer); rnCalm(); $("rnp").style.display = "none"; }
+  function rnCalm() { clearTimeout(rnArmTimer); rnArm = -1; if (rnNow) rnShow(rnNow); }
+  function rnAsk(what) { clearTimeout(rnArmTimer); rnArm = what; rnShow(rnNow); rnArmTimer = setTimeout(rnCalm, 3000); }
+  function rnTell(what, to) {
+    wake(); clearTimeout(rnArmTimer); rnArm = -1; var turn = ++rnTurn; clearTimeout(rnTimer);
+    call("POST", "/api/escaleta/" + rnId, function (s, d) { fail(s, d); if (!rnOpen || turn !== rnTurn) return; if (s === 200 && d) rnShow(d); rnTimer = setTimeout(readRun, 300); }, JSON.stringify({ que: what, desde: rnNow ? rnNow.en : -1, a: to }));
+  }
+  function readRun() {
+    clearTimeout(rnTimer);
+    if (!rnOpen) return;
+    var turn = ++rnTurn;
+    call("GET", "/api/escaleta/" + rnId, function (s, d) {
+      if (!rnOpen || turn !== rnTurn) return;
+      rnTimer = setTimeout(readRun, s === 200 ? 400 : 1500);
+      if (s !== 200 || !d) { $("rnlate").className = "bad"; $("rnlate").textContent = d && d.error ? d.error : "Sin conexión con el PC"; if (s === 401) fail(s, d); return; }
+      rnShow(d);
+    });
+  }
+  function rnShow(d) {
+    rnNow = d; var on = d.en >= 0, now = on ? d.bloques[d.en] : null, last = d.en === d.bloques.length - 1, left = on ? now.dura - d.lleva : 0;
+    var keys = JSON.stringify(d.bloques), rows = $("rnrows");
+    if (keys !== rnKeys) {
+      rnKeys = keys; rows.innerHTML = "";
+      d.bloques.forEach(function (b, i) { var x = document.createElement("button"), t = document.createElement("span"); x.type = "button"; x.appendChild(document.createTextNode("")); t.textContent = b.dura ? gTime(b.dura) : ""; x.appendChild(t); x.onclick = function () { wake(); if (!rnNow || rnNow.en < 0 || rnNow.en === i) return; if (rnArm === i) rnTell("ir", i); else rnAsk(i); }; rows.appendChild(x); });
+    }
+    d.bloques.forEach(function (b, i) { var x = rows.children[i], c = rnArm === i ? "arm" : i === d.en ? "on" : on && i < d.en ? "done" : ""; if (x.className !== c) { x.className = c; if (c === "on" && x.scrollIntoView) x.scrollIntoView(false); } x.firstChild.nodeValue = rnArm === i ? "Toca otra vez para ir aquí" : b.nombre; });
+    $("rnp").className = on ? "" : "idle";
+    $("rnname").textContent = on ? now.nombre : d.bloques.length + (d.bloques.length === 1 ? " bloque" : " bloques");
+    $("rntime").textContent = !on ? (d.total ? gTime(d.total) : "") : now.dura ? (left < 0 ? "+" : "") + gTime(Math.abs(left)) : gTime(d.lleva);
+    $("rntime").className = on && now.dura ? (left < 0 ? "end" : left <= 30 ? "soon" : "") : "";
+    var late = on ? d.desfase : 0;
+    $("rnlate").className = late >= 15 ? "bad" : "";
+    $("rnlate").textContent = !on ? (d.otra ? "Hay otra escaleta en marcha: al empezar esta, se cambia" : "Duración prevista") : late >= 15 ? "Atraso de " + gTime(late) : late <= -15 ? "Adelanto de " + gTime(-late) : "En hora";
+    $("rnbad").textContent = d.fallo ? "No se pudo hacer todo: " + d.fallo + "." : "";
+    $("rnnext").disabled = false; $("rnnext").textContent = !on ? "Empezar" : last ? "Terminar" : "Siguiente";
+    $("rnend").className = rnArm === "fin" ? "arm" : ""; $("rnend").textContent = rnArm === "fin" ? "¿Seguro?" : "Terminar"; $("rnend").style.visibility = last ? "hidden" : "visible";
+  }
+  $("rnnext").onclick = function () { if (!rnNow) return; rnTell(rnNow.en < 0 ? "empezar" : "siguiente", 0); };
+  $("rnend").onclick = function () { wake(); if (rnArm === "fin") rnTell("terminar", 0); else rnAsk("fin"); };
+  $("rnclose").onclick = function () { closeRun(); wake(); };
+  function teamTime(e) { return e.queda === null ? gTime(e.lleva) : (e.queda < 0 ? "+" : "") + gTime(Math.abs(e.queda)); }
   // Escribir un mensaje para esa pantalla y saber si se ha visto.
   var mOpen = false, mTimer, mTurn = 0;
   function openMsg() { closeMsg(); mOpen = viewing = true; wake(); closeMix(); rest(false); $("mtext").value = ""; $("msend").disabled = true; $("mnote").textContent = ""; $("msgp").style.display = "block"; readMsg(); }
@@ -1451,6 +1512,38 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       b.addEventListener("touchend", barUp); b.addEventListener("touchcancel", barUp);
     }
   })($("abar"));
+  // Sonido e imagen dentro de imagen: solo salen si ese ATEM los tiene.
+  var pipSrc = -1, pipSize = "m", sndBars = [], spots = [["aizq", "Arriba izq."], ["ader", "Arriba der."], ["centro", "Centro"], ["bizq", "Abajo izq."], ["bder", "Abajo der."]], sizes = [["p", "Pequeña"], ["m", "Mediana"], ["g", "Grande"]];
+  function atSounds(d) { return d.sonido.filter(function (x) { return atAll || x.modo || x.id < 1000 || (x.id > 1000 && x.id < 2000); }); }
+  function pipGo() { var p = atNow && atNow.pip; if (p && p.on && p.sitio) tellAtem("pip:" + p.sitio + ":" + pipSize + ":" + pipSrc + ":si"); else if (atNow) moreAtem(atNow, atShown); }
+  var atShown = [];
+  function buildMore(d, shown) {
+    atShown = shown; ["asnd", "apsrc", "apsize", "apspot"].forEach(function (n) { $(n).innerHTML = ""; }); sndBars = [];
+    function bar(row, id, name) { return slider(row, "Volumen de " + name, function (v, done) { call("POST", "/api/atem", function (s, r) { fail(s, r); done(); }, JSON.stringify({ que: "nivel:" + id + ":" + v })); }); }
+    function row(name, kind) { var r = document.createElement("div"), n = document.createElement("div"); r.className = kind; n.className = "name"; n.textContent = name; r.appendChild(n); $("asnd").appendChild(r); return r; }
+    atSounds(d).forEach(function (x) {
+      var r = row(x.nombre, "snd"), set = [];
+      [["Cerrado", "no", 1], ["Abierto", "si", 2], ["Con cámara", "camara", 4]].forEach(function (k) { var b = document.createElement("button"); b.type = "button"; b.textContent = k[0]; b.setAttribute("aria-label", k[0] + ": " + x.nombre); if (!(x.puede & k[2])) b.style.display = "none"; b.onclick = function () { tellAtem("sonido:" + x.id + ":" + k[1]); }; r.appendChild(b); set.push(b); });
+      sndBars.push({ set: set, bar: bar(r, x.id, x.nombre) });
+    });
+    if (d.general !== null) sndBars.push({ set: [], bar: bar(row("Salida general", "snd all"), 0, "la salida general") });
+    $("asnds").style.display = sndBars.length ? "block" : "none"; $("apips").style.display = d.pip ? "block" : "none";
+    if (!d.pip) return;
+    shown.forEach(function (f) { atBtn("apsrc", f.nombre, function () { pipSrc = f.id; pipGo(); }); });
+    sizes.forEach(function (z) { atBtn("apsize", z[1], function () { pipSize = z[0]; pipGo(); }); });
+    spots.forEach(function (p) { atBtn("apspot", p[1], function () { tellAtem("pip:" + p[0] + ":" + pipSize + ":" + pipSrc + ":si"); }); });
+    atBtn("apspot", "Quitar", function () { tellAtem("pip:no"); });
+  }
+  function moreAtem(d, shown) {
+    atSounds(d).forEach(function (x, i) { var r = sndBars[i]; r.set.forEach(function (b, k) { b.className = k === x.modo ? (k ? "on" : "off") : ""; b.setAttribute("aria-pressed", k === x.modo ? "true" : "false"); }); r.bar.show(x.nivel); });
+    if (d.general !== null) sndBars[sndBars.length - 1].bar.show(d.general);
+    if (!d.pip) return;
+    if (!shown.some(function (f) { return f.id === pipSrc; })) pipSrc = d.pip.on ? d.pip.fuente : (shown.filter(function (f) { return f.camara && f.id !== d.programa; })[0] || shown[0]).id;
+    shown.forEach(function (f, i) { atLit("apsrc", i, f.id === (d.pip.on ? d.pip.fuente : pipSrc)); });
+    sizes.forEach(function (z, i) { atLit("apsize", i, z[0] === (d.pip.tam || pipSize)); });
+    spots.forEach(function (p, i) { atLit("apspot", i, d.pip.on && d.pip.sitio === p[0]); });
+    $("apspot").lastChild.style.display = d.pip.on ? "" : "none";
+  }
   function readAtem() {
     clearTimeout(atTimer);
     if (!atOpen) return;
@@ -1467,8 +1560,9 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       atNow = d;
       // Lo que esté en el aire o en previo se ve siempre, aunque no sea una cámara.
       var shown = d.fuentes.filter(function (f) { return atAll || f.camara || f.id === d.programa || f.id === d.previo; });
-      var keys = JSON.stringify([shown, d.key.length, d.dsk.length, d.macros, atTimes(d), d.aux.map(function (a) { return [a.id, atOuts(d, a)]; })]);
-      if (keys !== atKeys) { atKeys = keys; buildAtem(d, shown); }
+      var keys = JSON.stringify([shown, d.key.length, d.dsk.length, d.macros, atTimes(d), d.aux.map(function (a) { return [a.id, atOuts(d, a)]; }), atSounds(d).map(function (x) { return [x.id, x.nombre, x.puede]; }), d.general === null, !d.pip]);
+      if (keys !== atKeys) { atKeys = keys; buildAtem(d, shown); buildMore(d, shown); }
+      moreAtem(d, shown);
       shown.forEach(function (f, i) { atLit("apgm", i, f.id === d.programa || (d.transicion && f.id === d.previo)); atLit("apvw", i, f.id === d.previo); });
       [0, 1, 2].forEach(function (i) { atLit("astyle", i, d.estilo === i); });
       d.key.forEach(function (x, i) { atLit("akeys", i, x); }); d.dsk.forEach(function (x, i) { atLit("akeys", d.key.length + i, x); });
@@ -2269,6 +2363,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       else if (d && d.presentador) openStage();
       else if (d && d.puesto) openPost();
       else if (d && d.intercom) openInter();
+      else if (d && d.escaleta) openRun(d.escaleta, d.titulo);
       else if (d && d.escribir) openMsg();
       else if (d && d.revisar) openCheck();
       else if (d && d.chat) openChat(d.chat);
@@ -2405,7 +2500,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   // Botón Atrás del teléfono: cierra lo que esté abierto o vuelve a la página de botones anterior.
   // Cada apertura y cada cambio de página a mano deja una entrada en el historial. Al cerrar con "Cerrar",
   // la entrada queda como sobrante (dead): se reutiliza en la próxima apertura o se salta al volver.
-  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'pcp', 'atemp', 'lampp', 'stagep', 'msgp', 'pup', 'icp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
+  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'pcp', 'atemp', 'rnp', 'lampp', 'stagep', 'msgp', 'pup', 'icp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
   function anyOpen() { return panels.some(function (id) { return $(id).style.display === 'block'; }); }
   function note(s, add) { try { history[add ? 'pushState' : 'replaceState'](s, ''); } catch (e) {} }
   function settle() { var s = history.state || {}, on = anyOpen(); note({ page: page, open: on && !!s.open, dead: !on && !!(s.dead || s.open) }); }
@@ -2430,7 +2525,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     if (leaving && s.page === page) return leave();
     leaving = false;
     if (anyOpen()) {
-      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closePc(); closeAtem(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
+      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closePc(); closeAtem(); closeRun(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
       note({ page: page, dead: !!s.dead });
     } else if (s.page !== page && s.page < pages.length) { show(s.page); wake(); }
     else history.back(); // entrada sobrante: no cambia nada, sigue hacia atrás

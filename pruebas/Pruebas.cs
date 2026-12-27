@@ -374,7 +374,7 @@ class Pruebas
     static void WithAtem()
     {
         Console.WriteLine("ATEM");
-        foreach (string w in new[] { "macro:x", "macro:", "barra:-1", "duracion:0", "duracion:5", "aux:0:1", "aux:1", "rotulo:5", "programa:1\\n" })
+        foreach (string w in new[] { "macro:x", "macro:", "barra:-1", "duracion:0", "duracion:5", "aux:0:1", "aux:1", "rotulo:5", "programa:1\\n", "sonido:0", "nivel:1", "pip:bder:x:1", "pip:bder:m" })
             Test("se rechaza una orden mal escrita: " + w, () => { var c = Config(); ((dynamic)c["paginas"])[0]["botones"][0] = Json.Parse("{\"texto\":\"x\",\"tipo\":\"atem\",\"valor\":\"" + w + "\"}"); return Save(c).Code == 400; });
         FakeAtem atem;
         try { atem = new FakeAtem(); } catch (SocketException) { Console.WriteLine("  (sin probar: otro programa usa el puerto 9910)"); return; }
@@ -386,7 +386,7 @@ class Pruebas
         Test("«Mi ATEM» no sale si ya hay un botón del panel", () => !PageNames().Contains("Mi ATEM"));
         var before = Config();
         Test("sin botones propios del ATEM, «Mi ATEM» sale sola con sus cámaras", () => Change(c => { foreach (var p in Program.Items(c, "paginas")) p["botones"] = Program.Items(p, "botones").FindAll(b => Json.Str(b, "tipo") != "panelatem"); })
-            && Until(4, () => PageNames().EndsWith("Mi ATEM") && string.Join(",", Program.Items(PagesNow().Find(p => Json.Str(p, "nombre") == "Mi ATEM"), "botones").ConvertAll(b => Json.Str(b, "texto")).ToArray()) == "Cam 1,Cam 2,Cam 3,CUT,AUTO,Rótulo,Panel ATEM,Luz de cámara"));
+            && Until(4, () => PageNames().EndsWith("Mi ATEM") && string.Join(",", Program.Items(PagesNow().Find(p => Json.Str(p, "nombre") == "Mi ATEM"), "botones").ConvertAll(b => Json.Str(b, "texto")).ToArray()) == "Cam 1,Cam 2,Cam 3,CUT,AUTO,Rótulo,Panel ATEM,Luz de cámara,Automática"));
         Test("«Mi ATEM»: sus botones mandan la orden, se encienden y abren el panel", () => Press("Mi ATEM", "Cam 2").Code == 200 && atem.Last == "CPgI 00-00-00-02" && Until(2, () => Lit("Mi ATEM", "Cam 2") && !Lit("Mi ATEM", "Cam 1")) && Press("Mi ATEM", "Panel ATEM").Body.Contains("panelatem") && Get("/api/luz").Code == 200 && Press("Mi ATEM", "Cam 1").Code == 200);
         Test("«Mi ATEM» se puede quitar y volver a poner", () => Change(c => Json.Obj(c, "atem")["pagina"] = false) && !PageNames().Contains("Mi ATEM") && Change(c => Json.Obj(c, "atem")["pagina"] = true) && PageNames().Contains("Mi ATEM") && Save(before).Code == 200 && !PageNames().Contains("Mi ATEM"));
         string file = Path.Combine(Dir, "control.log"); File.Delete(file);
@@ -403,12 +403,36 @@ class Pruebas
         Test("luz: roja al aire, verde en previo y apagada si no", () => tell("barra:10000").Code == 200 && tell("programa:1").Code == 200 && Until(2, () => lamp(1) == "aire" && lamp(2) == "previo" && lamp(3) == ""));
         Test("luz: en plena transición las dos cámaras están al aire", () => tell("barra:3000").Code == 200 && Until(2, () => lamp(1) == "aire" && lamp(2) == "aire") && tell("barra:10000").Code == 200 && Until(2, () => lamp(2) == "previo"));
         Test("luz: roja también si la cámara sale por un rótulo", () => { atem.Light(3, 1); return Until(2, () => lamp(3) == "aire" && lamp(1) == "aire"); });
+        // Sonido e imagen dentro de imagen, con el mezclador clásico.
+        Func<string, string, string> heard = (id, k) => { foreach (Dictionary<string, object> x in (System.Collections.IList)now()["sonido"]) if (Json.Str(x, "id") == id) return Json.Str(x, k); return "falta"; };
+        Func<string, string> pip = k => Json.Str(Json.Obj(now(), "pip"), k);
+        Test("sonido: lee las entradas con su nombre, su estado y su volumen", () => heard("1", "nombre") == "Cam 1" && heard("1301", "nombre") == "Micrófono 1" && heard("1301", "modo") == "1" && heard("1301", "nivel") == "80" && Json.Str(now(), "general") == "80");
+        Test("sonido: cierra, y otro toque lo deja como estaba", () => sent("sonido:1", "CAMI", "01-00-00-01-00-00-00-00-00-00-00-00") && Until(2, () => heard("1", "modo") == "0") && sent("sonido:1", "CAMI", "01-00-00-01-02-00-00-00-00-00-00-00") && Until(2, () => heard("1", "modo") == "2"));
+        Test("sonido: cambia el volumen de una entrada y el general, hasta cero", () => tell("nivel:1301:40").Code == 200 && Until(2, () => heard("1301", "nivel") == "40" && heard("1301", "modo") == "1") && tell("nivel:0:0").Code == 200 && atem.Last.StartsWith("CAMM 01-00-00-00") && Until(2, () => Json.Str(now(), "general") == "0"));
+        Test("sonido: una entrada que no existe se dice", () => tell("sonido:77").Code == 400 && tell("nivel:77:5").Code == 400);
+        Test("imagen pequeña: prepara el Key, la coloca y la muestra", () => { atem.Log.Clear(); return tell("pip:bder:m:2").Code == 200 && string.Join("|", atem.Log.ConvertAll(x => x.Substring(0, 4)).ToArray()) == "CKeF|CKTp|CKDV|CKOn" && atem.Log[2].StartsWith("CKDV 00-00-00-1F-00-00-00-00-00-00-01-5E-00-00-01-5E-00-00-26-48-FF-FF-EB-7E-00-00-00-00") && Until(2, () => pip("on") == "True" && pip("sitio") == "bder" && pip("tam") == "m" && pip("fuente") == "2"); });
+        Test("imagen pequeña: se mueve sin quitarla, y el mismo toque la quita", () => { atem.Log.Clear(); return tell("pip:aizq:p:2").Code == 200 && atem.Log.Count == 2 && Until(2, () => pip("sitio") == "aizq") && tell("pip:aizq:p:2:si").Code == 200 && atem.Log.Count == 2 && tell("pip:aizq:p:2").Code == 200 && Until(2, () => pip("on") == "False"); });
+        // Realización automática y escaleta.
+        Action<string> add = b => Change(c => { var l = new List<object>(Program.Items(((dynamic)c["paginas"])[0], "botones").ToArray()); l.Add(Json.Parse(b)); ((dynamic)c["paginas"])[0]["botones"] = l; });
+        tell("barra:10000"); tell("programa:1");
+        add("{\"texto\":\"Auto\",\"tipo\":\"realizacion\",\"valor\":\"1:corte:atem:orden\\n1\\n2\\n3\"}");
+        Test("realización automática: cambia en orden y se enciende", () => Press("General", "Auto").Code == 200 && Lit("General", "Auto") && Until(3, () => Json.Str(now(), "programa") == "2") && Until(3, () => Json.Str(now(), "programa") == "3") && Until(3, () => Json.Str(now(), "programa") == "1"));
+        Test("realización automática: se para al poner otra cámara a mano, y lo dice", () => tell("programa:3").Code == 200 && Until(2, () => !Lit("General", "Auto")) && Json.Str(Json.Obj(Get("/api/estado").Data, "macro"), "texto").Contains("otra cámara") && !Until(1.6, () => Json.Str(now(), "programa") != "3"));
+        Test("realización automática: otro toque la para", () => Press("General", "Auto").Code == 200 && Press("General", "Auto").Body.Contains("parada") && !Lit("General", "Auto") && !Until(1.6, () => Json.Str(now(), "programa") != "3"));
+        add("{\"texto\":\"Programa\",\"tipo\":\"escaleta\",\"valor\":[\"60\\nSaludo\\natem:programa:1\\natem:rotulo:1:no\",\"0\\nEntrevista\\nobs:escena:Juego\\natem:programa:2\",\"30\\nCierre\"]}"); add("{\"texto\":\"Pres\",\"tipo\":\"presentador\",\"valor\":\"\"}");
+        string plan = ""; Func<string, int, int, Answer> run = (what, from, to) => Post("/api/escaleta/" + plan, "{\"que\":\"" + what + "\",\"desde\":" + from + ",\"a\":" + to + "}");
+        Func<Dictionary<string, object>> team = () => Json.Obj(Get("/api/presentador").Data, "escaleta");
+        Test("escaleta: se abre parada, con sus bloques", () => { plan = Json.Str(Press("General", "Programa").Data, "escaleta"); var d = Get("/api/escaleta/" + plan).Data; return Json.Str(d, "en") == "-1" && Json.Str(d, "total") == "90" && Program.Items(d, "bloques").Count == 3 && team() == null && !Lit("General", "Programa"); });
+        Test("escaleta: al empezar pone su cámara y el equipo ve qué toca", () => run("empezar", -1, 0).Code == 200 && Until(3, () => Json.Str(now(), "programa") == "1") && Json.Str(team(), "ahora") == "Saludo" && Json.Str(team(), "sigue") == "Entrevista" && int.Parse(Json.Str(team(), "queda")) > 50 && Lit("General", "Programa"));
+        Test("escaleta: dos teléfonos a la vez avanzan un solo bloque; si OBS falla, la cámara cambia igual", () => run("siguiente", 0, 0).Code == 200 && run("siguiente", 0, 0).Code == 200 && Json.Str(team(), "ahora") == "Entrevista" && team()["queda"] == null && Until(9, () => Json.Str(now(), "programa") == "2") && Until(3, () => Json.Str(Get("/api/escaleta/" + plan).Data, "fallo") != ""));
+        Test("escaleta: salta, calcula el adelanto y termina", () => run("ir", 1, 2).Code == 200 && Json.Str(team(), "sigue") == "" && int.Parse(Json.Str(Get("/api/escaleta/" + plan).Data, "desfase")) < -30 && run("ir", 2, 9).Code == 400 && run("siguiente", 2, 0).Code == 200 && team() == null && run("siguiente", 0, 0).Code == 400);
+        Test("escaleta: el puesto de cámara también lo ve", () => { add("{\"texto\":\"Pu\",\"tipo\":\"puesto\",\"valor\":\"\"}"); run("empezar", -1, 0); using (var a = new Seat(Port, "/api/puesto", "{\"pin\":\"123456\",\"telefono\":\"" + Phone + "\",\"camara\":\"1\"}", false)) return Until(3, () => Json.Str(Json.Obj(a.Now, "escaleta"), "ahora") == "Saludo") && run("terminar", 0, 0).Code == 200 && Until(3, () => Json.Obj(a.Now, "escaleta") == null); });
         Func<string, bool> moveTo = a => Change(c => c["atem"] = Json.Parse("{\"direccion\":\"" + a + "\"}"));
         atem.Stop();
         Test("si se corta, el teléfono avisa y la luz no se queda en rojo", () => Until(9, () => Get("/api/estado").Body.Contains("Se perdió la conexión con el ATEM")) && Json.Str(Get("/api/luz").Data, "conectado") == "False" && lamp(1) == "falta");
         Test("apagado: la luz se apaga y el teléfono dice qué mirar", () => Until(9, () => Json.Str(now(), "conectado") == "False" && Json.Str(now(), "estado").Contains("Mira que esté encendido")) && Json.Str(Get("/api/estado").Data, "atem") == "False");
         Test("en otra red: lo dice", () => moveTo("10.254.253.9") && Until(20, () => Json.Str(now(), "estado").Contains("otra red")));
-        atem = new FakeAtem();
+        atem = new FakeAtem { Fair = true };
         Test("con otra dirección: al pulsar Buscar se encuentra y conecta", () => tell("buscar").Code == 200 && Until(12, () => Json.Str(now(), "conectado") == "True") && Json.Str(Json.Obj(Config(), "atem"), "direccion") == "10.254.253.9");
         atem.Stop();
         Test("sin dirección no hay luz", () => moveTo("") && Until(8, () => Get("/api/estado").Data["atem"] == null));
@@ -434,7 +458,12 @@ class FakeAtem
 {
     public volatile string Last = ""; public readonly List<string> Log = new List<string>();
     readonly Socket s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-    EndPoint who; int id, seen;
+    EndPoint who; int id, seen; public volatile bool Fair;
+    readonly byte[] kind = new byte[4], place = new byte[20], fill = new byte[2]; // tipo, colocación y fuente del Key
+    void Key() { Tell("KeBP", 0, 0, kind[0], 0, 1, 0, fill[0], fill[1], 0, 0, 0, 0); var d = new byte[60]; place.CopyTo(d, 4); Tell("KeDV", d); }
+    void Sound(byte hi, byte lo, byte mode, byte up, byte down) { Tell("AMIP", hi, lo, 0, 0, 0, 0, 0, 0, mode, 0, up, down, 0, 0, 0, 0); }
+    void Fader(byte mode, byte[] db) { var d = new byte[52]; d[0] = 5; d[1] = 0x15; new byte[] { 255, 255, 255, 255, 255, 255, 1, 0 }.CopyTo(d, 8); db.CopyTo(d, 44); d[48] = 7; d[49] = mode; Tell("FASP", d); }
+    readonly Dictionary<int, byte[]> levels = new Dictionary<int, byte[]>();
 
     public FakeAtem()
     {
@@ -460,7 +489,10 @@ class FakeAtem
         if ((f & 2) != 0) { who = from; id = 0; seen = -1; Raw(2, 0, 0, new byte[] { 2, 0, 0, 1, 0, 0, 0, 0 }); return; }
         if (seen < 0)
         {
-            seen = 0; Tell("_ver", 0, 2, 0, 0x1c); Tell("VidM", 6, 0, 0, 0); Input(1); Input(2); Input(3); Tell("PrgI", 0, 0, 0, 1); Tell("PrvI", 0, 0, 0, 2); Tell("TrSS", 0, 0, 1, 0, 1, 0, 0, 0);
+            seen = 0; Tell("_ver", 0, 2, 0, 0x1c); Tell("_top", 1, 9, 1, 1, 0, 1, 0, 0, (byte)(Fair ? 0 : 1), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); Tell("KeOn", 0, 0, 0, 0); Key();
+            if (Fair) { Fader(2, new byte[4]); Tell("FAMP", new byte[20]); }
+            else { levels[1] = new byte[] { 2, 0x80, 0 }; levels[1301] = new byte[] { 1, 0x80, 0 }; Sound(0, 1, 2, 0x80, 0); Sound(5, 0x15, 1, 0x80, 0); Tell("AMMO", 0x80, 0, 0, 0, 0, 0, 0, 0); }
+            Tell("VidM", 6, 0, 0, 0); Input(1); Input(2); Input(3); Tell("PrgI", 0, 0, 0, 1); Tell("PrvI", 0, 0, 0, 2); Tell("TrSS", 0, 0, 1, 0, 1, 0, 0, 0);
             Tell("TMxP", 0, 25, 0, 0); Tell("DskS", 0, 0, 0, 0, 0, 0, 0, 0); Tell("AuxS", 0, 0, 0, 1); Tell("MRPr", 0, 0, 0xff, 0xff);
             Tell("MPrp", 0, 1, 0, 0, 0, 0, 0, 0); Tell("MPrp", 0, 2, 1, 0, 0, 7, 0, 0, 69, 110, 116, 114, 97, 100, 97, 0); Tell("InCm", 1, 0, 0, 0);
         }
@@ -470,6 +502,13 @@ class FakeAtem
         string name = Encoding.ASCII.GetString(b, 16, 4), data = BitConverter.ToString(b, 20, n - 20);
         lock (Log) Log.Add(name + " " + data); Last = name + " " + data;
         if (name == "CPgI") Tell("PrgI", 0, 0, b[22], b[23]);
+        else if (name == "CAMI") { var l = levels[b[22] << 8 | b[23]]; if ((b[20] & 1) != 0) l[0] = b[24]; if ((b[20] & 2) != 0) { l[1] = b[26]; l[2] = b[27]; } Sound(b[22], b[23], l[0], l[1], l[2]); }
+        else if (name == "CAMM") Tell("AMMO", b[22], b[23], 0, 0, 0, 0, 0, 0);
+        else if (name == "CFSP") { if (b[20] == 1) { kind[1] = b[64]; Fader(b[64], new byte[4]); } else Fader(kind[1], new[] { b[60], b[61], b[62], b[63] }); }
+        else if (name == "CKeF") { fill[0] = b[22]; fill[1] = b[23]; Key(); }
+        else if (name == "CKTp") { kind[0] = b[23]; Key(); }
+        else if (name == "CKDV") { Array.Copy(b, 28, place, 0, 20); Key(); }
+        else if (name == "CKOn") Tell("KeOn", 0, b[21], b[22], 0);
         else if (name == "MAct") { if (b[22] == 0) Tell("MRPr", 1, 0, b[20], b[21]); else Tell("MRPr", 0, 0, 0xff, 0xff); }
         else if (name == "CTMx") Tell("TMxP", 0, b[21], 0, 0);
         else if (name == "CTPs") { bool end = (b[22] << 8 | b[23]) == 10000; Tell("TrPs", 0, (byte)(end ? 0 : 1), 10, 0, end ? (byte)0 : b[22], end ? (byte)0 : b[23], 0, 0); }

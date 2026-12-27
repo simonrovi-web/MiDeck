@@ -23,7 +23,7 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Cambia de página según el programa que estés usando.
 - Agrupa botones en carpetas.
 - Funciona con varios teléfonos a la vez, cada uno con las páginas que elijas.
-- Controla un mezclador ATEM de Blackmagic por la red: programa, previo, CUT, AUTO, palanca de transición, rótulos, macros y salida auxiliar. Al conectarlo, sus cámaras salen solas en el teléfono.
+- Controla un mezclador ATEM de Blackmagic por la red: programa, previo, CUT, AUTO, palanca de transición, rótulos, macros y salida auxiliar, sonido e imagen dentro de imagen. Al conectarlo, sus cámaras salen solas en el teléfono.
 - Cambia de altavoces, ajusta el brillo del monitor y cierra programas bloqueados.
 - Lleva contadores que OBS puede mostrar en pantalla.
 - Al conectar OBS, muestra sola una página con tus escenas y fuentes de sonido, que cambia cuando las cambias en OBS.
@@ -38,7 +38,8 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Pone en el ATEM la cámara que elijas para cada escena de OBS.
 - Convierte un teléfono en la luz de una cámara (tally): muestra lo que sale de OBS, con el borde rojo al aire y verde en previo.
 - Comunica a quien dirige con los camarógrafos: cada teléfono muestra la imagen final de OBS, su luz de cámara y los avisos y la cuenta atrás, y reproduce la voz de quien dirige.
-- Convierte teléfonos en luces de cámara (tally), con un ATEM o con OBS: rojo al aire, verde en previo.
+- Lleva la escaleta del programa: un toque pasa de bloque y cambia a la vez la cámara, la escena y el rótulo. El presentador y los camarógrafos ven qué toca, qué sigue y cuánto queda.
+- Cambia sola entre varias cámaras o escenas, y se para en cuanto alguien elige otra a mano.
 - Tiene una pantalla para quien presenta, con la hora, el tiempo en directo, los temporizadores y los mensajes que le envía el equipo.
 - Tiene botones deslizantes para el volumen del PC, de un programa o de una fuente de OBS, y para el brillo.
 - Reúne tus botones más usados en una página de favoritos.
