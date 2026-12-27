@@ -144,6 +144,31 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #mbody button { float: left; width: 49%; height: 52px; margin-top: 8px; padding: 0 4px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; } #mbody button:nth-child(even) { float: right; }
 #mbody #msend { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; font-weight: 600; } #mbody button:disabled { opacity: .4; }
 #mnote { clear: both; margin: 0; padding: 16px 4px 8px; font-size: 16px; line-height: 24px; color: #a3a8b0; } #mnote.on { color: #ffc457; } #mnote.ok { color: #3ecf8e; }
+/* Puesto de cámara */
+#pup, #icp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#pup.air { background: #e0182d; color: #fff; } #pup.next { background: #3ecf8e; color: #04150d; } #pup.air .head, #pup.next .head { background: none; } #pup.air .head *, #pup.next .head * { color: inherit; }
+#pumain { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; overflow-y: auto; }
+#puview { position: relative; min-height: 56vw; background: #000; } #puimg { display: block; width: 100%; } #puno { position: absolute; left: 16px; right: 16px; top: 50%; margin: -24px 0 0; text-align: center; font-size: 15px; line-height: 22px; color: #a3a8b0; }
+#pucount { position: absolute; z-index: 1; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.65); color: #fff; display: none; } #pucount b { position: absolute; left: 0; right: 0; top: 50%; margin-top: -60px; line-height: 120px; font-size: 120px; font-weight: 700; text-align: center; }
+#puname { display: block; width: 100%; height: 52px; margin: 0 0 16px; padding: 10px 16px; border: 2px solid #555b64; border-radius: 10px; background: #111317; color: #fff; font: inherit; font-size: 17px; outline: none; }
+#puside { padding: 0 12px 12px; } #pusay { height: 60px; line-height: 60px; font-size: 32px; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #pusay.long { font-size: 20px; }
+#putalk { height: 28px; margin: 0 0 4px; line-height: 28px; text-align: center; font-size: 16px; font-weight: 600; }
+#pumsg { display: block; width: 100%; min-height: 88px; margin: 0 0 8px; padding: 8px 12px; border: 0; border-radius: 10px; background: #ffc457; color: #000; font: inherit; outline: none; } #pumsg b { display: block; font-size: 30px; line-height: 36px; word-wrap: break-word; } #pumsg.long b { font-size: 22px; line-height: 28px; } #pumsg span { font-size: 14px; }
+#puside .r, #pufoot button { height: 56px; padding: 0 4px; border: 2px solid #555b64; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; }
+#puside .r { float: left; width: 32%; margin-right: 2%; } #puside .r:nth-child(3) { margin-right: 0; } #puside .r.on { background: #f2f3f5; border-color: #f2f3f5; color: #000; font-weight: 600; } #puside #puhelp.on { background: #ffc457; border-color: #ffc457; }
+#pufoot { clear: both; padding-top: 8px; overflow: hidden; } #pufoot button { float: left; width: 49%; height: 48px; } #pufoot button + button { float: right; } #pufoot .ask { background: #4da3ff; border-color: #4da3ff; color: #000; font-weight: 600; }
+#pupick { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 0 12px 16px; background: #000; color: #f2f3f5; overflow-y: auto; } #pupick p { margin: 0; padding: 16px 4px; color: #a3a8b0; font-size: 16px; line-height: 24px; }
+#pupick button { display: block; width: 100%; height: 60px; margin: 0 0 8px; padding: 0 16px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 18px; text-align: left; outline: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (orientation: landscape) { #puview { position: absolute; left: 12px; top: 0; width: 56%; min-height: 31.5vw; } #puside { margin-left: 59%; } #pusay { height: 44px; line-height: 44px; font-size: 26px; } }
+/* Intercom de quien dirige */
+#icbody { position: absolute; left: 0; right: 0; top: 52px; bottom: 116px; padding: 12px; overflow-y: auto; } #icwarn { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #ffc457; color: #000; font-size: 15px; line-height: 21px; display: none; }
+#iclist button { display: block; position: relative; width: 100%; min-height: 60px; margin: 0 0 8px; padding: 6px 12px 6px 40px; border: 2px solid #2a2e35; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; text-align: left; outline: none; } #iclist .sel { border-color: #f2f3f5; }
+#iclist i { position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: #2a2e35; } #iclist .aire { background: #ff4d5e; } #iclist .previo { background: #3ecf8e; }
+#iclist b { display: block; font-size: 17px; line-height: 23px; font-weight: 600; } #iclist span { display: block; font-size: 14px; line-height: 19px; color: #a3a8b0; } #iclist .help span { color: #ffc457; font-weight: 600; } #iclist .gone { opacity: .5; }
+#ictext { display: block; width: 100%; height: 48px; margin-top: 4px; padding: 10px 12px; border: 2px solid #555b64; border-radius: 10px; background: #111317; color: #fff; font: inherit; font-size: 16px; outline: none; }
+#icquick { overflow: hidden; } #icquick button { float: left; width: 49%; height: 48px; margin-top: 8px; padding: 0 4px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; } #icquick button:nth-child(even) { float: right; } #icquick #icsend { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; font-weight: 600; } #icquick button:disabled { opacity: .4; } #icquick .count { border-color: #ffc457; } #icquick .count.on { opacity: 1; background: #ffc457; color: #000; font-weight: 600; }
+#icfoot { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 92px; } #iclevel { height: 6px; border-radius: 3px; background: #2a2e35; overflow: hidden; } #iclevel i { display: block; width: 0; height: 6px; background: #3ecf8e; }
+#ictalk, #iclock { position: absolute; top: 14px; bottom: 0; padding: 0 8px; border: 2px solid #ff4d5e; border-radius: 10px; background: #111317; color: #f2f3f5; font: inherit; font-size: 17px; font-weight: 600; outline: none; touch-action: none; -ms-touch-action: none; -webkit-user-select: none; -ms-user-select: none; user-select: none; } #ictalk { left: 0; width: 68%; } #iclock { right: 0; width: 30%; font-size: 14px; border-color: #555b64; } #ictalk.on, #iclock.on { background: #ff4d5e; border-color: #ff4d5e; color: #000; }
 /* Panel del ATEM */
 #atemp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
 #abody { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; padding: 0 6px 16px; overflow-y: auto; }
@@ -448,6 +473,8 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div class="two"><button id="shcopy" type="button">Copiar aquí</button><button id="shlink" type="button">Abrir enlace</button></div>
 <div id="shpick"><button type="button" tabindex="-1">Enviar fotos al PC</button><input id="shfile" type="file" accept="image/*" multiple aria-label="Enviar fotos al PC"></div>
 <div id="shbar"><i></i></div><p id="shnote"></p></div></div>
+<div id="pup"><div class="head"><span id="putitle">Puesto de cámara</span><button id="puclose" type="button">Cerrar</button></div><div id="pumain"><div id="puview"><canvas id="puimg"></canvas><p id="puno"></p><div id="pucount"><b></b></div></div><div id="puside"><div id="pusay"></div><p id="putalk"></p><button id="pumsg" type="button"><b></b><span>Toca para decir que lo has visto</span></button><div id="purep"><button id="puready" class="r" type="button">Listo</button><button id="puhold" class="r" type="button">Un momento</button><button id="puhelp" class="r" type="button">Ayuda</button></div><div id="pufoot"><button id="pusound" type="button"></button><button id="pucam" type="button">Cambiar cámara</button></div></div></div><div id="pupick"><p id="puhint"></p><input id="puname" type="text" maxlength="30" placeholder="Tu nombre (opcional)" aria-label="Tu nombre"><div id="pulist"></div></div></div>
+<div id="icp"><div class="head"><span>Intercom</span><button id="icclose" type="button">Cerrar</button></div><div id="icbody"><p id="icwarn"></p><div id="iclist"></div><input id="ictext" type="text" maxlength="80" placeholder="Escribe un aviso" aria-label="Aviso"><div id="icquick"><button id="icsend" type="button">Enviar</button><button id="icquit" type="button">Quitar el aviso</button><button id="ic5" class="count" type="button"></button><button id="ic10" class="count" type="button"></button></div></div><div id="icfoot"><div id="iclevel"><i></i></div><button id="ictalk" type="button"></button><button id="iclock" type="button">Dejar abierto</button></div></div>
 <div id="stagep"><div class="head"><span>Presentador</span><button id="gclose" type="button">Cerrar</button></div><div id="gmain"><div id="gwhat"></div><div id="gbig"></div></div><div id="gfoot"></div><button id="gnote" type="button"><span id="gtext"></span><span id="gok">Toca para decir que lo has visto</span></button></div>
 <div id="msgp"><div class="head"><span>Mensaje al presentador</span><button id="mshut" type="button">Cerrar</button></div><div id="mbody"><textarea id="mtext" maxlength="80" placeholder="Escribe el mensaje" aria-label="Mensaje"></textarea><div><button id="msend" type="button">Enviar</button><button id="mquit" type="button">Quitar de la pantalla</button></div><p id="mnote"></p><div id="mquick"></div></div></div>
 <div id="lampp"><div class="head"><span>Luz de cámara</span><button id="lclose" type="button">Cerrar</button></div><div id="lnow"><div id="lname"></div><div id="lsay"></div></div><button id="lchange" type="button">Cambiar cámara</button><div id="lpick"><p id="lhint"></p><div id="llist"></div></div></div>
@@ -665,7 +692,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     waitTimer = setTimeout(start, 2000);
   }
   function askPin(err) {
-    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeLamp(); closeStage(); closeMsg(); closeNote(); closeChat(); closeCount(); closeCheck(); closeShare();
+    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeNote(); closeChat(); closeCount(); closeCheck(); closeShare();
     polling = false; closeView(); closeTouch(); closeMidi(); closeSet(); $('how').style.display = 'none'; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
   }
 
@@ -1081,6 +1108,172 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     x.send(f);
   }
   $('shclose').onclick = function () { closeShare(); wake(); };
+  // Voz de quien dirige: trozos de sonido de 24000 muestras por segundo que se encadenan sin huecos.
+  var auC = null, auNext = 0, auLast = 0, auPos = 0;
+  function auOpen() { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; if (!auC) auC = new C(); if (auC.state === "suspended" && auC.resume) auC.resume(); }
+  function auReady() { return !!auC && auC.state !== "suspended"; }
+  function auPlay(data) {
+    if (!auReady()) return;
+    var d = new Int16Array(data), step = 24000 / auC.sampleRate, out = [], p = auPos, k, a;
+    for (; p < d.length - 1; p += step) { k = Math.floor(p); a = k < 0 ? auLast : d[k]; out.push((a + (d[k + 1] - a) * (p - k)) / 32768); }
+    auPos = p - d.length; auLast = d[d.length - 1];
+    var now = auC.currentTime;
+    if (auNext < now + 0.02) auNext = now + 0.1; else if (auNext > now + 0.6) return; // tras un atasco de la red no se acumula retraso
+    var b = auC.createBuffer(1, out.length, auC.sampleRate), s = auC.createBufferSource(); b.getChannelData(0).set(out);
+    s.buffer = b; s.connect(auC.destination); s.start(auNext); auNext += out.length / auC.sampleRate;
+  }
+  // Puesto de cámara: lo que sale de OBS, si esta cámara está al aire, la voz y los avisos de quien dirige.
+  var puOpen = false, puWs = null, puRun = 0, puGuard, puStop = null, puPick = false, puKeys = "", puNow = null, puLast = "", puTick = -1;
+  function puBuzz(t) { if (navigator.vibrate) navigator.vibrate(t); }
+  function puCount(n) {
+    if (n === puTick) return;
+    puTick = n; $("pucount").style.display = n < 0 ? "none" : "block"; $("pucount").firstChild.textContent = n > 0 ? n : "¡Ya!";
+    if (n >= 0) puBuzz(n ? 60 : 400);
+  }
+  function puName() { var v = $("puname").value.replace(/^\s+|\s+$/g, ""); if (v === pref("puesto-nombre")) return; pref("puesto-nombre", v); puSend("m" + v); }
+  $("puname").onchange = puName;
+  function openPost() {
+    closePost(); puOpen = viewing = true; wake(); closeMix(); rest(false); auOpen(); puPick = !pref("puesto"); puKeys = "-"; puNow = null; puLast = ""; puCount(-1); $("puname").value = pref("puesto-nombre"); $("pulist").innerHTML = ""; $("puhint").textContent = "Conectando…"; puShow("", "Conectando…");
+    $("puno").textContent = "Esperando la imagen de OBS…"; $("puimg").style.display = "none"; $("putitle").textContent = "Puesto de cámara"; $("pumsg").style.display = "none"; $("putalk").textContent = ""; puDraw(); $("pup").style.display = "block";
+    puLink(++puRun);
+    puStop = stream({ programa: "si" }, {
+      frame: function (i) { var c = $("puimg"); if (c.width !== i.width || c.height !== i.height) { c.width = i.width; c.height = i.height; } c.getContext("2d").drawImage(i, 0, 0); c.style.display = "block"; $("puno").textContent = ""; },
+      empty: function () { $("puimg").style.display = "none"; $("puno").textContent = "Abre OBS en el PC para ver aquí lo que sale."; },
+      fail: function (t) { $("puimg").style.display = "none"; $("puno").textContent = t; }
+    });
+  }
+  function closePost() { if (!puOpen) return; puOpen = viewing = false; puRun++; $("puname").blur(); clearTimeout(puGuard); if (puStop) puStop(); puStop = null; if (puWs) puWs.close(); puWs = null; $("pup").style.display = "none"; }
+  function puShow(color, text) { $("pup").className = puPick ? "" : color; if ($("pusay").textContent !== text) $("pusay").textContent = text; $("pusay").className = text.length > 16 ? "long" : ""; }
+  function puDraw() {
+    $("pupick").style.display = puPick ? "block" : "none";
+    var off = pref("puesto-mudo") === "si", ask = !off && !auReady();
+    $("pusound").textContent = ask ? "Toca para oír" : off ? "Sonido: no" : "Sonido: sí"; $("pusound").className = ask ? "ask" : "";
+  }
+  function puSend(t) { if (puWs && puWs.readyState === 1) puWs.send(t); else say("Sin conexión con el PC"); }
+  function puOff() { puNow = null; puLast = ""; puCount(-1); puShow("", "Sin conexión con el PC"); $("putalk").textContent = ""; $("pumsg").style.display = "none"; }
+  function puLink(run) {
+    if (!puOpen || run !== puRun) return;
+    if (document.hidden) return setTimeout(function () { puLink(run); }, 500);
+    var w = puWs = new WebSocket("ws://" + location.host + "/api/puesto"), ping; w.binaryType = "arraybuffer";
+    w.onopen = function () { w.send(JSON.stringify({ pin: pin, telefono: phone, camara: pref("puesto") || "", nombre: pref("puesto-nombre") })); ping = setInterval(function () { if (w.readyState === 1) w.send("p"); }, 2000); };
+    w.onmessage = function (e) {
+      if (run !== puRun) return;
+      if (typeof e.data !== "string") { if (pref("puesto-mudo") !== "si") auPlay(e.data); return; }
+      var d = JSON.parse(e.data);
+      if (d.code === 401) return askPin(d.error);
+      if (d.error) return puShow("", d.error);
+      // Sin noticias en 3 segundos no se deja un color que quizá ya no sea cierto.
+      clearTimeout(puGuard); puGuard = setTimeout(puOff, 3000); puState(d);
+    };
+    w.onclose = function () { clearInterval(ping); if (run !== puRun) return; clearTimeout(puGuard); puOff(); setTimeout(function () { puLink(run); }, 1500); };
+  }
+  function puState(d) {
+    puNow = d;
+    var cams = d.conectado ? d.fuentes.filter(function (f) { return f.camara; }) : [], obs = d.camara.indexOf("obs:") === 0;
+    if (d.conectado && !cams.length) cams = d.fuentes;
+    cams = cams.concat(d.escenas);
+    var keys = cams.map(function (f) { return f.id + f.nombre; }).join("|");
+    if (keys !== puKeys) {
+      puKeys = keys; $("pulist").innerHTML = ""; $("puhint").textContent = cams.length ? "¿Qué cámara llevas? Elige la cámara del ATEM o su escena de OBS." : d.atem ? "Sin conexión con el ATEM ni con OBS." : "Abre OBS en el PC, o conecta un ATEM desde la ventana de MiDeck.";
+      cams.forEach(function (f) { var b = document.createElement("button"); b.type = "button"; b.textContent = (String(f.id).indexOf("obs:") === 0 ? "Escena: " : "") + f.nombre; b.onclick = function () { auOpen(); puName(); pref("puesto", String(f.id)); puSend("c" + f.id); puPick = false; puShow("", ""); puDraw(); }; $("pulist").appendChild(b); });
+    }
+    if (!d.camara && !puPick) puPick = true;
+    puDraw();
+    $("putitle").textContent = d.nombre || "Puesto de cámara";
+    // Vibra al pasar al aire, no al abrir la pantalla ni al cambiar de cámara.
+    if (d.luz === "aire" && puLast === "no" + d.camara) puBuzz(300);
+    puLast = (d.luz === "aire" ? "si" : "no") + d.camara; puCount(d.cuenta);
+    var there = obs ? d.obs : d.conectado;
+    if (!there) puShow("", obs ? "Sin conexión con OBS" : "Sin conexión con el ATEM");
+    else if (!d.nombre) puShow("", "Esa cámara ya no está");
+    else puShow(d.luz === "aire" ? "air" : d.luz === "previo" ? "next" : "", d.luz === "aire" ? (obs && !d.emite ? "En pantalla, sin emitir" : "AL AIRE") : d.luz === "previo" ? "EN PREVIO" : "Fuera del aire");
+    $("putalk").textContent = d.habla ? (pref("puesto-mudo") === "si" || !auReady() ? "Te hablan, pero no tienes sonido" : "Te están hablando") : "";
+    var m = $("pumsg"); m.style.display = d.mensaje ? "block" : "none"; m.className = d.mensaje.length > 24 ? "long" : ""; if (m.firstChild.textContent !== d.mensaje) m.firstChild.textContent = d.mensaje;
+    [["puready", "listo"], ["puhold", "espera"], ["puhelp", "ayuda"]].forEach(function (x) { var on = d.respuesta === x[1]; $(x[0]).className = on ? "r on" : "r"; $(x[0]).setAttribute("aria-pressed", on ? "true" : "false"); });
+  }
+  [["puready", "listo"], ["puhold", "espera"], ["puhelp", "ayuda"]].forEach(function (x) { $(x[0]).onclick = function () { auOpen(); puSend("r" + (puNow && puNow.respuesta === x[1] ? "" : x[1])); }; });
+  $("pumsg").onclick = function () { auOpen(); if (puNow) puSend("v" + puNow.n); };
+  $("pusound").onclick = function () { if (pref("puesto-mudo") !== "si" && auReady()) pref("puesto-mudo", "si"); else { pref("puesto-mudo", ""); auOpen(); } puDraw(); setTimeout(puDraw, 300); };
+  $("pucam").onclick = function () { puPick = true; $("pup").className = ""; puDraw(); };
+  $("puclose").onclick = function () { closePost(); wake(); };
+  // Intercom de quien dirige: elegir a quién, hablar mientras se mantiene pulsado y enviar avisos.
+  var icOpen = false, icTimer, icTurn = 0, icTo = 0, icKeys = "", icHeld = false, icLocked = false, icBeat, icNow = null, icHelp = {}, icStamp = 0;
+  function openInter() { closeInter(); icOpen = viewing = true; wake(); closeMix(); rest(false); icTo = 0; icKeys = "-"; icNow = null; icHelp = {}; $("iclist").innerHTML = ""; $("ictext").value = ""; $("icwarn").style.display = "none"; icDraw(); $("icp").style.display = "block"; readInter(); }
+  function closeInter() { if (!icOpen) return; icHush(); icOpen = viewing = false; icTurn++; clearTimeout(icTimer); $("ictext").blur(); $("icp").style.display = "none"; }
+  function icPost(path, o, done) { call("POST", "/api/intercom/" + path, function (s, d) { if (s !== 200) fail(s, d); if (done) done(s); }, JSON.stringify(o)); }
+  function icTime() { icStamp = Math.max(icStamp + 1, Date.now()); return icStamp; }
+  function icName() { var n = ""; if (icNow) icNow.puestos.forEach(function (p) { if (p.id === icTo) n = p.nombre; }); return n; }
+  function icDraw() {
+    var on = icHeld || icLocked, live = on && icNow && icNow.habla;
+    $("ictalk").className = live ? "on" : ""; $("ictalk").textContent = live ? "Te oyen. Habla" : on ? "Abriendo el micrófono…" : "Mantén para hablar a " + (icTo ? icName() || "esa cámara" : "todos");
+    $("iclock").className = icLocked ? "on" : ""; $("iclock").textContent = icLocked ? "Cerrar micro" : "Dejar abierto"; $("iclock").setAttribute("aria-pressed", icLocked ? "true" : "false");
+    $("iclevel").firstChild.style.width = (live ? Math.min(100, Math.round(Math.sqrt(icNow.nivel / 100) * 100)) : 0) + "%";
+    var c = icNow ? icNow.cuenta : -1; $("ic5").textContent = c > 0 ? "Al aire en " + c : "Al aire en 5"; $("ic10").textContent = c > 0 ? "Parar la cuenta" : "Al aire en 10"; $("ic5").className = c > 0 ? "count on" : "count"; $("ic5").disabled = c > 0;
+    $("icsend").disabled = !/\S/.test($("ictext").value);
+  }
+  function icTalk() {
+    clearTimeout(icBeat);
+    if (!icOpen || !(icHeld || icLocked)) return;
+    if (document.hidden) return icHush();
+    icPost("voz", { a: icTo, on: true, t: icTime() }, function (s) { if (s !== 200) icHush(); });
+    icBeat = setTimeout(icTalk, 600);
+  }
+  function icHush() { var was = icHeld || icLocked; icHeld = icLocked = false; clearTimeout(icBeat); if (was) icPost("voz", { on: false, t: icTime() }); if (icOpen) icDraw(); }
+  function icDown() { if (icHeld || icLocked) return; icHeld = true; icDraw(); icTalk(); readInter(); }
+  function icUp() { if (icHeld) icHush(); }
+  (function (b) {
+    if (window.PointerEvent) {
+      b.addEventListener("pointerdown", function (e) { try { b.setPointerCapture(e.pointerId); } catch (x) {} icDown(); });
+      b.addEventListener("pointerup", icUp); b.addEventListener("pointercancel", icUp); b.addEventListener("lostpointercapture", icUp);
+    } else { b.addEventListener("touchstart", function (e) { e.preventDefault(); icDown(); }); b.addEventListener("touchend", icUp); b.addEventListener("touchcancel", icUp); }
+    b.oncontextmenu = function (e) { e.preventDefault(); };
+  })($("ictalk"));
+  $("iclock").onclick = function () { if (icLocked) return icHush(); icHeld = false; icLocked = true; icDraw(); icTalk(); readInter(); };
+  document.addEventListener("visibilitychange", function () { if (document.hidden && icOpen) icHush(); });
+  function icPick(id) { icTo = id; icKeys = "-"; if (icHeld || icLocked) icTalk(); icList(); icDraw(); }
+  function icList() {
+    var d = icNow; if (!d) return;
+    if (icTo && !d.puestos.some(function (p) { return p.id === icTo; })) icTo = 0;
+    var keys = icTo + JSON.stringify(d.puestos); if (keys === icKeys) return; icKeys = keys;
+    var box = $("iclist"); box.innerHTML = "";
+    function row(id, name, note, light, cls) { var b = document.createElement("button"), i = document.createElement("i"), t = document.createElement("b"), n = document.createElement("span"); b.type = "button"; i.className = light; t.textContent = name; n.textContent = note; b.appendChild(i); b.appendChild(t); b.appendChild(n); b.className = cls + (icTo === id ? " sel" : ""); b.setAttribute("aria-pressed", icTo === id ? "true" : "false"); b.onclick = function () { if (cls === "help") icPost("atender", { a: id }); icPick(id); }; box.appendChild(b); }
+    var here = d.puestos.filter(function (p) { return p.aqui; }).length;
+    row(0, "Todos", here ? here + (here === 1 ? " puesto conectado" : " puestos conectados") : "Nadie tiene abierto un puesto de cámara", "", "");
+    d.puestos.forEach(function (p) {
+      var r = p.respuesta, msg = p.mensaje ? (p.visto ? "Visto: «" : "Sin ver: «") + p.mensaje + "»" : "";
+      row(p.id, p.nombre, !p.aqui ? "Se ha desconectado" : r === "ayuda" ? "Pide ayuda. Toca para atender" : (r === "listo" ? "Listo" : r === "espera" ? "Pide un momento" : "") + (r && msg ? ". " : "") + msg || p.telefono || "Conectado", p.aqui ? p.luz : "", !p.aqui ? "gone" : r === "ayuda" ? "help" : "");
+    });
+  }
+  function readInter() {
+    clearTimeout(icTimer);
+    if (!icOpen) return;
+    var turn = ++icTurn;
+    call("GET", "/api/intercom", function (s, d) {
+      if (!icOpen || turn !== icTurn) return;
+      icTimer = setTimeout(readInter, s !== 200 ? 1500 : icHeld || icLocked || d && d.cuenta >= 0 ? 150 : 400);
+      if (s !== 200 || !d) return fail(s, d);
+      icNow = d; icList(); icPhrases(d.frases);
+      var calls = {}; d.puestos.forEach(function (p) { if (p.aqui && p.respuesta === "ayuda") { calls[p.id] = 1; if (!icHelp[p.id] && navigator.vibrate) navigator.vibrate([200, 100, 200]); } }); icHelp = calls;
+      var t = d.fallo ? d.fallo + "." : d.aire ? "OBS está emitiendo o grabando con tu micrófono abierto. Lo que digas aquí puede oírse en el directo." : "";
+      $("icwarn").textContent = t; $("icwarn").style.display = t ? "block" : "none";
+      icDraw();
+    });
+  }
+  function icTell(t) { icPost("mensaje", { a: icTo, texto: t }, function (s) { if (s === 200 && t) { if ($("ictext").value === t) $("ictext").value = ""; } readInter(); }); }
+  $("ictext").oninput = icDraw;
+  $("ictext").onkeydown = function (e) { if (e.keyCode === 13 && /\S/.test(this.value)) { this.blur(); icTell(this.value); } };
+  $("icsend").onclick = function () { icTell($("ictext").value); };
+  $("icquit").onclick = function () { icTell(""); };
+  function icTo5(n) { icPost("cuenta", { a: n ? icTo : 0, segundos: n }, readInter); }
+  $("ic5").onclick = function () { icTo5(5); };
+  $("ic10").onclick = function () { icTo5(icNow && icNow.cuenta > 0 ? 0 : 10); };
+  var icSaid = "";
+  function icPhrases(list) {
+    var box = $("icquick"), keys = list.join("\n"); if (keys === icSaid) return; icSaid = keys;
+    while (box.children.length > 4) box.removeChild(box.lastChild);
+    list.forEach(function (t) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = function () { icTell(t); }; box.appendChild(b); });
+  }
+  $("icclose").onclick = function () { closeInter(); wake(); };
   // Pantalla del presentador: lo más urgente en grande. Un mensaje lo tapa todo hasta que se toca.
   var gOpen = false, gTimer, gGuard, gTurn = 0, gSeen = 0, gNumber = 0;
   function openStage() { closeStage(); gOpen = viewing = true; wake(); closeMix(); rest(false); gShow("", "", "Conectando…"); $("gfoot").textContent = ""; $("gnote").style.display = "none"; $("stagep").style.display = "block"; readStage(); }
@@ -2046,6 +2239,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       else if (d && d.panelatem) openAtem();
       else if (d && d.luz) openLamp();
       else if (d && d.presentador) openStage();
+      else if (d && d.puesto) openPost();
+      else if (d && d.intercom) openInter();
       else if (d && d.escribir) openMsg();
       else if (d && d.revisar) openCheck();
       else if (d && d.chat) openChat(d.chat);
@@ -2182,7 +2377,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   // Botón Atrás del teléfono: cierra lo que esté abierto o vuelve a la página de botones anterior.
   // Cada apertura y cada cambio de página a mano deja una entrada en el historial. Al cerrar con "Cerrar",
   // la entrada queda como sobrante (dead): se reutiliza en la próxima apertura o se salta al volver.
-  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'pcp', 'atemp', 'lampp', 'stagep', 'msgp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
+  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'pcp', 'atemp', 'lampp', 'stagep', 'msgp', 'pup', 'icp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
   function anyOpen() { return panels.some(function (id) { return $(id).style.display === 'block'; }); }
   function note(s, add) { try { history[add ? 'pushState' : 'replaceState'](s, ''); } catch (e) {} }
   function settle() { var s = history.state || {}, on = anyOpen(); note({ page: page, open: on && !!s.open, dead: !on && !!(s.dead || s.open) }); }
@@ -2207,7 +2402,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     if (leaving && s.page === page) return leave();
     leaving = false;
     if (anyOpen()) {
-      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closePc(); closeAtem(); closeLamp(); closeStage(); closeMsg(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
+      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closePc(); closeAtem(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
       note({ page: page, dead: !!s.dead });
     } else if (s.page !== page && s.page < pages.length) { show(s.page); wake(); }
     else history.back(); // entrada sobrante: no cambia nada, sigue hacia atrás

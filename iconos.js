@@ -3,6 +3,7 @@ var ICONS = {
   vivo: '<circle cx="12" cy="12" r="2"/><path d="M8 16a6 6 0 0 1 0-8M16 8a6 6 0 0 1 0 8M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14"/>',
   grabar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',
   micro: '<path d="M9 9v2a3 3 0 0 0 5 2M15 10V6a3 3 0 0 0-6-1M5 11a7 7 0 0 0 11 6M19 11a7 7 0 0 1-1 3M12 18v3M4 3l16 18"/>',
+  voz: '<path d="M5 14v-2a7 7 0 0 1 14 0v2M18 19a4 4 0 0 1-4 3h-2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/>',
   escena: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/>',
   recorte: '<path d="M7 2v15h15M2 7h15v15"/>',
   teclado: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',

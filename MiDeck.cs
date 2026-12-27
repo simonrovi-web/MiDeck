@@ -1475,9 +1475,12 @@ class Obs
     }
 
     // true si está silenciado el micrófono de Windows o todos los que OBS usa como principales.
+    volatile bool open;
+    // OBS emite o graba con un micrófono abierto: lo que se diga por el intercom también se oiría ahí.
+    public bool HotMic { get { return Connected && (Streaming || Recording) && open; } }
     bool Quiet()
     {
-        try { if (Audio.Muted(true)) return true; } catch (DeckException) { }
+        try { if (Audio.Muted(true)) { open = false; return true; } } catch (DeckException) { }
         var special = Request("GetSpecialInputs", null, true);
         int mics = 0, off = 0;
         for (int i = 1; i < 5; i++)
@@ -1487,6 +1490,7 @@ class Obs
             mics++;
             if (Json.Str(Request("GetInputMute", Arg("inputName", name), true), "inputMuted") == "True") off++;
         }
+        open = mics > off;
         return mics > 0 && mics == off;
     }
 
@@ -1625,6 +1629,56 @@ class Obs
         });
         int k = img.IndexOf(";base64,");
         return k > 0 && img.StartsWith("data:image/") ? "data:image/jpeg" + img.Substring(k) : null;
+    }
+
+    // Lo que sale de OBS, para los puestos de cámara: unas ocho imágenes por segundo, por otra conexión y solo mientras alguien mira.
+    // Se hace una vez para todos los teléfonos.
+    readonly object film = new object(); byte[] still; int stills; DateTime watched; bool filming;
+    public byte[] Final(ref int n)
+    {
+        lock (film)
+        {
+            watched = DateTime.UtcNow;
+            if (!filming) { filming = true; new Thread(Film) { IsBackground = true }.Start(); }
+            var end = DateTime.UtcNow.AddSeconds(1);
+            while (stills == n) { int left = (int)(end - DateTime.UtcNow).TotalMilliseconds; if (left <= 0 || !Monitor.Wait(film, left)) return null; }
+            n = stills; return still;
+        }
+    }
+    void Show(byte[] b) { lock (film) { if (b == null && still == null) return; still = b; stills++; Monitor.PulseAll(film); } }
+
+    static Dictionary<string, object> Ask(ClientWebSocket w, string type, Dictionary<string, object> data, ref int id)
+    {
+        string me = "f" + ++id;
+        Transmit(w, new Dictionary<string, object> { { "op", 6 }, { "d", new Dictionary<string, object> { { "requestType", type }, { "requestId", me }, { "requestData", data ?? new Dictionary<string, object>() } } } });
+        while (true) { var r = Json.Obj(Receive(w), "d"); if (Json.Str(r, "requestId") == me) return Json.Obj(r, "responseData"); }
+    }
+
+    void Film()
+    {
+        while (true)
+        {
+            lock (film) if ((DateTime.UtcNow - watched).TotalSeconds > 3) { filming = false; still = null; return; }
+            if (!Connected) { Show(null); Thread.Sleep(300); continue; }
+            try
+            {
+                using (var w = new ClientWebSocket())
+                {
+                    Hello(w, 0);
+                    int id = 0;
+                    while (Connected && (DateTime.UtcNow - watched).TotalSeconds <= 3)
+                    {
+                        var next = DateTime.UtcNow.AddMilliseconds(125);
+                        var d = Arg("sourceName", Json.Str(Ask(w, "GetCurrentProgramScene", null, ref id), "currentProgramSceneName"));
+                        d["imageFormat"] = "jpg"; d["imageWidth"] = 640; d["imageCompressionQuality"] = 60;
+                        string img = Json.Str(Ask(w, "GetSourceScreenshot", d, ref id), "imageData"); int k = img.IndexOf(";base64,");
+                        Show(k > 0 ? Convert.FromBase64String(img.Substring(k + 8)) : null);
+                        int left = (int)(next - DateTime.UtcNow).TotalMilliseconds; if (left > 0) Thread.Sleep(left);
+                    }
+                }
+            }
+            catch (Exception) { Show(null); Thread.Sleep(1000); }
+        }
     }
 
     // Órdenes del panel de OBS. Dicen el estado que se quiere, para que un toque repetido no lo deshaga.
@@ -5369,7 +5423,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "5.4.0";
+    public const string Version = "5.6.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -5484,6 +5538,264 @@ static class Updates
 }
 
 // Botones temporizador. La cuenta la lleva el PC: sigue aunque el teléfono se apague.
+// Equipo de cámaras: cada teléfono conectado es un puesto, con su cámara, los avisos que recibe y lo que responde.
+static class Crew
+{
+    public class Line { public readonly Queue<byte[]> Sound = new Queue<byte[]>(); internal Post At; }
+    internal class Post { public int Id, Lines, Number; public string Key, Cam = "", Person = "", Reply = "", Text = ""; public bool Seen = true; public DateTime Left, Ends; }
+    static readonly object gate = new object();
+    static readonly List<Post> posts = new List<Post>(); static readonly List<Line> lines = new List<Line>();
+    static int last;
+
+    // El valor del botón: el micrófono en la primera línea y, si se han cambiado, una frase en cada una de las demás.
+    static readonly string[] Usual = { "Prepárate", "Vas a salir al aire", "Plano abierto", "Primer plano", "Más a la izquierda", "Más a la derecha", "Enfoca", "No te muevas", "Sigue así", "Descansa" };
+    public static void Check(string v)
+    {
+        var p = v.Split('\n');
+        if (p[0] != "") Endpoints.Check(p[0]);
+        if (p.Length > 21) throw new DeckException("el intercom admite 20 frases como mucho");
+        for (int i = 1; i < p.Length; i++) if (p[i].Trim() == "" || p[i].Length > 80) throw new DeckException("cada frase del intercom puede tener 80 letras como mucho");
+    }
+    static string Named(string v) { v = v.Replace("\r", " ").Replace("\n", " ").Trim(); return v.Length > 30 ? v.Substring(0, 30) : v; }
+
+    // Cuenta atrás: 0 la para. Se manda lo que falta, así todos los teléfonos cambian a la vez aunque su hora sea distinta.
+    public static void Count(int to, int secs)
+    {
+        lock (gate)
+        {
+            var who = posts.FindAll(p => Here(p) && (to == 0 || p.Id == to));
+            if (who.Count == 0 && secs > 0) throw new DeckException(to == 0 ? "No hay ningún puesto de cámara abierto" : "Ese puesto ya no está conectado");
+            foreach (var p in who) p.Ends = secs == 0 ? DateTime.MinValue : DateTime.UtcNow.AddSeconds(secs);
+        }
+    }
+    static int Remaining(Post p) { double s = (p.Ends - DateTime.UtcNow).TotalSeconds; return s > 0 ? (int)Math.Ceiling(s) : s > -1.5 ? 0 : -1; }
+
+    static string Short(string v) { return v.Length > 200 ? v.Substring(0, 200) : v; }
+
+    public static Line Join(string key, string cam, string person)
+    {
+        lock (gate)
+        {
+            var p = posts.Find(x => x.Key == key);
+            if (p == null) posts.Add(p = new Post { Id = ++last, Key = key });
+            if (cam != "") p.Cam = Short(cam);
+            p.Person = Named(person);
+            p.Lines++;
+            var l = new Line { At = p }; lines.Add(l);
+            return l;
+        }
+    }
+    public static void Leave(Line l) { lock (gate) { lines.Remove(l); l.At.Lines--; l.At.Left = DateTime.UtcNow; } }
+
+    public static void Heard(Line l, char what, string v)
+    {
+        int n;
+        lock (gate)
+        {
+            if (what == 'c') l.At.Cam = Short(v);
+            else if (what == 'm') l.At.Person = Named(v);
+            else if (what == 'r' && Array.IndexOf(new[] { "", "listo", "espera", "ayuda" }, v) >= 0) l.At.Reply = v;
+            else if (what == 'v' && int.TryParse(v, out n) && n == l.At.Number) l.At.Seen = true;
+        }
+    }
+
+    static Dictionary<string, object> Lights() { Stage.Lamp(); var d = Atem.Lights(); Program.Obs.Lights(d); return d; }
+    static Dictionary<string, object> Find(Dictionary<string, object> lights, string cam)
+    {
+        foreach (string k in new[] { "fuentes", "escenas" }) foreach (var o in (List<object>)lights[k]) if (Json.Str((Dictionary<string, object>)o, "id") == cam) return (Dictionary<string, object>)o;
+        return null;
+    }
+
+    // Lo que ve quien lleva la cámara.
+    public static Dictionary<string, object> State(Line l)
+    {
+        var d = Lights(); int to = Voice.To; bool talk = Voice.On;
+        lock (gate)
+        {
+            var p = l.At; var mine = Find(d, p.Cam);
+            d["camara"] = p.Cam; d["luz"] = Json.Str(mine, "luz"); d["nombre"] = Json.Str(mine, "nombre");
+            d["mensaje"] = p.Seen ? "" : p.Text; d["n"] = p.Number; d["respuesta"] = p.Reply; d["habla"] = talk && (to == 0 || to == p.Id); d["cuenta"] = Remaining(p);
+            return d;
+        }
+    }
+
+    static bool Here(Post p) { return p.Lines > 0; }
+    // Alguien pide ayuda: enciende el botón del intercom.
+    public static bool Calling { get { lock (gate) return posts.Exists(p => Here(p) && p.Reply == "ayuda"); } }
+
+    // Lo que ve quien dirige. Un puesto que se corta sigue un minuto en la lista, para que se note.
+    public static Dictionary<string, object> Board(string setup)
+    {
+        var d = Lights(); var list = new List<object>(); int left = -1;
+        var own = new List<string>(setup.Split('\n')); own.RemoveAt(0);
+        lock (gate)
+        {
+            posts.RemoveAll(p => !Here(p) && (DateTime.UtcNow - p.Left).TotalMinutes > 60);
+            foreach (var p in posts)
+            {
+                if (!Here(p) && (DateTime.UtcNow - p.Left).TotalSeconds > 60) continue;
+                var mine = Find(d, p.Cam); string name = Json.Str(mine, "nombre");
+                if (name == "") name = p.Cam.StartsWith("obs:") ? p.Cam.Substring(4) : p.Cam == "" ? "Sin cámara elegida" : "Entrada " + p.Cam;
+                if (p.Person != "") name = p.Person + ", " + (p.Cam == "" ? "sin cámara elegida" : name);
+                if (Here(p)) left = Math.Max(left, Remaining(p));
+                list.Add(new Dictionary<string, object> { { "id", p.Id }, { "nombre", name }, { "telefono", Phones.NameFor(p.Key) }, { "luz", Json.Str(mine, "luz") }, { "aqui", Here(p) }, { "respuesta", p.Reply }, { "mensaje", p.Text }, { "visto", p.Seen } });
+            }
+        }
+        return new Dictionary<string, object> { { "puestos", list }, { "habla", Voice.On }, { "a", Voice.To }, { "nivel", Voice.Level }, { "fallo", Voice.Failed }, { "aire", Program.Obs.HotMic }, { "cuenta", left }, { "frases", own.Count > 0 ? own.ToArray() : Usual } };
+    }
+
+    // 0 es todo el equipo. Un mensaje vacío quita el que haya.
+    public static void Tell(int to, string text)
+    {
+        text = (text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+        if (text.Length > 80) throw new DeckException("El mensaje puede tener 80 letras como mucho");
+        lock (gate)
+        {
+            var who = posts.FindAll(p => Here(p) && (to == 0 || p.Id == to));
+            if (who.Count == 0) throw new DeckException(to == 0 ? "No hay ningún puesto de cámara abierto" : "Ese puesto ya no está conectado");
+            foreach (var p in who) { p.Text = text; p.Seen = text == ""; p.Number++; if (p.Reply != "ayuda") p.Reply = ""; }
+        }
+    }
+    public static void Attend(int id) { lock (gate) foreach (var p in posts) if (p.Id == id && p.Reply == "ayuda") p.Reply = ""; }
+
+    // Reparte un trozo de voz. Si un teléfono va atrasado, pierde lo más viejo en vez de acumular retraso.
+    public static void Say(byte[] b, int to)
+    {
+        List<Line> who;
+        lock (gate) who = lines.FindAll(l => to == 0 || l.At.Id == to);
+        foreach (var l in who) lock (l) { while (l.Sound.Count >= 8) l.Sound.Dequeue(); l.Sound.Enqueue(b); Monitor.PulseAll(l); }
+    }
+}
+
+// Voz de quien dirige: del micrófono del PC a los puestos de cámara. El micrófono solo se abre mientras el teléfono
+// lo pide varias veces por segundo; si deja de hacerlo, se cierra solo. No se guarda nada.
+static class Voice
+{
+    const int Rate = 24000, Block = 960; // 40 milisegundos
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] struct Format { public short Tag, Channels; public int Rate, Bytes; public short Align, Bits, Extra; }
+    [StructLayout(LayoutKind.Sequential)] struct Header { public IntPtr Data; public int Length, Recorded; public IntPtr User; public int Flags, Loops; public IntPtr Next, Reserved; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Caps { public short Maker, Product; public int Version; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name; public int Formats; public short Channels, Reserved; }
+    [DllImport("winmm.dll")] static extern int waveInGetNumDevs();
+    [DllImport("winmm.dll", CharSet = CharSet.Unicode)] static extern int waveInGetDevCapsW(UIntPtr id, out Caps c, int size);
+    [DllImport("winmm.dll")] static extern int waveInOpen(out IntPtr h, int id, ref Format f, IntPtr call, IntPtr inst, int flags);
+    [DllImport("winmm.dll")] static extern int waveInPrepareHeader(IntPtr h, IntPtr head, int size);
+    [DllImport("winmm.dll")] static extern int waveInUnprepareHeader(IntPtr h, IntPtr head, int size);
+    [DllImport("winmm.dll")] static extern int waveInAddBuffer(IntPtr h, IntPtr head, int size);
+    [DllImport("winmm.dll")] static extern int waveInStart(IntPtr h);
+    [DllImport("winmm.dll")] static extern int waveInReset(IntPtr h);
+    [DllImport("winmm.dll")] static extern int waveInClose(IntPtr h);
+
+    static readonly object gate = new object();
+    static readonly Dictionary<string, long> stamps = new Dictionary<string, long>();
+    static DateTime until; static bool running; static string device = "", owner = "";
+    static volatile bool on; static volatile int to, level; static volatile string failed = "";
+    public static bool On { get { return on; } }
+    public static int To { get { return to; } }
+    public static int Level { get { return on ? level : 0; } }
+    public static string Failed { get { return failed; } }
+
+    // "stamp" es la hora del teléfono: una petición que llega tarde no vuelve a abrir el micrófono.
+    public static void Hold(string who, long stamp, bool talk, int target, string mic)
+    {
+        lock (gate)
+        {
+            long old; if (stamps.TryGetValue(who, out old) && stamp <= old) return;
+            if (stamps.Count > 100) stamps.Clear();
+            stamps[who] = stamp;
+            if (!talk) { if (owner == who && until > DateTime.UtcNow.AddMilliseconds(150)) until = DateTime.UtcNow.AddMilliseconds(150); return; }
+            if (running && owner != who && until > DateTime.UtcNow) throw new DeckException("Ya está hablando otro teléfono");
+            owner = who; to = target; device = mic; until = DateTime.UtcNow.AddMilliseconds(1800);
+            if (running) return;
+            running = true; failed = "";
+        }
+        new Thread(Run) { IsBackground = true }.Start();
+    }
+
+    static bool More() { lock (gate) { if (until > DateTime.UtcNow) return true; running = false; on = false; level = 0; return false; } }
+
+    static void Run()
+    {
+        try { Capture(); }
+        catch (Exception e)
+        {
+            failed = e is DeckException ? e.Message : "No se pudo usar el micrófono del PC";
+            Program.Log("Intercom: " + e.Message);
+            lock (gate) { until = DateTime.MinValue; running = false; on = false; level = 0; }
+        }
+    }
+
+    static void Send(byte[] b)
+    {
+        int top = 0;
+        for (int i = 0; i + 1 < b.Length; i += 2) top = Math.Max(top, Math.Abs((int)BitConverter.ToInt16(b, i)));
+        level = top * 100 / 32768; on = true;
+        Crew.Say(b, to);
+    }
+
+    static int Find(string id)
+    {
+        if (id == "") return -1; // el predeterminado de Windows
+        string name = "";
+        foreach (Dictionary<string, object> d in Endpoints.List(true)) if (Json.Str(d, "id") == id) name = Json.Str(d, "nombre");
+        if (name != "") for (int i = 0; i < waveInGetNumDevs(); i++) { Caps c; if (waveInGetDevCapsW((UIntPtr)i, out c, Marshal.SizeOf(typeof(Caps))) == 0 && c.Name != "" && name.StartsWith(c.Name)) return i; }
+        throw new DeckException("El micrófono elegido para el intercom no está conectado");
+    }
+
+    static void Capture()
+    {
+#if PRUEBA
+        // Las pruebas no abren el micrófono: envían un tono.
+        for (int n = 0; More(); n += Block)
+        {
+            var t = new byte[Block * 2];
+            for (int i = 0; i < Block; i++) BitConverter.GetBytes((short)(8000 * Math.Sin((n + i) * 2 * Math.PI * 440 / Rate))).CopyTo(t, i * 2);
+            Send(t); Thread.Sleep(40);
+        }
+#else
+        string mic; lock (gate) mic = device;
+        var f = new Format { Tag = 1, Channels = 1, Rate = Rate, Bytes = Rate * 2, Align = 2, Bits = 16 };
+        int size = Marshal.SizeOf(typeof(Header)); IntPtr h;
+        using (var ready = new AutoResetEvent(false))
+        {
+            int bad = waveInOpen(out h, Find(mic), ref f, ready.SafeWaitHandle.DangerousGetHandle(), IntPtr.Zero, 0x50000); // avisa con un evento
+            if (bad != 0) throw new DeckException(bad == 2 || bad == 6 ? "El PC no tiene ningún micrófono conectado" : "Windows no deja usar el micrófono. Mira su permiso en Configuración, Privacidad, Micrófono");
+            var heads = new IntPtr[4];
+            try
+            {
+                for (int i = 0; i < heads.Length; i++)
+                {
+                    heads[i] = Marshal.AllocHGlobal(size + Block * 2);
+                    Marshal.StructureToPtr(new Header { Data = (IntPtr)(heads[i].ToInt64() + size), Length = Block * 2 }, heads[i], false);
+                    if (waveInPrepareHeader(h, heads[i], size) != 0 || waveInAddBuffer(h, heads[i], size) != 0) throw new DeckException("No se pudo usar el micrófono del PC");
+                }
+                if (waveInStart(h) != 0) throw new DeckException("No se pudo usar el micrófono del PC");
+                var heard = DateTime.UtcNow;
+                for (int k = 0; More();)
+                {
+                    var one = (Header)Marshal.PtrToStructure(heads[k], typeof(Header));
+                    if ((one.Flags & 1) == 0)
+                    {
+                        if ((DateTime.UtcNow - heard).TotalSeconds > 3) throw new DeckException("El micrófono del PC no manda sonido");
+                        ready.WaitOne(200); continue;
+                    }
+                    var b = new byte[one.Recorded]; Marshal.Copy(one.Data, b, 0, b.Length);
+                    if (waveInAddBuffer(h, heads[k], size) != 0) throw new DeckException("El micrófono del PC se ha desconectado");
+                    heard = DateTime.UtcNow; k = (k + 1) % heads.Length;
+                    if (b.Length > 0) Send(b);
+                }
+            }
+            finally
+            {
+                waveInReset(h);
+                foreach (var p in heads) if (p != IntPtr.Zero) waveInUnprepareHeader(h, p, size);
+                waveInClose(h);
+                foreach (var p in heads) if (p != IntPtr.Zero) Marshal.FreeHGlobal(p);
+            }
+        }
+#endif
+    }
+}
+
 // Pantalla del presentador: un teléfono delante de quien habla, con la hora, el directo, los temporizadores y los mensajes del equipo.
 static class Stage
 {
@@ -6053,7 +6365,8 @@ static class Program
         string v = value as string ?? "";
         if (t == "microfono" && v != "" && v != "si" && v != "no") throw new DeckException("elige qué hacer con el micrófono");
         if (t == "volumen") { int p; if (!int.TryParse(v, out p) || p < 0 || p > 100) throw new DeckException("el volumen va de 0 a 100"); return; }
-        if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "luz" || t == "presentador" || t == "ventanas" || t == "control" || t == "enviar" || t == "carpeta" || t == "revisar") return;
+        if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "luz" || t == "presentador" || t == "puesto" || t == "ventanas" || t == "control" || t == "enviar" || t == "carpeta" || t == "revisar") return;
+        if (t == "intercom") { Crew.Check(v); return; }
         if (t == "mensaje") { Stage.Check(v); return; }
         if (t == "atem") { Atem.Check(v); return; }
         if (t == "salida") { Endpoints.Check(v); return; }
@@ -6082,7 +6395,7 @@ static class Program
                 string kind, arg; Macros.Split(s, out kind, out arg);
                 if (kind == "esperarobs") continue;
                 if (kind == "macro") throw new DeckException("una macro no puede contener otra");
-                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "luz" || kind == "presentador" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
+                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "luz" || kind == "presentador" || kind == "puesto" || kind == "intercom" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
                 if (kind != "esperar") { CheckAction(kind, arg); continue; }
                 if (!int.TryParse(arg, out ms) || ms < 0 || ms > Macros.MostWait || (wait += ms) > Macros.MostWait) throw new DeckException("las esperas deben sumar como mucho 60 segundos");
             }
@@ -6261,6 +6574,15 @@ static class Program
         if (r.Method == "GET" && r.Path == "/api/editor/midi") return Json.Write(MidiPort.Names());
         if (r.Method == "GET" && r.Path == "/api/editor/apps") return Json.Write(Apps.List());
         if (r.Method == "GET" && r.Path == "/api/editor/atem") return Json.Write(Atem.Panel());
+        // Prueba del micrófono del intercom: solo devuelve su nivel. No se envía a nadie.
+        if (r.Method == "POST" && r.Path == "/api/editor/microfono")
+        {
+            Dictionary<string, object> q; try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+            string mic = Json.Str(q, "id"); long at; long.TryParse(Json.Str(q, "t"), out at);
+            if (mic != "") Endpoints.Check(mic);
+            Voice.Hold("editor", at, Json.Str(q, "on") == "True", -1, mic);
+            return Json.Write(new Dictionary<string, object> { { "abierto", Voice.On }, { "nivel", Voice.Level }, { "fallo", Voice.Failed } });
+        }
         if (r.Method == "GET" && r.Path == "/api/editor/dispositivos") return Json.Write(new Dictionary<string, object> { { "salidas", Endpoints.List(false) }, { "micros", Endpoints.List(true) } });
         if (r.Method == "GET" && r.Path == "/api/editor/ventanas") return Json.Write(Front.Open());
         if (r.Method == "POST" && r.Path == "/api/editor/icono")
@@ -6383,7 +6705,7 @@ static class Program
         else if (t == "energia") Power.Toggle(v);
         else if (t == "tiempo") throw new DeckException("El temporizador se inicia desde el teléfono");
         else if (t == "nivel") Level.Toggle(v);
-        else if (t == "raton" || t == "revisar" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "luz" || t == "presentador" || t == "ventanas" || t == "control" || t == "enviar" || t == "nota" || t == "chat" || t == "carpeta" || t == "info") throw new DeckException("Esta función se abre desde el teléfono");
+        else if (t == "raton" || t == "revisar" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "luz" || t == "presentador" || t == "puesto" || t == "intercom" || t == "ventanas" || t == "control" || t == "enviar" || t == "nota" || t == "chat" || t == "carpeta" || t == "info") throw new DeckException("Esta función se abre desde el teléfono");
         else if (t == "visor") throw new DeckException("El visor se abre desde el teléfono");
         else throw new DeckException("Tipo de botón desconocido: " + t);
     }
@@ -6546,7 +6868,7 @@ static class Program
                     if (name == "x-editor") r.Editor = val;
                     if (name == "content-length") int.TryParse(val, out len);
                 }
-                if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/midi" || r.Path == "/api/obs/sonido")) { Live(client, s, r, key, origin); return; }
+                if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/midi" || r.Path == "/api/obs/sonido" || r.Path == "/api/puesto")) { Live(client, s, r, key, origin); return; }
                 int max = r.Local ? 1 << 20 : r.Path == "/api/enviar/texto" ? 1 << 17 : 4096;
                 // Las fotos se leen después de comprobar el permiso, y van directas al disco.
                 if (r.Method == "POST" && (r.Path == "/api/enviar/foto" || (r.Local && r.Path.StartsWith("/api/editor/sonido/")))) { r.Input = s; r.Left = Math.Max(0, len); client.ReceiveTimeout = 15000; }
@@ -6625,7 +6947,10 @@ static class Program
                 Obs.Meters(delegate { Thread.MemoryBarrier(); return gone; }, delegate(string t) { try { SendFrame(net, 1, Encoding.UTF8.GetBytes(t)); } catch (Exception) { gone = true; } });
                 return;
             }
+            if (r.Path == "/api/puesto") { AtPost(s, net, phone == "" ? r.Phone : phone, Json.Str(q, "camara"), Json.Str(q, "nombre")); return; }
             string name = Json.Str(q, "fuente");
+            bool final = Json.Str(q, "programa") != "";
+            if (final && !Has("puesto")) throw new DeckException("Añade antes un botón de puesto de cámara en el editor");
             int screen = 0;
             if (Json.Str(q, "pantalla") != "")
             {
@@ -6661,7 +6986,7 @@ static class Program
                     if (end) return;
                     pending++;
                 }
-                var img = screen > 0 ? Screens.Frame(screen, ref n) : Ndi.Frame(name, ref n);
+                var img = final ? Obs.Final(ref n) : screen > 0 ? Screens.Frame(screen, ref n) : Ndi.Frame(name, ref n);
                 if (img == null) SendFrame(net, 1, Encoding.ASCII.GetBytes("{}"));
                 else SendFrame(net, 2, img);
             }
@@ -6692,12 +7017,56 @@ static class Program
             if (Json.Str(b, "tipo") == type || Json.Str(Hold(b), "tipo") == type) return true;
         return false;
     }
+    static string IntercomSetup() { return Json.Str(Buttons().Find(b => Json.Str(b, "tipo") == "intercom") ?? Hold(Buttons().Find(b => Json.Str(Hold(b), "tipo") == "intercom")), "valor"); }
     static bool HasMouse() { return Has("raton") || Has("pantalla"); }
 
     static int ScreenNumber(string s)
     {
         int n;
         return int.TryParse(s, out n) && n > 0 && n <= 8 ? n : 1;
+    }
+
+    // Puesto de cámara. El teléfono manda: c cámara; m nombre de quien la lleva; r respuesta; v número del mensaje visto; p sigo aquí.
+    // El PC manda su estado como texto y la voz como sonido sin comprimir.
+    static void AtPost(Stream s, Stream net, string key, string cam, string person)
+    {
+        if (!Has("puesto")) throw new DeckException("Añade antes un botón de puesto de cámara en el editor");
+        var line = Crew.Join(key, cam, person);
+        bool gone = false;
+        new Thread(delegate()
+        {
+            try
+            {
+                while (true)
+                {
+                    int op; string t = Encoding.UTF8.GetString(ReadFrame(s, out op));
+                    if (op == 8) break;
+                    if (op == 1 && t != "") Crew.Heard(line, t[0], t.Substring(1));
+                }
+            }
+            catch (Exception) { }
+            lock (line) { gone = true; Monitor.PulseAll(line); }
+        }) { IsBackground = true }.Start();
+        try
+        {
+            string sent = ""; var at = DateTime.MinValue;
+            while (true)
+            {
+                byte[][] sound;
+                lock (line)
+                {
+                    if (line.Sound.Count == 0 && !gone) Monitor.Wait(line, 120);
+                    if (gone) return;
+                    sound = line.Sound.ToArray(); line.Sound.Clear();
+                }
+                foreach (var b in sound) SendFrame(net, 2, b);
+                string now = Json.Write(Crew.State(line));
+                if (now == sent && (DateTime.UtcNow - at).TotalMilliseconds < 1000) continue;
+                SendFrame(net, 1, Encoding.UTF8.GetBytes(now)); sent = now; at = DateTime.UtcNow;
+            }
+        }
+        catch (IOException) { }
+        finally { Crew.Leave(line); }
     }
 
     // Órdenes: c control,valor; n nota,fuerza (0 la suelta); p sigo aquí.
@@ -6935,7 +7304,7 @@ static class Program
                 if (t == "nivel") levels[act.Count.ToString()] = Level.State(Json.Str(b, "valor"), ref apps);
                 if (t == "obs" && Obs.IsNext(Json.Str(b, "valor"))) next.Add(act.Count);
                 object raw; b.TryGetValue("valor", out raw);
-                act.Add(t == "microfono" ? mic : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "mensaje" ? Stage.On(Json.Str(b, "valor")) : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
+                act.Add(t == "microfono" ? mic : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "mensaje" ? Stage.On(Json.Str(b, "valor")) : t == "intercom" ? Crew.Calling : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
             }
             return Json.Write(new Dictionary<string, object> { { "version", PanelVersion }, { "obs", Obs.Connected }, { "atem", Atem.Address == "" ? null : (object)Atem.Connected }, { "avisos", Warnings() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "niveles", levels }, { "previos", next }, { "pagina", AutoPage() },
                 { "volumen", vol }, { "silencio", mute }, { "cpu", Sys.Cpu }, { "ram", Sys.Ram() },
@@ -7016,6 +7385,26 @@ static class Program
             Stage.Lamp();
             var lights = Atem.Lights(); Obs.Lights(lights);
             return Json.Write(lights);
+        }
+        if (path == "/api/intercom" || path.StartsWith("/api/intercom/"))
+        {
+            if (!Has("intercom")) throw new DeckException("Añade antes un botón de intercom en el editor");
+            if (method == "GET") return Json.Write(Crew.Board(IntercomSetup()));
+            Dictionary<string, object> q; try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+            int to; int.TryParse(Json.Str(q, "a"), out to);
+            if (path == "/api/intercom/voz")
+            {
+                long at; long.TryParse(Json.Str(q, "t"), out at);
+                Voice.Hold(r.Phone, at, Json.Str(q, "on") == "True", to, IntercomSetup().Split('\n')[0]);
+                return "{\"ok\":true}";
+            }
+            if (path == "/api/intercom/mensaje") { Crew.Tell(to, Json.Str(q, "texto")); return "{\"ok\":true}"; }
+            if (path == "/api/intercom/cuenta")
+            {
+                int secs; if (!int.TryParse(Json.Str(q, "segundos"), out secs) || secs < 0 || secs > 60) throw new DeckException("La cuenta atrás va de 1 a 60 segundos");
+                Crew.Count(to, secs); return "{\"ok\":true}";
+            }
+            if (path == "/api/intercom/atender") { Crew.Attend(to); return "{\"ok\":true}"; }
         }
         if (path == "/api/presentador" || path == "/api/presentador/visto")
         {
@@ -7117,6 +7506,8 @@ static class Program
             if (Json.Str(act, "tipo") == "panelatem") return "{\"panelatem\":true}";
             if (Json.Str(act, "tipo") == "luz") return "{\"luz\":true}";
             if (Json.Str(act, "tipo") == "presentador") return "{\"presentador\":true}";
+            if (Json.Str(act, "tipo") == "puesto") return "{\"puesto\":true}";
+            if (Json.Str(act, "tipo") == "intercom") return "{\"intercom\":true}";
             if (Json.Str(act, "tipo") == "mensaje")
             {
                 if (Json.Str(act, "valor").Trim() == "") return "{\"escribir\":true}";

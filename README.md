@@ -36,6 +36,7 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Prepara una escena de OBS con un toque y la emite con otro.
 - Comprueba antes de emitir el micrófono, la escena, el espacio libre y el ATEM.
 - Pone en el ATEM la cámara que elijas para cada escena de OBS.
+- Comunica a quien dirige con los camarógrafos: cada teléfono muestra la imagen final de OBS, su luz de cámara y los avisos y la cuenta atrás, y reproduce la voz de quien dirige.
 - Convierte teléfonos en luces de cámara (tally), con un ATEM o con OBS: rojo al aire, verde en previo.
 - Tiene una pantalla para quien presenta, con la hora, el tiempo en directo, los temporizadores y los mensajes que le envía el equipo.
 - Tiene botones deslizantes para el volumen del PC, de un programa o de una fuente de OBS, y para el brillo.
