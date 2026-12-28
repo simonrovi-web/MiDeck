@@ -13,12 +13,12 @@ using WF = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Instalador de MiDeck")]
 [assembly: AssemblyProduct("MiDeck")]
-[assembly: AssemblyVersion("6.5.0.0")]
-[assembly: AssemblyFileVersion("6.5.0.0")]
+[assembly: AssemblyVersion("7.0.0.0")]
+[assembly: AssemblyFileVersion("7.0.0.0")]
 
 static class Setup
 {
-    public const string Version = "6.5.0";
+    public const string Version = "7.0.0";
 #if PRUEBA
     const string Id = "MiDeck prueba"; // para probar sin tocar una instalación real
 #else

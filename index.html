@@ -255,6 +255,44 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #vdbody p { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #a3a8b0; } #vdnone { display: none; padding-top: 12vh; text-align: center; }
 @media (orientation: landscape) and (min-width: 560px) { #vdbody .in { max-width: 900px; } #vdleft { float: left; width: 48%; } #vdright { margin-left: 51%; } #vdright h2:first-child { margin-top: 0; } #vdbody .cover { height: 28vh; } }
 #nline { position: absolute; left: 60px; right: 56px; bottom: 0; height: 3px; border-radius: 2px; background: #2a2e35; overflow: hidden; pointer-events: none; } #nline div { height: 100%; width: 0; background: #a3a8b0; }
+/* Mando de juegos. Medidas en vmin: sirve igual tumbado que de pie. */
+#joyp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; background: #000; color: #f2f3f5; display: none; -ms-touch-action: none; touch-action: none; }
+#jmove, #jlook { position: absolute; top: 20vmin; bottom: 0; width: 50%; -ms-touch-action: none; touch-action: none; } #jmove { left: 0; } #jlook { right: 0; }
+.jbase { position: absolute; width: 44vmin; height: 44vmin; border: 2px solid #3a3f48; border-radius: 50%; background: #111317; pointer-events: none; } .jbase i { position: absolute; left: 50%; top: 50%; width: 19vmin; height: 19vmin; margin: -9.5vmin 0 0 -9.5vmin; border-radius: 50%; background: #4a505b; will-change: transform; } .held .jbase i { background: #f2f3f5; }
+#jmove .jbase { left: 7vmin; bottom: 7vmin; } #jlook .jbase { display: none; right: 50vmin; bottom: 10vmin; width: 34vmin; height: 34vmin; } .jstick #jlook .jbase { display: block; }
+.jk { position: absolute; padding: 0; border: 2px solid #3a3f48; border-radius: 3vmin; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 4.6vmin; line-height: 5vmin; font-weight: 600; text-align: center; outline: none; overflow: hidden; -ms-touch-action: none; touch-action: none; }
+.jk small { display: block; font-size: 3vmin; line-height: 3.8vmin; font-weight: 400; color: #a3a8b0; white-space: nowrap; pointer-events: none; } .jk.held { background: #f2f3f5; color: #000; } .jk.held small { color: #000; } .jk.none { visibility: hidden; }
+#jk-LT, #jk-LB, #jk-RB, #jk-RT { top: 3vmin; width: 22vmin; height: 15vmin; } #jk-LT { left: 3vmin; } #jk-LB { left: 27vmin; } #jk-RB { right: 27vmin; } #jk-RT { right: 3vmin; }
+#jk-A, #jk-B, #jk-X, #jk-Y { width: 16vmin; height: 16vmin; border-radius: 50%; } #jk-A { right: 17vmin; bottom: 4vmin; color: #3ecf8e; } #jk-B { right: 3vmin; bottom: 18vmin; color: #ff6b78; } #jk-X { right: 31vmin; bottom: 18vmin; color: #6db3ff; } #jk-Y { right: 17vmin; bottom: 32vmin; color: #f5b83d; }
+#jk-A.held, #jk-B.held, #jk-X.held, #jk-Y.held { color: #000; }
+#jk-ARR, #jk-ABA, #jk-IZQ, #jk-DER { width: 12vmin; height: 12vmin; } #jk-ARR { left: 68vmin; bottom: 28vmin; } #jk-ABA { left: 68vmin; bottom: 4vmin; } #jk-IZQ { left: 56vmin; bottom: 16vmin; } #jk-DER { left: 80vmin; bottom: 16vmin; }
+#jk-L3, #jk-R3 { width: 15vmin; height: 13vmin; } #jk-L3 { left: 56vmin; bottom: 44vmin; } #jk-R3 { right: 3vmin; bottom: 50vmin; }
+#jk-VISTA, #jk-MENU, #jopt, #jhold { top: 3vmin; left: 50%; width: 15vmin; height: 12vmin; } #jk-VISTA { margin-left: -34vmin; } #jopt { margin-left: -16.5vmin; } #jhold { margin-left: 1vmin; } #jk-MENU { margin-left: 18.5vmin; }
+#jhold svg { display: block; width: 6vmin; height: 6vmin; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#jsay { position: absolute; left: 0; right: 0; top: 19vmin; font-size: 14px; line-height: 20px; text-align: center; color: #a3a8b0; pointer-events: none; }
+#jset { position: absolute; z-index: 2; left: 0; top: 0; right: 0; bottom: 0; overflow-y: auto; background: #000; display: none; -ms-touch-action: pan-y; touch-action: pan-y; } #jset .in { max-width: 560px; margin: 0 auto; padding: 12px 16px; } #jset h2 { margin: 14px 0 6px; font-size: 14px; color: #a3a8b0; }
+#jset button { display: inline-block; min-width: 30%; height: 48px; margin: 0 6px 6px 0; padding: 0 12px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 15px; outline: none; } #jset button.on { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; } #jset .jnum span { display: inline-block; min-width: 76px; font-size: 18px; text-align: center; } #jset .jnum button { min-width: 64px; font-size: 22px; }
+#jset p { font-size: 14px; line-height: 20px; color: #a3a8b0; }
+@media (orientation: portrait) {
+  #jk-LT, #jk-LB, #jk-RB, #jk-RT { top: 54px; } #jk-VISTA, #jk-MENU, #jopt, #jhold { top: calc(54px + 18vmin); } #jmove, #jlook { top: calc(54px + 32vmin); } #jsay { top: calc(54px + 31vmin); }
+  #jmove .jbase { left: 3vmin; } #jk-A { right: 16vmin; } #jk-B { right: 2vmin; } #jk-X { right: 30vmin; } #jk-Y { right: 16vmin; } #jlook .jbase { right: 8vmin; bottom: 68vmin; }
+  #jk-ARR { left: 19vmin; bottom: 80vmin; } #jk-ABA { left: 19vmin; bottom: 56vmin; } #jk-IZQ { left: 7vmin; bottom: 68vmin; } #jk-DER { left: 31vmin; bottom: 68vmin; } #jk-L3 { left: 44vmin; bottom: 84vmin; } #jk-R3 { right: 3vmin; bottom: 52vmin; }
+}
+/* Volante: el teléfono se gira y los gatillos son pedales. */
+#jturn { position: absolute; left: 50%; top: 20vmin; width: 50vmin; height: 10vmin; margin-left: -25vmin; padding: 0; border: 2px solid #3a3f48; border-radius: 5vmin; background: #111317; color: #a3a8b0; font: inherit; font-size: 3.2vmin; line-height: 5vmin; outline: none; display: none; overflow: hidden; } #jturn i { position: absolute; left: 50%; bottom: 0; width: 10vmin; height: 3vmin; margin-left: -5vmin; border-radius: 1.5vmin; background: #3ecf8e; will-change: transform; pointer-events: none; }
+.jwheel #jturn { display: block; } .jwheel #jmove, .jwheel #jlook, .jwheel #jk-ARR, .jwheel #jk-ABA, .jwheel #jk-IZQ, .jwheel #jk-DER, .jwheel #jk-L3, .jwheel #jk-R3 { display: none; }
+.jwheel #jk-LT, .jwheel #jk-RT { top: auto; bottom: 4vmin; width: 46%; height: 58vmin; max-width: 56vmin; font-size: 8vmin; line-height: 10vmin; } .jwheel #jk-LT small, .jwheel #jk-RT small { font-size: 4vmin; line-height: 6vmin; } .jwheel #jk-LB { left: 3vmin; } .jwheel #jk-RB { right: 3vmin; }
+.jwheel #jk-Y { right: 50%; margin-right: -8vmin; bottom: 50vmin; } .jwheel #jk-X { right: 50%; margin-right: 6vmin; bottom: 36vmin; } .jwheel #jk-B { right: 50%; margin-right: -22vmin; bottom: 36vmin; } .jwheel #jk-A { right: 50%; margin-right: -8vmin; bottom: 22vmin; }
+/* Círculo de opciones */
+#jpie { position: absolute; z-index: 1; left: 50%; top: 50%; width: 88vmin; height: 88vmin; margin: -44vmin 0 0 -44vmin; border: 2px solid #3a3f48; border-radius: 50%; background: rgba(0,0,0,.88); display: none; pointer-events: none; } #jpie span { position: absolute; width: 24vmin; height: 12vmin; margin: -6vmin 0 0 -12vmin; border-radius: 3vmin; font-size: 3.8vmin; line-height: 12vmin; text-align: center; white-space: nowrap; overflow: hidden; color: #f2f3f5; } #jpie span.none { color: #4a505b; } #jpie span.on { background: #3ecf8e; color: #04150d; font-weight: 600; }
+/* Colocar los botones */
+#jtools { position: absolute; z-index: 2; left: 50%; top: 17vmin; width: 352px; margin-left: -176px; padding: 6px 4px 2px; border: 2px solid #3ecf8e; border-radius: 12px; background: #111317; text-align: center; display: none; } #jtools p, #jtools button { display: inline-block; vertical-align: top; width: 106px; height: 38px; margin: 0 2px 4px; font: inherit; font-size: 13px; line-height: 17px; } #jtools p { line-height: 38px; font-weight: 600; overflow: hidden; } #jtools button { padding: 0; border: 2px solid #3a3f48; border-radius: 10px; background: #1a1d22; color: #f2f3f5; outline: none; } #jtools #jdone { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; }
+.jedit #jtools { display: block; } .jedit #jopt, .jedit #jhold, .jedit #jsay { display: none; } .jedit .jk { border-style: dashed; } .jedit .jk.pick { border: 2px solid #3ecf8e; } .jk.gone { display: none; } .jedit .jk.gone { display: block; opacity: .35; }
+#jk-ARR small, #jk-ABA small, #jk-IZQ small, #jk-DER small, #jk-VISTA small, #jk-MENU small { font-size: 2.4vmin; }
+@media (orientation: portrait) { #jtools { top: calc(54px + 34vmin); } #jturn { top: calc(54px + 32vmin); } .jwheel #jk-LT, .jwheel #jk-RT { top: auto; } .jwheel #jk-Y { bottom: 92vmin; } .jwheel #jk-X, .jwheel #jk-B { bottom: 78vmin; } .jwheel #jk-A { bottom: 64vmin; } }
+/* Pantalla bloqueada: solo queda este candado, que se suelta manteniéndolo pulsado. */
+#unlock { position: fixed; z-index: 8; left: 50%; top: 2px; width: 48px; height: 48px; margin-left: -24px; padding: 0; border: 2px solid #f5b83d; border-radius: 50%; background: #111317; color: #f5b83d; outline: none; display: none; overflow: hidden; -ms-touch-action: none; touch-action: none; } #unlock svg { position: relative; display: block; width: 22px; height: 22px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#unlock i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #7a5c1e; pointer-events: none; } #unlock.press i { height: 100%; transition: height 1.2s linear; }
 /* Chat de Twitch */
 #chatp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
 #chatp .head span { display: block; margin: 0 92px 0 16px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -487,7 +525,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #pads button.on { background: #4da3ff; border-color: #4da3ff; color: #000; }
 @media (max-height: 420px) { #faders { bottom: 76px; } #pads { height: 68px; } #pads button { width: 11.5%; } }
 #warn { position: absolute; z-index: 10; left: 12px; right: 12px; bottom: 16px; width: auto; min-height: 56px; padding: 12px; border: 0; border-radius: 10px; background: #ff4d5e; color: #000; font: inherit; font-size: 17px; line-height: 24px; font-weight: 600; text-align: center; outline: none; display: none; }
-#msg { position: absolute; z-index: 9; left: 12px; right: 12px; bottom: 16px; padding: 12px; border-radius: 10px; text-align: center;
+#msg { position: absolute; z-index: 9; pointer-events: none; left: 12px; right: 12px; bottom: 16px; padding: 12px; border-radius: 10px; text-align: center;
   background: #f2f3f5; color: #111317; font-size: 15px; display: none; }
 #login { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; padding: 15% 24px 0; text-align: center; }
 #login label { display: block; font-size: 20px; margin-bottom: 16px; }
@@ -577,7 +615,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
   <h2>Tamaño de los botones</h2><p>Si no caben todos, la página se desplaza con el dedo.</p><div id="ssize" class="chips"></div>
   <h2>Tema de color</h2><div id="stheme" class="chips"></div>
   <h2>Pasar al reloj de reposo</h2><div id="srest" class="chips"></div>
-  <h2>Pantalla</h2><button id="sstay" class="wide" type="button"></button><button id="sdim" class="wide" type="button"></button><button id="sfull" class="wide" type="button">Pantalla completa</button>
+  <h2>Pantalla</h2><button id="sstay" class="wide" type="button"></button><button id="sdim" class="wide" type="button"></button><button id="sfull" class="wide" type="button"></button><p id="sfullp"></p><button id="slock" class="wide" type="button">Bloquear la pantalla</button><p>Al bloquearla quedan solo los botones: no se sale de MiDeck por error. Para desbloquear, mantén pulsado el candado de arriba.</p>
   <h2>OBS</h2><button id="salert" class="wide" type="button"></button>
   <h2>Ratón táctil: velocidad</h2><div id="sspeed" class="chips"></div><button id="sinvert" class="wide" type="button"></button><button id="sleft" class="wide" type="button"></button>
   <h2>Instalar en el teléfono</h2><p id="shome"></p><button id="sinst" class="wide" type="button">Ver los pasos</button>
@@ -585,6 +623,10 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
   <p>Estos ajustes solo cambian este teléfono. Los botones se cambian en el PC, en la ventana de MiDeck.</p>
 </div></div></div>
 <div id="how"><div class="in"><img src="/icono-180.png" alt=""><h1>Instalar en el teléfono</h1><ol></ol><p></p><button id="hdone" type="button">Ya está instalado</button><button id="hclose" type="button">Volver</button></div></div>
+<div id="joyp"><div id="jmove"><div class="jbase"><i></i></div></div><div id="jlook"><div class="jbase"><i></i></div></div><div id="jkeys"></div><button id="jopt" class="jk" type="button" aria-label="Opciones del mando">⋯</button><button id="jhold" class="jk" type="button" aria-label="Bloquear la pantalla"></button><button id="jturn" type="button">Tócalo para centrar<i></i></button><p id="jsay"></p><div id="jpie"></div>
+<div id="jtools"><p id="jname"></p><button id="jless" type="button">Más pequeño</button><button id="jmore" type="button">Más grande</button><button id="jhide" type="button">Esconder</button><button id="jreset" type="button">Todo como antes</button><button id="jdone" type="button">Listo</button></div>
+<div id="jset"><div class="in"><button id="jback" class="on" type="button">Volver a jugar</button><button id="jend" type="button">Cerrar el mando</button><p id="jping"></p><button id="jplace" type="button">Mover y agrandar los botones</button><div id="jrows"></div><p>Funciona como teclado y ratón: elige esos controles en el juego. Las teclas se cambian en el editor del PC.</p></div></div></div>
+<button id="unlock" type="button" aria-label="Mantén pulsado para desbloquear"></button>
 <button id="warn" type="button" role="alert"></button><div id="msg" role="alert"></div>
 <form id="login">
   <label for="pin">PIN que muestra tu PC</label>
@@ -601,13 +643,13 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
-  var pin = '', version = '', pages = [], page = 0, last = null, armed = -1, armTimer, autoPage = -1, restAfter = 0, restTimer, resting = false, viewing = false, coverId = '', playing = null, buttons = [], cells = [], polling = false, msgTimer, dimTimer;
+  var autoJoy = -1, pin = '', version = '', pages = [], page = 0, last = null, armed = -1, armTimer, autoPage = -1, restAfter = 0, restTimer, resting = false, viewing = false, coverId = '', playing = null, buttons = [], cells = [], polling = false, msgTimer, dimTimer;
   try { pin = localStorage.getItem('pin') || ''; } catch (e) {}
   // Clave propia de este teléfono: el PC la reconoce después de autorizarlo una vez.
   var phone = '', waitTimer, wsBase = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
   try { phone = localStorage.getItem('telefono') || ''; } catch (e) {}
   // Al pasar a la conexión cifrada llegan detrás de # los datos de este teléfono: ahí el navegador empieza de cero.
-  var moved = /^#(\d{6})\.([0-9a-f]{32})\.(puesto|intercom)\.([^#]*)$/.exec(location.hash);
+  var moved = /^#(\d{6})\.([0-9a-f]{32})\.(puesto|intercom|mando)\.([^#]*)$/.exec(location.hash);
   if (moved) {
     pin = moved[1]; if (!phone) phone = moved[2];
     try { localStorage.setItem('telefono', phone); var bits = decodeURIComponent(moved[4]).split('\n'); if (bits[0]) localStorage.setItem('ajuste-puesto', bits[0]); if (bits[1]) localStorage.setItem('ajuste-puesto-nombre', bits[1]); } catch (e) {}
@@ -621,7 +663,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
 
   // Ofrece crear el acceso directo. Ningún navegador deja que la página lo haga sola sin conexión cifrada, así que explica los pasos.
   var ua = navigator.userAgent, kind = /Windows Phone|Edge\/1\d.*Mobile/.test(ua) ? 'hp' : /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : '';
-  var home = navigator.standalone || window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+  var home = navigator.standalone || window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches);
   function offer(on) {
     var hidden = '';
     try { hidden = localStorage.getItem('instalado') || ''; } catch (e) {}
@@ -665,6 +707,31 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   }
   function onoff(id, key, text) { var on = pref(key) === 'si', b = $(id); b.textContent = text + ': ' + (on ? 'sí' : 'no'); b.className = on ? 'wide on' : 'wide'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   [['sinvert', 'rueda'], ['sleft', 'zurdo']].forEach(function (k) { $(k[0]).onclick = function () { pref(k[1], pref(k[1]) === 'si' ? '' : 'si'); wake(); drawSet(); }; });
+  // Pantalla completa: esconde la dirección. El navegador solo deja pedirla tras un toque, así que se pide con el primero.
+  var rootEl = document.documentElement, fullAsk = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen || rootEl.msRequestFullscreen, locked = false, lockTimer, lockCss = null;
+  function fullWant() { var p = pref('completa'); return p === 'si' || p !== 'no' && !!kind; }
+  function goFull() { if (!fullAsk || fullOn()) return; try { var p = fullAsk.call(rootEl); if (p && p['catch']) p['catch'](function () {}); } catch (e) {} }
+  function offFull() { var f = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen; if (f && fullOn()) try { var p = f.call(document); if (p && p['catch']) p['catch'](function () {}); } catch (e) {} }
+  // Va al final del toque: si la pantalla cambiara antes, se pulsaría otro botón.
+  document.addEventListener('click', function (e) { if (e.target && (e.target.id === 'sfull' || e.target.type === 'file')) return; if (locked || fullWant()) goFull(); });
+  function lock(on) {
+    locked = on; clearTimeout(lockTimer);
+    if (!lockCss) { lockCss = document.createElement('style'); document.head.appendChild(lockCss); }
+    lockCss.textContent = on ? '#gear, .head button, #tclose, #vclose, #jopt, #jhold, #inst { visibility: hidden !important; }' : '';
+    $('unlock').className = ''; $('unlock').style.display = on ? 'block' : 'none';
+    if (on) goFull(); wake();
+    say(on ? 'Bloqueada. Mantén pulsado el candado para desbloquear.' : 'Pantalla desbloqueada');
+  }
+  $('unlock').innerHTML = '<i></i><svg viewBox="0 0 24 24">' + ICONS.candado + '</svg>';
+  (function () {
+    var b = $('unlock');
+    function down(e) { e.preventDefault(); clearTimeout(lockTimer); b.className = 'press'; lockTimer = setTimeout(function () { lock(false); }, 1200); }
+    function up() { if (!locked || !b.className) return; clearTimeout(lockTimer); b.className = ''; say('Mantén pulsado el candado para desbloquear'); }
+    if (window.PointerEvent) { b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up); }
+    else { b.addEventListener('touchstart', down); b.addEventListener('touchend', up); b.addEventListener('touchcancel', up); }
+    b.oncontextmenu = function (e) { e.preventDefault(); };
+  })();
+  $('slock').onclick = function () { closeSet(); lock(true); };
   function fullOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement); }
   function drawSet() {
     var themes = [['', 'El del PC']], root = document.documentElement, k;
@@ -683,8 +750,10 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     var tells = pref('avisos') !== 'no';
     $('salert').textContent = 'Avisar de problemas al emitir o grabar: ' + (tells ? 'sí' : 'no'); $('salert').className = tells ? 'wide on' : 'wide'; $('salert').setAttribute('aria-pressed', tells ? 'true' : 'false');
     onoff('sinvert', 'rueda', 'Invertir el desplazamiento'); onoff('sleft', 'zurdo', 'Botones para zurdos');
-    $('sfull').style.display = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen ? '' : 'none';
-    $('sfull').textContent = fullOn() ? 'Salir de pantalla completa' : 'Pantalla completa';
+    var full = fullWant();
+    $('sfull').style.display = fullAsk ? '' : 'none'; $('sfullp').style.display = fullAsk && !(kind === 'ios' && !home) ? 'none' : '';
+    $('sfullp').textContent = 'En iPhone, la dirección solo se esconde si abres MiDeck desde su icono en la pantalla de inicio.';
+    $('sfull').textContent = 'Pantalla completa, sin la dirección: ' + (full ? 'sí' : 'no'); $('sfull').className = full ? 'wide on' : 'wide'; $('sfull').setAttribute('aria-pressed', full ? 'true' : 'false');
     $('shome').textContent = home ? 'Ya estás usando MiDeck desde su icono.' : kind ? 'Añade el icono de MiDeck a la pantalla de inicio.' : 'Abre MiDeck en el teléfono para añadir su icono a la pantalla de inicio.';
     $('sinst').style.display = kind && !home ? '' : 'none';
   }
@@ -713,9 +782,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   $('sstay').onclick = function () { pref('encendida', pref('encendida') === 'no' ? '' : 'no'); wake(); drawSet(); };
   $('sdim').onclick = function () { pref('brillo', pref('brillo') === 'no' ? '' : 'no'); wake(); drawSet(); };
   $('sfull').onclick = function () {
-    var r = document.documentElement, on = fullOn(), f = on ? document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen : r.requestFullscreen || r.webkitRequestFullscreen || r.msRequestFullscreen;
-    try { var p = f.call(on ? document : r); if (p && p['catch']) p['catch'](function () {}); } catch (e) {}
-    wake(); setTimeout(drawSet, 500);
+    var on = !fullWant(); pref('completa', on ? 'si' : 'no'); if (on) goFull(); else offFull();
+    wake(); drawSet();
   };
   $('sinst').onclick = function () { closeSet(); wake(); showHow(); };
   $('slook').onclick = function () { wake(); askVersion('POST', '/api/version/buscar'); };
@@ -798,8 +866,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     waitTimer = setTimeout(start, 2000);
   }
   function askPin(err) {
-    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeRun(); closeTitles(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeNote(); closeChat(); closeCount(); closeCheck(); closeVideo(); closeShare();
-    polling = false; closeView(); closeTouch(); closeMidi(); closeSet(); $('how').style.display = 'none'; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
+    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeRun(); closeTitles(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeNote(); closeChat(); closeCount(); closeCheck(); closeVideo(); closeJoy(); closeShare();
+    polling = false; if (locked) lock(false); closeView(); closeTouch(); closeMidi(); closeSet(); $('how').style.display = 'none'; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
   }
 
   function layout() {
@@ -1287,9 +1355,14 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   }
   // Pasa a la conexión cifrada con los datos de este teléfono, para no pedir otra vez el PIN ni la autorización.
   var saPlace = "";
-  function saOpen(place) { saPlace = place; $("safe").style.display = "block"; }
+  function saOpen(place) {
+    var pad = place === "mando", box = $("safe"); saPlace = place;
+    box.children[0].textContent = pad ? "Usar el movimiento del teléfono" : "Hablar desde este teléfono";
+    box.children[1].textContent = "El navegador solo deja usar " + (pad ? "los sensores" : "el micrófono") + " con una conexión cifrada. La primera vez avisará de que «la conexión no es privada», porque el certificado lo ha creado tu propio PC.";
+    box.children[2].lastChild.textContent = pad ? "Vuelve a abrir el mando. Los ajustes que hiciste en él empiezan de cero." : "Cuando lo pida, permite usar el micrófono.";
+    $("safe").style.display = "block"; }
   $("sago").onclick = function () { location.href = "https://" + location.host + "/#" + pin + "." + phone + "." + saPlace + "." + encodeURIComponent(pref("puesto") + "\n" + pref("puesto-nombre")); };
-  $("sano").onclick = function () { $("safe").style.display = "none"; };
+  $("sano").onclick = function () { $("safe").style.display = "none"; if (saPlace === "mando" && jNow) jLook(); };
   function holdable(b, down, up) {
     if (window.PointerEvent) {
       b.addEventListener("pointerdown", function (e) { try { b.setPointerCapture(e.pointerId); } catch (x) {} down(); });
@@ -2027,6 +2100,279 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     }
     l.onkeydown = function (e) { var k = e.keyCode, n = k === 37 || k === 40 ? -10 : k === 39 || k === 38 ? 10 : 0; if (n && vdGot && vdGot.mover) { e.preventDefault(); vdAsk("saltar", n); } };
   })();
+  // Mando de juegos: cada dedo lleva un control. Va por una conexión continua, y si se corta el PC suelta todas las teclas.
+  var jNow = null, jWs = null, jHeld = {}, jDirs = { L: 0, R: 0 }, jx = 0, jy = 0, jTimer = 0, jLast = 0, jSpin = 0, jvx = 0, jvy = 0, jTold = '', jTurned = 0, jSet = {}, jPing = 0, jTimes = [], jBuilt = false;
+  var JOY = [['LT'], ['LB'], ['RB'], ['RT'], ['VISTA', '▣'], ['MENU', '☰'], ['Y'], ['X'], ['B'], ['A'], ['ARR', '▲'], ['IZQ', '◀'], ['DER', '▶'], ['ABA', '▼'], ['L3'], ['R3']];
+  var JNAMES = { Clic: 'Clic izq.', ClicDer: 'Clic der.', ClicCentral: 'Clic cen.', RuedaArriba: 'Rueda ▲', RuedaAbajo: 'Rueda ▼', Izquierda: '←', Derecha: '→', Arriba: '↑', Abajo: '↓' };
+  function jSend(t) { return !!jWs && jWs.send(t); }
+  // Ajustes de cada mando, en este teléfono: [clave, título, opciones, cuándo se ve].
+  function jX() { return !!jNow && jNow.controles.modo === 'xbox'; }
+  function jMouse() { return jNow.controles.der === 'raton' && !jX(); }
+  function jAim() { return jMouse() || jX(); }
+  var JSET = [
+    ['mcamara', 'Cámara', [['deslizar', 'Deslizar el dedo'], ['joystick', 'Joystick']], jMouse],
+    ['mvel', 'Velocidad de la cámara', null, jMouse],
+    ['mayuda', 'Movimientos rápidos', [['no', 'Igual que los lentos'], ['suave', 'Giran más'], ['fuerte', 'Giran mucho más']], function () { return jMouse() && jSet.mcamara !== 'joystick'; }],
+    ['mapunta', 'Mientras aprietas LT', [['1', 'Misma velocidad'], ['0.7', 'Más lenta'], ['0.45', 'Mucho más lenta']], function () { return jMouse() && jNow.controles.LT; }],
+    ['msuave', 'Suavidad de la cámara', [['0', 'Directa'], ['12', 'Suave'], ['24', 'Muy suave']], function () { return jMouse() && jSet.mcamara !== 'joystick'; }],
+    ['minvierte', 'Arriba y abajo', [['no', 'Normal'], ['si', 'Invertido']], jAim],
+    ['mzona', 'Joystick de movimiento', [['0.5', 'Menos sensible'], ['0.3', 'Normal'], ['0.18', 'Más sensible']], function () { return !jX() && jNow.controles.izq !== 'no'; }],
+    ['mgrad', 'Girar a los lados', [['no', 'Del todo'], ['si', 'Poco a poco, para coches']], function () { return !jX() && jNow.controles.izq !== 'no'; }],
+    ['mcorre', 'Empujar el joystick a fondo', [['no', 'Nada'], ['si', 'Mantiene L3 (correr)']], function () { return jNow.controles.L3 || jX(); }],
+    ['mgiro', 'Apuntar moviendo el teléfono', [['no', 'No'], ['lt', 'Mientras aprietas LT'], ['si', 'Siempre']], jAim],
+    ['mgirov', 'Velocidad al mover el teléfono', [['0.5', 'Lenta'], ['1', 'Normal'], ['2', 'Rápida']], function () { return jAim() && jSet.mgiro !== 'no'; }],
+    ['mgiroi', 'Sentido al mover el teléfono', [['no', 'Normal'], ['x', 'Lados al revés'], ['y', 'Alto y bajo al revés'], ['xy', 'Todo al revés']], function () { return jAim() && jSet.mgiro !== 'no'; }],
+    ['mvol', 'Volante', [['no', 'No'], ['si', 'Inclinar el teléfono']], function () { return jX() || jNow.controles.izq !== 'no'; }],
+    ['mvolg', 'Para girar del todo', [['25', 'Inclinar poco'], ['40', 'Normal'], ['60', 'Inclinar mucho']], function () { return jSet.mvol === 'si'; }],
+    ['mvibra', 'Al tocar un botón', [['si', 'Vibrar'], ['no', 'No vibrar']]]
+  ];
+  function jRead() {
+    // Si se acelera con el gatillo, es un juego de coches.
+    var def = { mcamara: 'deslizar', mvel: '1', mayuda: 'suave', mapunta: '1', msuave: '12', minvierte: 'no', mzona: '0.3', mgrad: /^(W|Arriba)$/.test(jNow.controles.RT) ? 'si' : 'no', mcorre: 'no', mvibra: 'si', mgiro: 'no', mgirov: '1', mgiroi: 'no', mvol: jNow.controles.estilo === 'volante' ? 'si' : 'no', mvolg: '40' }, k;
+    for (k in def) jSet[k] = pref('mando-' + jNow.titulo + '-' + k) || pref(k) || def[k];
+  }
+  function jTell() { jSend('s' + jSet.msuave); jSend(jSet.mgrad === 'si' || jWheel ? 'g0' : 'gno'); }
+  function jSwipe() { return jNow && jMouse() && jSet.mcamara !== 'joystick'; }
+  function jFast() { return (parseFloat(jSet.mvel) || 1) * (jHeld.LT ? parseFloat(jSet.mapunta) : 1); }
+  // Sensores: el giroscopio apunta y la gravedad dice cuánto se inclina el volante.
+  var jWheel = false, jOn = false, jSeen = false, jWas = 0, jZero = 0, jLean = 0, jWay = -1, jGx = 0, jGy = 0, jRx = 0, jRy = 0, jEye = '', jSenseTimer;
+  function jNeeds() { return !!jNow && (jSet.mvol === 'si' || jSet.mgiro !== 'no' && jAim()); }
+  function jAngle() { var o = window.screen.orientation, a = o && typeof o.angle === 'number' ? o.angle : window.orientation || 0; return (a + 360) % 360; }
+  function jFeel(ask) {
+    clearTimeout(jSenseTimer);
+    if (!jNeeds()) { if (jOn) window.removeEventListener('devicemotion', jMotion); jOn = false; return jStyle(); }
+    if (window.isSecureContext === false) { if (ask) saOpen('mando'); else say('Para usar el movimiento hace falta la conexión cifrada: toca ⋯ y elígelo otra vez.'); return jStyle(); }
+    function listen() {
+      if (!jOn) window.addEventListener('devicemotion', jMotion); jOn = true;
+      jSenseTimer = setTimeout(function () { if (jNow && !jSeen) say('Este teléfono no da datos de movimiento.'); }, 2000);
+    }
+    var D = window.DeviceMotionEvent; if (!D) return say('Este navegador no tiene sensor de movimiento.');
+    // El iPhone lo pregunta, y solo tras un toque.
+    if (D.requestPermission) D.requestPermission().then(function (r) { if (r === 'granted') listen(); else say('Sin permiso para el movimiento. Toca ⋯ y elígelo otra vez.'); }, function () { say('Toca ⋯ y elige otra vez el movimiento para dar permiso.'); }); else listen();
+  }
+  function jStyle() {
+    if (!jNow) return;
+    var was = jWheel; jWheel = jSet.mvol === 'si' && jOn && jSeen;
+    $('joyp').className = (jSwipe() ? '' : 'jstick') + (jWheel ? ' jwheel' : '') + (jEdit ? ' jedit' : '');
+    if (was !== jWheel) { jTell(); if (!jWheel) jTilt(0); jPlace(); }
+  }
+  // Va de -1 a 1. Con teclas, se aprieta parte del tiempo; en un mando de Xbox es el joystick.
+  function jTilt(v) {
+    if (Math.abs(v) < .05) v = 0; $('jturn').lastChild.style.transform = 'translateX(' + v * 19 + 'vmin)'; $('jturn').lastChild.style.webkitTransform = 'translateX(' + v * 19 + 'vmin)';
+    var g = Math.round(v * 100), a; if (!jX() && g) { a = Math.abs(g); g = (g < 0 ? -1 : 1) * Math.round(15 + a * .85); }
+    if (g === jTurned || g && Math.abs(g - jTurned) < 2 && Math.abs(g) < 100) return;
+    jTurned = g; jSend(jX() ? 'l' + g + ',0' : 'g' + g);
+  }
+  function jMotion(e) {
+    if (!jNow) return;
+    var r = e.rotationRate, g = e.accelerationIncludingGravity, a = jAngle(), now = Date.now(), dt = Math.max(5, Math.min(50, now - jWas)) / 1000, up, side, x, y, d, v; jWas = now;
+    if (!jSeen && (g && g.x !== null || r && r.alpha !== null)) { jSeen = true; jStyle(); }
+    if (a !== jWay) { jWay = a; jZero = jLean = 0; }
+    if (jWheel && g && g.x !== null && Math.sqrt(g.x * g.x + g.y * g.y) > 3) { // tumbado boca arriba no se sabe cuánto gira
+      d = Math.atan2(g.y, g.x) * 180 / Math.PI - (90 - a) + (kind === 'ios' ? 180 : 0); d = ((d + 180) % 360 + 360) % 360 - 180;
+      jLean = Math.abs(d - jLean) > 180 ? d : jLean * .5 + d * .5;
+      if (!jEdit && $('jset').style.display === 'none') jTilt(Math.max(-1, Math.min(1, (jLean - jZero) / parseFloat(jSet.mvolg))));
+    }
+    v = jAim() && r && r.alpha !== null && !jEdit && $('jset').style.display === 'none' && (jSet.mgiro === 'si' || jSet.mgiro === 'lt' && jHeld.LT);
+    if (!v) { if (jGx || jGy) { jGx = jGy = 0; jLookOut(); } return; }
+    a = a * Math.PI / 180; up = r.alpha * Math.sin(a) + r.beta * Math.cos(a) + r.gamma; side = r.alpha * Math.cos(a) - r.beta * Math.sin(a);
+    x = Math.abs(up) < .7 ? 0 : -up; y = Math.abs(side) < .7 ? 0 : -side; v = parseFloat(jSet.mgirov);
+    if (jSet.mgiroi.indexOf('x') >= 0) x = -x; if (jSet.mgiroi.indexOf('y') >= 0) y = -y;
+    if (jX()) { jGx = x * v / 90; jGy = y * v / 90; jLookOut(); } else if (x || y) { v *= 12 * jFast() * dt; jTurn(x * v, y * v); }
+  }
+  // Joystick derecho del mando de Xbox, más lo que añada el giroscopio.
+  function jLookOut() {
+    var c = function (n) { return Math.round(Math.max(-1, Math.min(1, n)) * 100); }, t = 'r' + c(jRx + jGx) + ',' + c((jRy + jGy) * jFlip());
+    if (t !== jEye) { jEye = t; jSend(t); }
+  }
+  function jFlip() { return jSet.minvierte === 'si' ? -1 : 1; }
+  function jFlush() {
+    clearTimeout(jTimer); jTimer = 0; if (jWs && jWs.full()) { jTimer = setTimeout(jFlush, 8); return; }
+    var x = jx < 0 ? Math.ceil(jx) : Math.floor(jx), y = jy < 0 ? Math.ceil(jy) : Math.floor(jy);
+    if (x || y) { jx -= x; jy -= y; jLast = Date.now(); jSend('m' + x + ',' + y); }
+  }
+  // Sale al momento; solo se agrupa lo que llega casi a la vez.
+  function jTurn(dx, dy) { jx += dx; jy += dy; if (jTimer) return; var w = 6 - (Date.now() - jLast); if (w > 0) jTimer = setTimeout(jFlush, w); else jFlush(); }
+  // Con la cámara en joystick va la velocidad, y el PC mueve sin parar. Se repite para que sepa que el dedo sigue ahí.
+  function jRoll(again) {
+    var f = jFast(), t = 'v' + Math.round(jvx * f) + ',' + Math.round(jvy * f * jFlip());
+    if (t !== jTold || again && t !== 'v0,0') { jTold = t; jSend(t); }
+  }
+  function jKey(k, on) { if (!!jHeld[k] === on) return; jHeld[k] = on; jSend((on ? '+' : '-') + k); $('jk-' + k).className = on ? 'jk held' : 'jk'; if (k === 'LT' && (jvx || jvy)) jRoll(); if (on && jSet.mvibra !== 'no' && navigator.vibrate) navigator.vibrate(12); }
+  function jDir(side, n) { if (jDirs[side] === n) return; jDirs[side] = n; jSend(side + n); }
+  function jFree() { var k; for (k in jHeld) if (jHeld[k]) jKey(k, false); jDir('L', 0); jDir('R', 0); jvx = jvy = jx = jy = jTurned = jRx = jRy = jGx = jGy = 0; jTold = jEye = jFoot = ''; jPie(null); jSend('0'); }
+  // Un botón fijo se queda apretado hasta el toque siguiente. El del círculo enseña las opciones y se elige deslizando.
+  var jRing = null, jFoot = '';
+  function jDown(k, x, y) {
+    if (jNow.controles[k] === 'Circulo' && !jX()) { jRing = { k: k, x: x, y: y, n: 0 }; $('jk-' + k).className = 'jk held'; return jPie(jRing); }
+    if (jNow.controles['f' + k] === 'fijo') jKey(k, !jHeld[k]); else jKey(k, true);
+  }
+  function jSlide(k, x, y) {
+    if (!jRing || jRing.k !== k) return;
+    var dx = x - jRing.x, dy = y - jRing.y, n = 0;
+    if (Math.sqrt(dx * dx + dy * dy) > Math.min(window.innerWidth, window.innerHeight) * .07) n = (Math.round(Math.atan2(dx, -dy) / Math.PI * 4) + 8) % 8 + 1;
+    if (n && !jNow.controles['r' + n]) n = 0;
+    if (n !== jRing.n) { jRing.n = n; jPie(jRing); }
+  }
+  function jUp(k) {
+    if (jRing && jRing.k === k) { var n = jRing.n; jPie(null); if (n) { jSend('+r' + n); setTimeout(function () { jSend('-r' + n); }, 60); } return; }
+    if (jNow && jNow.controles['f' + k] !== 'fijo') jKey(k, false);
+  }
+  function jText(k) { var c = jNow.controles, v = c[k]; return c['n' + k] || (jX() && k.charAt(0) !== 'r' ? '' : v === 'Circulo' ? 'Elegir' : JNAMES[v] || v || ''); }
+  function jPie(o) {
+    if (!o) { if (jRing) $('jk-' + jRing.k).className = 'jk'; jRing = null; $('jpie').style.display = 'none'; return; }
+    var box = $('jpie'), i, s; box.innerHTML = '';
+    for (i = 1; i <= 8; i++) { s = document.createElement('span'); s.textContent = jText('r' + i) || '·'; s.className = o.n === i ? 'on' : jNow.controles['r' + i] ? '' : 'none'; s.style.left = 50 + 35 * Math.sin((i - 1) * Math.PI / 4) + '%'; s.style.top = 50 - 38 * Math.cos((i - 1) * Math.PI / 4) + '%'; box.appendChild(s); }
+    box.style.display = 'block';
+  }
+  // Sitio y tamaño de cada botón, guardados en este teléfono: [centro x, centro y, escala, escondido], de pie, tumbado y con volante por separado.
+  var jEdit = false, jPick = '', jSpots = {};
+  function jSide() { return jWheel ? 'w' : window.innerWidth > window.innerHeight ? 'h' : 'v'; }
+  function jSaved() { try { jSpots = JSON.parse(pref('mando-' + jNow.titulo + '-sitio') || '{}') || {}; } catch (e) { jSpots = {}; } }
+  function jPlace() {
+    if (!jNow) return; var all = jSpots[jSide()] || {}, W = $('joyp').offsetWidth, H = $('joyp').offsetHeight;
+    JOY.forEach(function (o) {
+      var b = $('jk-' + o[0]), p = all[o[0]], s = b.style, live = jX() || jNow.controles[o[0]];
+      s.left = s.right = s.top = s.bottom = s.margin = s.transform = '';
+      b.className = 'jk' + (live ? '' : ' none') + (p && p[3] ? ' gone' : '') + (jEdit && jPick === o[0] ? ' pick' : '') + (jHeld[o[0]] ? ' held' : '');
+      if (p) { s.margin = '0'; s.right = s.bottom = 'auto'; s.left = p[0] * W - b.offsetWidth / 2 + 'px'; s.top = p[1] * H - b.offsetHeight / 2 + 'px'; s.transform = 'scale(' + p[2] + ')'; }
+    });
+    if (jEdit) { $('jname').textContent = jPick ? jText(jPick) || jPick : 'Toca y arrastra'; $('jhide').textContent = jPick && (all[jPick] || [])[3] ? 'Mostrar' : 'Esconder'; }
+  }
+  function jSpot(k) {
+    var all = jSpots[jSide()] || (jSpots[jSide()] = {}), z, r; if (all[k]) return all[k];
+    z = $('joyp').getBoundingClientRect(); r = $('jk-' + k).getBoundingClientRect();
+    return all[k] = [(r.left + r.width / 2 - z.left) / z.width, (r.top + r.height / 2 - z.top) / z.height, 1, 0];
+  }
+  function jShift(k, dx, dy) { var p = jSpot(k), c = function (n) { return Math.max(.04, Math.min(.96, n)); }; p[0] = c(p[0] + dx / window.innerWidth); p[1] = c(p[1] + dy / window.innerHeight); jPlace(); }
+  function jSize(d) { if (!jPick) return say('Toca antes un botón'); var p = jSpot(jPick); p[2] = Math.round(Math.max(.6, Math.min(2.2, p[2] + d)) * 10) / 10; jPlace(); }
+  function jArrange(on) { jEdit = on; jPick = ''; if (!on) pref('mando-' + jNow.titulo + '-sitio', JSON.stringify(jSpots)); $('jset').style.display = 'none'; clearInterval(jPing); jStyle(); jPlace(); }
+  window.addEventListener('resize', function () { if (jNow) setTimeout(function () { jStyle(); jPlace(); }, 60); });
+  function openJoy(o) {
+    closeJoy(); if (!jBuilt) jBuild(); jNow = o; viewing = true; wake(); closeMix(); rest(false); jHeld = {}; jDirs = { L: 0, R: 0 }; jvx = jvy = jx = jy = jTurned = 0; jTold = ''; jSet = {}; jRead();
+    JOY.forEach(function (k) { $('jk-' + k[0]).lastChild.textContent = jText(k[0]); }); jEdit = jWheel = jSeen = false; jZero = 0; jWay = -1; jEye = jFoot = '';
+    $('jmove').style.visibility = o.controles.izq === 'no' && !jX() ? 'hidden' : ''; $('jlook').style.visibility = o.controles.der === 'no' && !jX() ? 'hidden' : '';
+    $('jset').style.display = 'none'; jSaved(); jLook(); $('joyp').style.display = 'block'; jPlace(); jFeel(false);
+    try { var p = window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape'); if (p && p['catch']) p['catch'](function () {}); } catch (e) {}
+    jWs = pipe('/api/mando', { clave: o.clave }, {
+      state: function (t) {
+        $('jsay').textContent = t; if (t) return;
+        // Tras una conexión nueva el PC parte de cero: se repite lo que sigue apretado.
+        setTimeout(function () { if (!jNow) return; var k; jTell(); if (jTurned && !jX()) jSend('g' + jTurned); jTold = jEye = jFoot = ''; for (k in jHeld) if (jHeld[k]) jSend('+' + k); if (jDirs.L) jSend('L' + jDirs.L); if (jDirs.R) jSend('R' + jDirs.R); }, 0);
+      },
+      data: function (d) { if (d.eco) { jTimes.push(Date.now() - d.eco); if (jTimes.length > 9) jTimes.shift(); jShow(); } if (d.aviso) say(d.aviso); if (typeof d.vibra === 'number' && jSet.mvibra !== 'no' && navigator.vibrate) navigator.vibrate(d.vibra > 12 ? 1500 : 0); },
+      error: function (t) { closeJoy(); wake(); say(t); }
+    });
+    jSpin = setInterval(function () { jRoll(true); }, 100);
+  }
+  function closeJoy() {
+    if (!jNow) return;
+    if (jEdit) jArrange(false);
+    jFree(); jNow = null; viewing = false; jFeel(false); if (saPlace === 'mando') $('safe').style.display = 'none'; clearInterval(jSpin); clearInterval(jPing); clearTimeout(jTimer); jTimer = 0; if (jWs) jWs.close(); jWs = null; $('joyp').style.display = 'none';
+    try { if (window.screen.orientation && window.screen.orientation.unlock) window.screen.orientation.unlock(); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () { if (jNow && document.hidden) jFree(); });
+  // Un dedo por control: down(x, y), move(x, y, dx, dy) y up().
+  function jGrab(el, down, move, up) {
+    var id = null, x0, y0;
+    function begin(i, x, y) { if (id !== null) return; id = i; x0 = x; y0 = y; wake(); down(x, y); }
+    function go(i, x, y) { if (id !== i) return; move(x, y, x - x0, y - y0); x0 = x; y0 = y; }
+    function end(i) { if (id !== i) return; id = null; up(); }
+    if (window.PointerEvent) {
+      el.addEventListener('pointerdown', function (e) { e.preventDefault(); if (e.button > 0) return; try { el.setPointerCapture(e.pointerId); } catch (x) {} begin(e.pointerId, e.clientX, e.clientY); });
+      el.addEventListener('pointermove', function (e) { go(e.pointerId, e.clientX, e.clientY); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { el.addEventListener(n, function (e) { end(e.pointerId); }); });
+    } else {
+      var each = function (e, f) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; f(t.identifier, t.clientX, t.clientY); } };
+      el.addEventListener('touchstart', function (e) { each(e, begin); }); el.addEventListener('touchmove', function (e) { each(e, go); });
+      el.addEventListener('touchend', function (e) { each(e, end); }); el.addEventListener('touchcancel', function (e) { each(e, end); });
+    }
+    el.oncontextmenu = function (e) { e.preventDefault(); };
+  }
+  // Despacio, para apuntar fino; deprisa, para darse la vuelta de un gesto.
+  function jDrag(x, y, dx, dy) {
+    if (!jSwipe()) return;
+    var now = Date.now(), t = Math.max(4, Math.min(50, now - (jDrag.at || 0))), v = Math.sqrt(dx * dx + dy * dy) / t, g = 2.2 * jFast(); jDrag.at = now;
+    jDrag.v = t >= 50 ? v : (jDrag.v || 0) * .6 + v * .4; v = jDrag.v;
+    if (jSet.mayuda === 'suave') g *= .7 + .6 * Math.min(1.5, v); else if (jSet.mayuda === 'fuerte') g *= .5 + 1.1 * Math.min(1.7, v);
+    jTurn(dx * g, dy * g * jFlip());
+  }
+  // El joystick aparece donde se apoya el dedo, y lo sigue si se aleja: así cambiar de dirección siempre cuesta lo mismo.
+  function jStick(zone, tell, still) {
+    var base = zone.firstChild, knob = base.firstChild, cx, cy, r, zx, zy;
+    function place() { base.style.left = cx - zx - r + 'px'; base.style.top = cy - zy - r + 'px'; }
+    function put(x, y) {
+      var dx = (x - cx) / r, dy = (y - cy) / r, d = Math.sqrt(dx * dx + dy * dy), over = d;
+      if (d > 1.5) { cx += dx * (1 - 1.5 / d) * r; cy += dy * (1 - 1.5 / d) * r; place(); }
+      if (d > 1) { dx /= d; dy /= d; }
+      knob.style.transform = 'translate(' + dx * r * .62 + 'px,' + dy * r * .62 + 'px)'; tell(dx, dy, over);
+    }
+    jGrab(zone, function (x, y) {
+      if (jEdit) return;
+      if (still()) { jDrag.at = Date.now(); jDrag.v = 0; return; }
+      var z = zone.getBoundingClientRect(); r = base.offsetWidth / 2; cx = x; cy = y; zx = z.left; zy = z.top; zone.className = 'held';
+      place(); base.style.right = base.style.bottom = 'auto'; put(x, y);
+    }, function (x, y, dx, dy) { if (jEdit) return; if (still()) jDrag(x, y, dx, dy); else if (r) put(x, y); }, function () {
+      if (!r) return;
+      zone.className = ''; base.style.left = base.style.top = base.style.right = base.style.bottom = ''; knob.style.transform = ''; r = 0; tell(0, 0, 0);
+    });
+  }
+  // Ocho direcciones. Cuesta algo más entrar en una que seguir en ella, para que no parpadee en el límite.
+  function jBits(x, y, was) {
+    var d = Math.sqrt(x * x + y * y), z = parseFloat(jSet.mzona); if (d < (was ? z * .8 : z)) return 0;
+    function on(v, bit) { return v / d > (was & bit ? .34 : .43) ? bit : 0; }
+    return on(-y, 1) | on(y, 2) | on(-x, 4) | on(x, 8);
+  }
+  function jWalk(x, y, over) {
+    var n = jBits(x, y, jDirs.L), z, a, g;
+    if (jX()) { a = Math.sqrt(x * x + y * y); g = a < .1 ? 0 : (a - .1) / .9 / a; z = 'l' + Math.round(x * g * 100) + ',' + Math.round(y * g * 100); if (z !== jFoot) { jFoot = z; jSend(z); } n = 0; }
+    else if (jSet.mgrad === 'si') {
+      z = parseFloat(jSet.mzona) * .5; a = Math.abs(x); g = a < z ? 0 : Math.round((x < 0 ? -1 : 1) * (20 + 80 * Math.min(1, (a - z) / (.95 - z))));
+      if (g !== jTurned && (!g || Math.abs(g - jTurned) > 2 || Math.abs(g) === 100)) { jTurned = g; jSend('g' + g); }
+      n &= 3;
+    }
+    jDir('L', n);
+    // A fondo hacia delante: correr sin otro dedo.
+    if (jSet.mcorre === 'si' && (jNow.controles.L3 || jX())) { if (!jWalk.on && over > 1.3 && y < -.5) { jWalk.on = true; jKey('L3', true); } else if (jWalk.on && (over < 1.05 || y > -.3)) { jWalk.on = false; jKey('L3', false); } }
+  }
+  function jCurve(v) { var a = Math.abs(v); return a < .08 ? 0 : (v < 0 ? -1 : 1) * Math.pow((a - .08) / .92, 1.7) * 1400; }
+  function jBuild() {
+    jBuilt = true;
+    JOY.forEach(function (k) {
+      var b = document.createElement('button'), s = document.createElement('small'); b.type = 'button'; b.id = 'jk-' + k[0]; b.className = 'jk'; b.appendChild(document.createTextNode(k[1] || k[0])); b.appendChild(s); $('jkeys').appendChild(b);
+      // Arrastrar desde un botón de la derecha también gira la cámara, para apuntar mientras se dispara.
+      jGrab(b, function (x, y) { if (jEdit) { jPick = k[0]; return jPlace(); } jDrag.at = Date.now(); jDrag.v = 0; jDown(k[0], x, y); }, /^(RT|RB|A|B|X|Y|R3)$/.test(k[0]) ? function (x, y, dx, dy) { if (jEdit) return jShift(k[0], dx, dy); if (jRing && jRing.k === k[0]) return jSlide(k[0], x, y); jDrag(x, y, dx, dy); } : function (x, y, dx, dy) { if (jEdit) return jShift(k[0], dx, dy); jSlide(k[0], x, y); }, function () { if (!jEdit) jUp(k[0]); });
+    });
+    jStick($('jmove'), jWalk, function () { return false; });
+    jStick($('jlook'), function (x, y) { if (!jNow) return; if (jX()) { jRx = Math.abs(x) < .08 ? 0 : x; jRy = Math.abs(y) < .08 ? 0 : y; jLookOut(); } else if (jMouse()) { jvx = jCurve(x); jvy = jCurve(y); jRoll(); } else jDir('R', jBits(x, y, jDirs.R)); }, jSwipe);
+    $('jhold').innerHTML = '<svg viewBox="0 0 24 24">' + ICONS.candado + '</svg>';
+    $('jhold').onclick = function () { lock(true); };
+    $('jturn').onclick = function () { jZero = jLean; };
+    $('jplace').onclick = function () { jArrange(true); }; $('jdone').onclick = function () { jArrange(false); };
+    $('jless').onclick = function () { jSize(-.1); }; $('jmore').onclick = function () { jSize(.1); };
+    $('jhide').onclick = function () { if (!jPick) return say('Toca antes un botón'); var p = jSpot(jPick); p[3] = p[3] ? 0 : 1; jPlace(); };
+    $('jreset').onclick = function () { delete jSpots[jSide()]; jPick = ''; jPlace(); };
+    $('jopt').onclick = function () { jFree(); jLook(); jTimes = []; jShow(); $('jset').scrollTop = 0; $('jset').style.display = 'block'; clearInterval(jPing); jPing = setInterval(function () { jSend('e' + Date.now()); }, 300); };
+    $('jback').onclick = function () { clearInterval(jPing); $('jset').style.display = 'none'; }; $('jend').onclick = function () { closeJoy(); wake(); };
+  }
+  function jShow() {
+    var l = jTimes.slice().sort(function (a, b) { return a - b; }), n = l[l.length >> 1];
+    $('jping').textContent = l.length < 3 ? 'Midiendo la conexión…' : 'Conexión con el PC: ' + n + ' ms. ' + (n <= 20 ? 'Muy buena.' : n <= 50 ? 'Buena.' : 'Lenta: acércate al router, usa Wi-Fi de 5 GHz o conecta el PC por cable.');
+  }
+  function jPut(k, v) { pref('mando-' + jNow.titulo + '-' + k, v); jRead(); jTell(); jLook(); if (k === 'mvol' || k === 'mgiro') jFeel(v !== 'no'); }
+  function jLook() {
+    jStyle(); $('jrows').innerHTML = '';
+    function add(box, text, on, f) { var b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (on !== null) { b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on ? 'true' : 'false'); } b.onclick = f; box.appendChild(b); return b; }
+    JSET.forEach(function (o) {
+      if (o[3] && !o[3]()) return;
+      var h = document.createElement('h2'), box = document.createElement('div'); h.textContent = o[1]; $('jrows').appendChild(h); $('jrows').appendChild(box);
+      if (o[2]) return o[2].forEach(function (v) { add(box, v[1], jSet[o[0]] === v[0], function () { jPut(o[0], v[0]); }); });
+      // La velocidad va de 10 en 10 por ciento, y de más en más cuando ya es alta.
+      var n = Math.round((parseFloat(jSet.mvel) || 1) * 100), s = document.createElement('span'); box.className = 'jnum'; s.textContent = n + ' %';
+      function go(d) { return function () { var step = n + d > 200 ? 25 : 10; jPut('mvel', String(Math.max(20, Math.min(500, n + d * step)) / 100)); }; }
+      add(box, '−', null, go(-1)).setAttribute('aria-label', 'Más lenta'); box.appendChild(s); add(box, '+', null, go(1)).setAttribute('aria-label', 'Más rápida');
+    });
+  }
   // Contador: un toque en su botón suma; al mantenerlo se abre esto.
   var cNow = "", cTimer, cArm = 0, cTurn = 0;
   function openCount(o) { closeCount(); cNow = o.clave; viewing = true; wake(); closeMix(); rest(false); $("ctitle").textContent = o.titulo || "Contador"; $("cnum").textContent = o.n; cRest(); $("countp").style.display = "block"; cTimer = setTimeout(function () { cAsk("ver"); }, 1500); }
@@ -2432,6 +2778,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     go();
     return {
       send: function (t) { if (!w || w.readyState !== 1) return false; w.send(t); return true; },
+      full: function () { return !!w && w.bufferedAmount > 600; }, // la red va atascada
       close: function () { dead = true; clearInterval(ping); if (w) w.close(); }
     };
   }
@@ -2683,6 +3030,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       else if (d && d.escribir) openMsg();
       else if (d && d.revisar) openCheck();
       else if (d && d.video) openVideo();
+      else if (d && d.mando) openJoy(d.mando);
       else if (d && d.chat) openChat(d.chat);
       else if (d && d.pronto) setTimeout(function () { read(function () {}); }, 80);
       else if (d && d.enviar) openShare();
@@ -2747,6 +3095,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
         last = ok ? d : null; if (ok) timers(d);
         if (ok) warn(d.avisos || []);
         if (ok && d.macro) { if (macroSeen >= 0 && d.macro.id > macroSeen) { wake(); if (resting) rest(false); say(d.macro.texto); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } macroSeen = d.macro.id; }
+        // Al empezar un juego se abre su mando, si no se está usando otra cosa.
+        if (ok && d.mando !== autoJoy) { autoJoy = d.mando; if (autoJoy >= 0 && !viewing && !locked && pref('seguir') !== 'no') { wake(); if (resting) rest(false); send(autoJoy); } }
         // Cambia de página solo cuando cambia el programa activo: así se puede elegir otra a mano.
         if (ok && d.pagina !== autoPage) {
           autoPage = d.pagina;
@@ -2771,7 +3121,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     }
     ended = now;
   }
-  function poll() { read(function (ok) { setTimeout(poll, ok ? 1000 : 3000); }); }
+  function poll() { read(function (ok) { setTimeout(poll, !ok ? 3000 : jNow ? 5000 : 1000); }); }
   function start() {
     call('GET', '/api/botones', function (s, d) {
       if (s === 200 && !d.paginas) { $('login').style.display = 'block'; $('loginErr').textContent = 'Cierra MiDeck en el PC y ábrelo otra vez.'; }
@@ -2785,8 +3135,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   }
   $('login').onsubmit = function (e) {
     e.preventDefault(); pin = $('pin').value.replace(/\D/g, ''); $('pin').blur();
-    var r = document.documentElement, f = r.requestFullscreen || r.webkitRequestFullscreen || r.msRequestFullscreen;
-    if (f && 'ontouchstart' in window) { try { var p = f.call(r); if (p && p['catch']) p['catch'](function () {}); } catch (x) {} }
+    if (fullWant()) goFull();
     $('loginErr').textContent = 'Conectando…';
     start();
   };
@@ -2817,7 +3166,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   // Botón Atrás del teléfono: cierra lo que esté abierto o vuelve a la página de botones anterior.
   // Cada apertura y cada cambio de página a mano deja una entrada en el historial. Al cerrar con "Cerrar",
   // la entrada queda como sobrante (dead): se reutiliza en la próxima apertura o se salta al volver.
-  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'vidp', 'pcp', 'atemp', 'rnp', 'rop', 'lampp', 'stagep', 'msgp', 'pup', 'icp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
+  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'vidp', 'joyp', 'pcp', 'atemp', 'rnp', 'rop', 'lampp', 'stagep', 'msgp', 'pup', 'icp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
   function anyOpen() { return panels.some(function (id) { return $(id).style.display === 'block'; }); }
   function note(s, add) { try { history[add ? 'pushState' : 'replaceState'](s, ''); } catch (e) {} }
   function settle() { var s = history.state || {}, on = anyOpen(); note({ page: page, open: on && !!s.open, dead: !on && !!(s.dead || s.open) }); }
@@ -2839,10 +3188,11 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   window.onpopstate = function (e) {
     var s = e.state;
     if (!s || typeof s.page !== 'number' || !pages.length) return;
+    if (locked) return note({ page: page, open: anyOpen() }, true); // bloqueada: el botón Atrás no hace nada
     if (leaving && s.page === page) return leave();
     leaving = false;
     if (anyOpen()) {
-      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closeVideo(); closePc(); closeAtem(); closeRun(); closeTitles(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
+      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closeVideo(); closeJoy(); closePc(); closeAtem(); closeRun(); closeTitles(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
       note({ page: page, dead: !!s.dead });
     } else if (s.page !== page && s.page < pages.length) { show(s.page); wake(); }
     else history.back(); // entrada sobrante: no cambia nada, sigue hacia atrás
@@ -2862,7 +3212,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   if (fromQr) { pin = fromQr[1]; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   window.onhashchange = function () { location.reload(); };
   if (pin) start();
-  if (moved) setTimeout(function () { if (moved[3] === 'puesto') openPost(); else { pref('intercom-micro', 'tel'); openInter(); } }, 700);
+  if (moved) setTimeout(function () { if (moved[3] === 'puesto') openPost(); else if (moved[3] === 'intercom') { pref('intercom-micro', 'tel'); openInter(); } }, 700);
 })();
 </script>
 </body>

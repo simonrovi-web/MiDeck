@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -49,7 +50,7 @@ class Pruebas
             deck.OutputDataReceived += delegate { }; deck.BeginOutputReadLine();
             if (!Until(10, () => Get("/api/botones").Code == 200)) { Test("MiDeck se abre", () => false); return End(); }
             if (atem) { WithAtem(); return End(); }
-            Access(); Settings(); BackUps(); Favourites(); Films(); WithObs(); Diaries();
+            Access(); Settings(); BackUps(); Favourites(); Films(); Pads(); WithObs(); Diaries();
             other.WaitForExit();
             var sum = Regex.Match(said, "(\\d+) bien, (\\d+) mal"); Console.Write(sum.Success ? said.Substring(0, sum.Index).TrimEnd() + "\r\n" : said);
             if (sum.Success) { good += int.Parse(sum.Groups[1].Value); bad += int.Parse(sum.Groups[2].Value); } else Test("las pruebas del ATEM terminan", () => false);
@@ -138,6 +139,73 @@ class Pruebas
     static bool Lit(string page, string text) { return (bool)At("activos", IdOf(page, text)); }
     static bool Next(string page, string text) { int id = IdOf(page, text); foreach (var x in (System.Collections.IEnumerable)Get("/api/estado").Data["previos"]) if ((int)x == id) return true; return false; }
     static string Slider(string page, string text) { var one = Json.Obj(Json.Obj(Get("/api/estado").Data, "niveles"), IdOf(page, text).ToString()); return Json.Str(one, "v") + "/" + Json.Str(one, "mudo"); }
+
+    // ---- Mando de juegos: las teclas se apuntan en control.log en vez de pulsarse
+    static void Pads()
+    {
+        Console.WriteLine("Mando de juegos");
+        string path = Path.Combine(Dir, "control.log"); File.Delete(path); var before = Config();
+        Func<string> log = () => File.Exists(path) ? File.ReadAllText(path).Trim() : "";
+        Func<string, string> hi = k => "{\"pin\":\"123456\",\"telefono\":\"" + Phone + "\",\"clave\":\"" + k + "\"}";
+        Func<string, bool> save = v => Change(c => { var one = Program.Items(Program.Items(c, "paginas")[0], "botones")[0]; one["texto"] = "Mando"; one["tipo"] = "mando"; one["valor"] = Json.Parse("{\"l\":" + v + "}")["l"]; });
+        try
+        {
+            Test("mando: sin su botón no se puede usar", () => { using (var s = new Seat(Port, "/api/mando", hi("x"), false)) return Until(3, () => s["error"] != ""); });
+            Test("mando: se rechazan controles que no valen", () => !save("[]") && !save("[\"izq:wasd\"]") && !save("[\"izq:wasd\",\"der:raton\",\"A:Nada\"]") && !save("[\"izq:wasd\",\"der:raton\",\"Q:A\"]") && !save("[\"izq:nada\",\"der:raton\"]") && !save("\"A:B\""));
+            string plain = "[\"izq:wasd\",\"der:raton\",\"A:Espacio\",\"B:Espacio\",\"RT:Clic\",\"X:\"]";
+            Test("mando: se guarda", () => save(plain));
+            string key = "";
+            Test("mando: el botón lo abre con sus controles", () => { var m = Json.Obj(Press("General", "Mando").Data, "mando"); key = Json.Str(m, "clave"); return key != "" && Json.Str(Json.Obj(m, "controles"), "A") == "Espacio"; });
+            using (var s = new Seat(Port, "/api/mando", hi(key), false))
+            {
+                Test("mando: aprieta, mantiene y suelta", () => { s.Send("+A"); s.Send("+A"); s.Send("+RT"); s.Send("-A"); s.Send("-RT"); return Until(3, () => log() == "+Espacio +Clic -Espacio -Clic"); });
+                Test("mando: el joystick pulsa y suelta sus direcciones", () => { File.Delete(path); s.Send("L1"); s.Send("L9"); s.Send("L8"); s.Send("L0"); return Until(3, () => log() == "+W +D -W -D"); });
+                Test("mando: dos botones con la misma tecla no se pisan", () => { File.Delete(path); s.Send("+A"); s.Send("+B"); s.Send("-A"); s.Send("m1,1"); s.Send("-B"); return Until(3, () => log() == "+Espacio m1,1 -Espacio"); });
+                Test("mando: mueve la cámara con límite y no hace caso de lo demás", () => { File.Delete(path); s.Send("+Z"); s.Send("+X"); s.Send("tHola"); s.Send("kWin"); s.Send("mx,1"); s.Send("m5000,-3"); return Until(3, () => log() == "m1000,-3"); });
+                Func<int[]> moved = () => { int x = 0, y = 0, c = 0; foreach (var w in log().Split(' ')) if (w.StartsWith("m")) { var p = w.Substring(1).Split(','); x += int.Parse(p[0]); y += int.Parse(p[1]); c++; } return new[] { x, y, c }; };
+                Test("mando: reparte la cámara en pasos sin perder nada", () => { File.Delete(path); s.Send("s24"); for (int i = 0; i < 25; i++) { s.Send("m40,-7"); Thread.Sleep(15); } Thread.Sleep(200); var m = moved(); s.Send("s0"); return m[0] == 1000 && m[1] == -175 && m[2] > 50; });
+                Test("mando: la cámara gira a su velocidad y para sola si el teléfono calla", () => { File.Delete(path); s.Send("v1000,0"); Thread.Sleep(800); var a = moved(); Thread.Sleep(300); var b = moved(); return a[0] > 250 && a[0] < 420 && a[2] > 30 && b[0] == a[0]; });
+                Test("mando: la cámara para al soltar", () => { File.Delete(path); s.Send("v1000,0"); Thread.Sleep(150); s.Send("v0,0"); Thread.Sleep(80); var a = moved(); Thread.Sleep(150); return a[0] > 50 && moved()[0] == a[0]; });
+                Test("mando: girar poco a poco aprieta a ratos, y a fondo del todo", () =>
+                {
+                    File.Delete(path); s.Send("g0"); s.Send("L1"); s.Send("g40"); Thread.Sleep(700); s.Send("g0"); s.Send("L0"); Thread.Sleep(100);
+                    string t = log(); int d = t.Split(' ').Count(w => w == "+D"), u = t.Split(' ').Count(w => w == "-D"); bool ok = d >= 4 && d <= 9 && u == d && t.Split(' ').Count(w => w == "+W") == 1 && !t.Contains("+A");
+                    File.Delete(path); s.Send("g-100"); Thread.Sleep(400); s.Send("gno"); return ok && Until(3, () => log() == "+A -A");
+                });
+                Test("mando: responde para medir la conexión", () => { s.Send("e12345"); return Until(3, () => s["eco"] == "12345"); });
+                Test("mando: contesta aunque le sigan llegando órdenes", () => { for (int i = 1; i <= 60; i++) { s.Send("+A"); s.Send("e" + (5000 + i)); s.Send("-A"); } return Until(4, () => s["eco"] == "5060"); });
+                Test("mando: si se corta, suelta todo", () => { File.Delete(path); s.Send("L1"); s.Send("+RT"); if (!Until(3, () => log() == "+W +Clic")) return false; s.Dispose(); return Until(7, () => log().Contains("-W") && log().Contains("-Clic")); });
+            }
+            Test("mando: se rechazan nombres, modos y teclas seguidas que no valen", () => { string b = "[\"izq:wasd\",\"der:raton\","; return !save(b + "\"nA:Un nombre larguísimo\"]") && !save(b + "\"fA:siempre\"]") && !save(b + "\"A:Q > Nada\"]") && !save(b + "\"A:Q >\"]") && !save(b + "\"A:Q>W>E>R>T>Y>U>I>O\"]") && !save(b + "\"r9:Q\"]") && !save(b + "\"r1:Circulo\"]") && !save(b + "\"juego:juego\"]") && !save(b + "\"juego:a\\b.exe\"]") && !save(b + "\"modo:otro\"]") && !save(b + "\"estilo:otro\"]"); });
+            Func<string, string> open = v => { save(v); return Json.Str(Json.Obj(Press("General", "Mando").Data, "mando"), "clave"); };
+            Test("mando: repite mientras se aprieta y suelta al final", () => { using (var s = new Seat(Port, "/api/mando", hi(open("[\"izq:wasd\",\"der:raton\",\"A:Clic\",\"fA:turbo\"]")), false)) { File.Delete(path); s.Send("+A"); Thread.Sleep(650); s.Send("-A"); Thread.Sleep(150); var l = log().Split(' '); int d = l.Count(w => w == "+Clic"); Thread.Sleep(200); return d >= 5 && d <= 9 && l.Count(w => w == "-Clic") == d && log().Split(' ').Length == l.Length; } });
+            Test("mando: varias teclas seguidas, en orden y sin acumular", () => { using (var s = new Seat(Port, "/api/mando", hi(open("[\"izq:wasd\",\"der:raton\",\"A:Q > Ctrl+E > Clic\"]")), false)) { File.Delete(path); s.Send("+A"); s.Send("-A"); s.Send("+A"); s.Send("-A"); Thread.Sleep(700); return log() == "+Q -Q +Ctrl+E -Ctrl+E +Clic -Clic"; } });
+            Test("mando: el círculo pulsa la opción elegida", () => { using (var s = new Seat(Port, "/api/mando", hi(open("[\"izq:wasd\",\"der:raton\",\"R3:Circulo\",\"r3:2\",\"nr3:Pistola\"]")), false)) { File.Delete(path); s.Send("+R3"); s.Send("-R3"); s.Send("+r3"); s.Send("-r3"); s.Send("+r4"); return Until(3, () => log() == "+2 -2"); } });
+            Test("mando: avisa si otro teléfono usa el mismo, y no al volver a entrar", () => { string k = open("[\"izq:wasd\",\"der:raton\",\"A:Q\"]"); using (var a = new Seat(Port, "/api/mando", hi(k), false)) { a.Send("e1"); if (!Until(3, () => a["eco"] == "1")) return false; using (var b = new Seat(Port, "/api/mando", hi(k), false)) { b.Send("e2"); if (!Until(3, () => b["eco"] == "2")) return false; } using (var c = new Seat(Port, "/api/mando", hi(k).Replace(Phone, Other), false)) return Until(3, () => c["aviso"].Contains("Otro teléfono")); } });
+            Test("mando: un joystick vacío no pulsa nada", () => { save("[\"izq:no\",\"der:no\",\"A:Espacio\"]"); var k = Json.Str(Json.Obj(Press("General", "Mando").Data, "mando"), "clave"); using (var t = new Seat(Port, "/api/mando", hi(k), false)) { File.Delete(path); t.Send("L1"); t.Send("m9,9"); t.Send("+A"); bool ok = Until(3, () => log() == "+Espacio"); return ok; } });
+            string fake = Path.Combine(Dir, "falso-xbox.txt");
+            Test("mando de Xbox: sin controlador, lo explica", () => { File.Delete(fake); save("[\"izq:wasd\",\"der:raton\",\"modo:xbox\"]"); return Press("General", "Mando").Body.Contains("controlador"); });
+            Test("mando de Xbox: botones, gatillos y joysticks graduales", () =>
+            {
+                File.WriteAllText(fake, "");
+                try
+                {
+                    string k = open("[\"izq:wasd\",\"der:raton\",\"modo:xbox\"]");
+                    using (var s = new Seat(Port, "/api/mando", hi(k), false))
+                    {
+                        File.Delete(path); s.Send("+A"); s.Send("+RT"); s.Send("l50,-100"); s.Send("r-100,0"); s.Send("-A"); s.Send("m5,5"); s.Send("L1");
+                        if (!Until(3, () => log() == "x1000,0,0,0,0,0,0 x1000,0,255,0,0,0,0 x1000,0,255,16383,32767,0,0 x1000,0,255,16383,32767,-32767,0 x0,0,255,16383,32767,-32767,0")) return false;
+                        s.Send("+Y"); if (!Until(3, () => s["vibra"] == "0" || s["vibra"] == "200")) return false; s.Dispose();
+                    }
+                    return Until(7, () => log().EndsWith("x0,0,0,0,0,0,0 xfuera"));
+                }
+                finally { File.Delete(fake); }
+            });
+            save(plain);
+            Test("mando: al quitar el botón deja de funcionar", () => { using (var s = new Seat(Port, "/api/mando", hi(key), false)) { File.Delete(path); s.Send("L1"); if (!Until(3, () => log() == "+W")) return false; save("[\"izq:flechas\",\"der:raton\"]"); s.Send("p"); return Until(4, () => log() == "+W -W"); } });
+        }
+        finally { File.Delete(path); Config(); Save(before); }
+    }
 
     // ---- Vídeo y música, con un reproductor inventado
     static void Films()

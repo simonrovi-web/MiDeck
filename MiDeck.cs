@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -127,6 +128,14 @@ static class Keys
             Thread.Sleep(30);
             for (int i = codes.Count - 1; i >= 0; i--) Send(codes[i], true);
         }
+    }
+
+    // Deja una tecla pulsada o la suelta, para el mando de juegos.
+    public static void Hold(string combo, bool down)
+    {
+        var codes = Parse(combo);
+        if (!down) codes.Reverse();
+        lock (Gate) foreach (var c in codes) Send(c, !down);
     }
 
     // Hace algo con Ctrl pulsado, como el zoom con la rueda.
@@ -3067,7 +3076,7 @@ static class HomeIcon
     static readonly int[] Sizes = { 70, 144, 150, 180, 192, 310, 512 };
     static readonly Dictionary<int, byte[]> made = new Dictionary<int, byte[]>();
 
-    public const string Manifest = "{\"name\":\"MiDeck\",\"short_name\":\"MiDeck\",\"lang\":\"es\",\"start_url\":\"/\",\"scope\":\"/\",\"display\":\"standalone\",\"background_color\":\"#000000\",\"theme_color\":\"#000000\",\"icons\":[" +
+    public const string Manifest = "{\"name\":\"MiDeck\",\"short_name\":\"MiDeck\",\"lang\":\"es\",\"start_url\":\"/\",\"scope\":\"/\",\"display\":\"fullscreen\",\"background_color\":\"#000000\",\"theme_color\":\"#000000\",\"icons\":[" +
         "{\"src\":\"/icono-192.png\",\"sizes\":\"192x192\",\"type\":\"image/png\",\"purpose\":\"any\"},{\"src\":\"/icono-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"any\"},{\"src\":\"/icono-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"maskable\"}]}";
 
     // Imagen para una ruta como /icono-192.png, o null si no existe ese tamaño.
@@ -5635,6 +5644,399 @@ class AtemForm : CornerForm
     }
 }
 
+// Mando de Xbox virtual, con el controlador ViGEmBus si el dueño lo ha instalado en Windows. Se habla con él directamente.
+class XPad : IDisposable
+{
+    public Action<int> Shake; // el juego hace vibrar el mando: fuerza de 0 a 255
+#if PRUEBA
+    static string Dir { get { return AppDomain.CurrentDomain.BaseDirectory; } }
+    public static bool Ready { get { return File.Exists(Path.Combine(Dir, "falso-xbox.txt")); } }
+    public XPad() { if (!Ready) throw new DeckException(Missing); }
+    public void Send(int buttons, int lt, int rt, int lx, int ly, int rx, int ry)
+    {
+        File.AppendAllText(Path.Combine(Dir, "control.log"), "x" + buttons.ToString("x") + "," + lt + "," + rt + "," + lx + "," + ly + "," + rx + "," + ry + " ");
+        if (Shake != null) Shake(buttons == 0x8000 ? 200 : 0);
+    }
+    public void Dispose() { File.AppendAllText(Path.Combine(Dir, "control.log"), "xfuera "); }
+#else
+    static Guid Bus = new Guid(0x96E42B22, 0xF5E9, 0x42F8, 0xB0, 0x43, 0xED, 0x0F, 0x93, 0x2F, 0x01, 0x4F);
+    [StructLayout(LayoutKind.Sequential)] struct Face { public int Size; public Guid Class; public int Flags; public IntPtr Extra; }
+    [DllImport("setupapi.dll")] static extern IntPtr SetupDiGetClassDevs(ref Guid g, IntPtr e, IntPtr w, int flags);
+    [DllImport("setupapi.dll")] static extern bool SetupDiEnumDeviceInterfaces(IntPtr set, IntPtr info, ref Guid g, int index, ref Face f);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode)] static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr set, ref Face f, IntPtr detail, int size, out int need, IntPtr info);
+    [DllImport("setupapi.dll")] static extern bool SetupDiDestroyDeviceInfoList(IntPtr set);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateFile(string name, uint access, int share, IntPtr sec, int how, uint flags, IntPtr t);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool DeviceIoControl(IntPtr h, uint code, byte[] i, int il, IntPtr o, int ol, out int n, IntPtr ov);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetOverlappedResult(IntPtr h, IntPtr ov, out int n, bool wait);
+    [DllImport("kernel32.dll")] static extern bool CancelIoEx(IntPtr h, IntPtr ov);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    static readonly IntPtr None = new IntPtr(-1);
+    readonly IntPtr bus; int serial; volatile bool over; Thread ear; byte[] last;
+
+    static string Find()
+    {
+        var set = SetupDiGetClassDevs(ref Bus, IntPtr.Zero, IntPtr.Zero, 0x12); if (set == None) return null; // presentes, por interfaz
+        try
+        {
+            var f = new Face(); f.Size = Marshal.SizeOf(typeof(Face));
+            if (!SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref Bus, 0, ref f)) return null;
+            int need; SetupDiGetDeviceInterfaceDetail(set, ref f, IntPtr.Zero, 0, out need, IntPtr.Zero); if (need < 8) return null;
+            var mem = Marshal.AllocHGlobal(need);
+            try { Marshal.WriteInt32(mem, IntPtr.Size == 8 ? 8 : 6); return SetupDiGetDeviceInterfaceDetail(set, ref f, mem, need, out need, IntPtr.Zero) ? Marshal.PtrToStringUni(new IntPtr(mem.ToInt64() + 4)) : null; }
+            finally { Marshal.FreeHGlobal(mem); }
+        }
+        finally { SetupDiDestroyDeviceInfoList(set); }
+    }
+
+    public static bool Ready { get { try { return Find() != null; } catch (Exception) { return false; } } }
+
+    // Cada petición lleva delante su tamaño y el número del mando. Con back, la respuesta vuelve en los mismos bytes.
+    bool Ask(uint code, byte[] b, bool back)
+    {
+        BitConverter.GetBytes(b.Length).CopyTo(b, 0);
+        using (var done = new ManualResetEvent(false))
+        {
+            var ov = Marshal.AllocHGlobal(64); var o = Marshal.AllocHGlobal(b.Length);
+            try
+            {
+                for (int i = 0; i < 64; i += 4) Marshal.WriteInt32(ov, i, 0);
+                Marshal.WriteIntPtr(ov, IntPtr.Size == 8 ? 24 : 16, done.SafeWaitHandle.DangerousGetHandle());
+                int n; var pin = GCHandle.Alloc(b, GCHandleType.Pinned);
+                try
+                {
+                    if (!DeviceIoControl(bus, code, b, b.Length, back ? o : IntPtr.Zero, back ? b.Length : 0, out n, ov) && (Marshal.GetLastWin32Error() != 997 || !GetOverlappedResult(bus, ov, out n, true))) return false;
+                }
+                finally { pin.Free(); }
+                if (back) Marshal.Copy(o, b, 0, b.Length);
+                return true;
+            }
+            finally { Marshal.FreeHGlobal(ov); Marshal.FreeHGlobal(o); }
+        }
+    }
+
+    byte[] Mail(int size) { var b = new byte[size]; BitConverter.GetBytes(serial).CopyTo(b, 4); return b; }
+
+    public XPad()
+    {
+        string path = Find(); if (path == null) throw new DeckException(Missing);
+        bus = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0xE0000080, IntPtr.Zero);
+        if (bus == None) throw new DeckException("Windows no deja usar el mando de Xbox virtual. Reinicia el PC.");
+        serial = 1; // en esta petición, ese sitio lleva la versión del protocolo
+        bool ok = Ask(0x2AA00C, Mail(8), false);
+        if (ok) { ok = false; for (serial = 1; serial <= 64 && !ok; serial++) if (Ask(0x2AA004, Mail(16), false)) { ok = true; break; } }
+        if (!ok) { CloseHandle(bus); throw new DeckException("No se pudo crear el mando de Xbox virtual. Puede que haya demasiados mandos."); }
+        Ask(0x2AA010, Mail(8), false); // espera a que Windows lo reconozca; las versiones antiguas no lo tienen
+        ear = new Thread(delegate()
+        {
+            while (!over)
+            {
+                var b = Mail(12);
+                if (!Ask(0x2AE804, b, true)) { if (over) return; Thread.Sleep(300); continue; }
+                var s = Shake; if (s != null) s(Math.Max(b[8], b[9]));
+            }
+        }) { IsBackground = true }; ear.Start();
+    }
+
+    public void Send(int buttons, int lt, int rt, int lx, int ly, int rx, int ry)
+    {
+        var b = Mail(20); BitConverter.GetBytes((ushort)buttons).CopyTo(b, 8); b[10] = (byte)lt; b[11] = (byte)rt;
+        BitConverter.GetBytes((short)lx).CopyTo(b, 12); BitConverter.GetBytes((short)ly).CopyTo(b, 14); BitConverter.GetBytes((short)rx).CopyTo(b, 16); BitConverter.GetBytes((short)ry).CopyTo(b, 18);
+        if (last != null && last.SequenceEqual(b)) return;
+        last = (byte[])b.Clone(); Ask(0x2AA808, b, false);
+    }
+
+    public void Dispose()
+    {
+        if (over) return; over = true; Shake = null;
+        Ask(0x2AA008, Mail(8), false); CancelIoEx(bus, IntPtr.Zero);
+        if (ear.Join(2000)) CloseHandle(bus);
+    }
+#endif
+    const string Missing = "Falta el controlador del mando de Xbox en este PC. El editor explica cómo instalarlo.";
+}
+
+// Mando de juegos: el teléfono manda qué botones aprieta y aquí se convierten en teclas y ratón, que entiende cualquier juego de PC.
+// Solo puede pulsar las teclas que el dueño eligió en el editor.
+class Gamepad
+{
+    static readonly string[] Names = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "VISTA", "MENU", "ARR", "ABA", "IZQ", "DER" };
+    static readonly string[] Clicks = { "Clic", "ClicDer", "ClicCentral", "RuedaArriba", "RuedaAbajo" };
+    static readonly string[][] Sticks = { new[] { "W", "S", "A", "D" }, new[] { "Arriba", "Abajo", "Izquierda", "Derecha" } };
+    [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, int data, UIntPtr extra);
+
+    readonly Dictionary<string, string> map;
+    readonly HashSet<string> on = new HashSet<string>();               // botones del mando apretados
+    readonly Dictionary<string, int> down = new Dictionary<string, int>(); // dos botones pueden compartir tecla
+
+    // El movimiento llega a golpes, al ritmo de la Wi-Fi. Un hilo lo reparte en pasos pequeños para que la cámara no dé tirones.
+    readonly object gate = new object();
+    readonly AutoResetEvent wake = new AutoResetEvent(false);
+    Thread hand; bool over, steer;
+    double px, py, left, soft;           // lo que falta por mover, en cuántos milisegundos, y la suavidad elegida
+    double vx, vy, nx, ny, fx, fy;       // velocidad pedida y actual en puntos por segundo, y la fracción de punto pendiente
+    int turn; double beat;               // dirección gradual, de -100 a 100
+    long told;                           // cuándo se repitió la velocidad: si el teléfono calla, la cámara se para
+    static readonly Stopwatch Clock = Stopwatch.StartNew();
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+    [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
+    [DllImport("kernel32.dll")] static extern bool SetProcessInformation(IntPtr process, int what, uint[] data, int size);
+
+    // Disparo repetido y teclas seguidas
+    readonly Dictionary<string, double> rapid = new Dictionary<string, double>();
+    readonly HashSet<string> firing = new HashSet<string>();
+    readonly Queue<KeyValuePair<string, bool>> line = new Queue<KeyValuePair<string, bool>>(); double gap;
+    // Mando de Xbox: bits de cada botón en el orden de Names; los gatillos van aparte.
+    static readonly int[] Bits = { 0x1000, 0x2000, 0x4000, 0x8000, 0x100, 0x200, 0, 0, 0x40, 0x80, 0x20, 0x10, 1, 2, 4, 8 };
+    readonly XPad pad; readonly int[] axes = new int[4]; int bits, lt, rt;
+    public Action<int> Shake { set { if (pad != null) pad.Shake = value; } }
+    public bool Xbox { get { return pad != null; } }
+
+    public Gamepad(object value) { map = Read(value); if (Get("modo") == "xbox") pad = new XPad(); }
+
+    string Get(string k) { string v; return map.TryGetValue(k, out v) ? v : ""; }
+    void Report() { pad.Send(bits, lt, rt, axes[0], axes[1], axes[2], axes[3]); }
+
+    bool Busy { get { return left > 0 || vx != 0 || vy != 0 || turn != 0 || rapid.Count > 0 || line.Count > 0; } }
+
+    void Stir()
+    {
+        if (hand == null) { hand = new Thread(Run) { IsBackground = true, Priority = ThreadPriority.AboveNormal }; hand.Start(); }
+        wake.Set();
+    }
+
+    void Run()
+    {
+        // Windows 11 frena los relojes de los programas sin ventana a la vista: se le pide que aquí no.
+        try { SetProcessInformation(Process.GetCurrentProcess().Handle, 4, new uint[] { 1, 5, 0 }, 12); } catch (Exception) { }
+        timeBeginPeriod(1);
+        try
+        {
+            bool busy = false; double last = 0;
+            while (true)
+            {
+                wake.WaitOne(busy ? 4 : -1);
+                double now = Clock.Elapsed.TotalMilliseconds, dt = busy ? Math.Min(30, now - last) : 4; last = now;
+                lock (gate) { if (over) return; Step(dt); busy = Busy; }
+            }
+        }
+        finally { timeEndPeriod(1); }
+    }
+
+    void Step(double dt)
+    {
+        if (left > 0)
+        {
+            double part = Math.Min(1, dt / left); left -= dt;
+            fx += px * part; fy += py * part; px -= px * part; py -= py * part;
+        }
+        if (vx != 0 || vy != 0)
+        {
+            if (Clock.ElapsedMilliseconds - told > 350) vx = vy = nx = ny = 0;
+            double ease = Math.Min(1, dt / 25); nx += (vx - nx) * ease; ny += (vy - ny) * ease;
+            fx += nx * dt / 1000; fy += ny * dt / 1000;
+        }
+        // Al repartir quedan restos como 0,9999: sin este margen se perdería un punto.
+        int x = (int)(fx + Math.Sign(fx) * 1e-6), y = (int)(fy + Math.Sign(fy) * 1e-6); fx -= x; fy -= y; Move(x, y);
+        // Diez veces por segundo, la mitad del tiempo apretado: más deprisa, muchos juegos se saltan pulsaciones.
+        foreach (var id in new List<string>(rapid.Keys)) { rapid[id] = (rapid[id] + dt) % 100; Fire(id, rapid[id] < 50); }
+        gap -= dt;
+        if (line.Count > 0 && gap <= 0) { var one = line.Dequeue(); Set(one.Key, one.Value); gap = 40; }
+        if (turn != 0)
+        {
+            // Una tecla está apretada o no: para girar un poco se aprieta parte del tiempo.
+            beat = (beat + dt) % 100; bool on = Math.Abs(turn) >= 90 || beat < Math.Abs(turn);
+            Side(on ? turn : 0);
+        }
+    }
+
+    void Side(int way) { var keys = Sticks[map["izq"] == "wasd" ? 0 : 1]; Button("L2", keys[2], way < 0); Button("L3", keys[3], way > 0); }
+
+    static void Move(int x, int y)
+    {
+        if (x == 0 && y == 0) return;
+#if PRUEBA
+        File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control.log"), "m" + x + "," + y + " ");
+#else
+        mouse_event(1, x, y, 0, UIntPtr.Zero);
+#endif
+    }
+
+    static bool Pair(string a, int top, out int x, out int y)
+    {
+        var p = a.Split(','); x = y = 0;
+        if (p.Length != 2 || !int.TryParse(p[0], out x) || !int.TryParse(p[1], out y)) return false;
+        x = Math.Max(-top, Math.Min(top, x)); y = Math.Max(-top, Math.Min(top, y)); return true;
+    }
+
+    static Dictionary<string, string> Read(object value)
+    {
+        var list = value as System.Collections.IEnumerable; var res = new Dictionary<string, string>();
+        if (list == null || value is string) throw new DeckException("elige los controles del mando");
+        foreach (var o in list)
+        {
+            string s = o as string ?? ""; int i = s.IndexOf(':'); if (i < 1) throw new DeckException("un control del mando no es válido");
+            string k = s.Substring(0, i), v = s.Substring(i + 1);
+            if (res.ContainsKey(k)) throw new DeckException("un control del mando está repetido");
+            if (k == "izq") { if (v != "wasd" && v != "flechas" && v != "no") throw new DeckException("elige las teclas del joystick izquierdo"); }
+            else if (k == "der") { if (v != "raton" && v != "flechas" && v != "wasd" && v != "no") throw new DeckException("elige qué hace el joystick derecho"); }
+            else if (k == "juego") { if (v != "" && (v.Length > 80 || !v.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || v.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) throw new DeckException("escribe el programa del juego, como juego.exe"); }
+            else if (k == "estilo") { if (v != "" && v != "volante") throw new DeckException("ese estilo de mando no existe"); }
+            else if (k == "modo") { if (v != "" && v != "xbox") throw new DeckException("ese tipo de mando no existe"); }
+            else if (k[0] == 'n' && IsKey(k.Substring(1))) { if (v.Length > 14) throw new DeckException("los nombres de los controles tienen 14 letras como mucho"); }
+            else if (k[0] == 'f' && Array.IndexOf(Names, k.Substring(1)) >= 0) { if (v != "" && v != "fijo" && v != "turbo") throw new DeckException("elige cómo funciona el botón"); }
+            else if (!IsKey(k)) throw new DeckException("un control del mando no es válido");
+            else if (v == "Circulo") { if (k[0] == 'r') throw new DeckException("el círculo no puede abrir otro círculo"); }
+            else foreach (var one in Steps(v)) if (one != "" && Array.IndexOf(Clicks, one) < 0) Keys.Parse(one);
+            res[k] = v;
+        }
+        if (!res.ContainsKey("izq") || !res.ContainsKey("der")) throw new DeckException("elige los controles del mando");
+        return res;
+    }
+
+    // Los ocho huecos del círculo de opciones se llaman r1 a r8.
+    static bool IsKey(string k) { return Array.IndexOf(Names, k) >= 0 || (k.Length == 2 && k[0] == 'r' && k[1] >= '1' && k[1] <= '8'); }
+
+    // Varias teclas seguidas: "Q > E > Ctrl+R".
+    static string[] Steps(string v)
+    {
+        if (v.IndexOf('>') < 0) return new[] { v };
+        var p = v.Split('>').Select(x => x.Trim()).ToArray();
+        if (p.Length > 8 || p.Any(x => x == "")) throw new DeckException("las teclas seguidas se escriben como Q > E > R, ocho como mucho");
+        return p;
+    }
+
+    // Mando que se abre solo con el programa que está delante: el número de su botón, o -1.
+    public static int For(List<Dictionary<string, object>> buttons)
+    {
+        string exe = null;
+        for (int i = 0; i < buttons.Count; i++)
+        {
+            object v; if (Json.Str(buttons[i], "tipo") != "mando" || !buttons[i].TryGetValue("valor", out v) || !(v is System.Collections.IEnumerable) || v is string) continue;
+            foreach (var o in (System.Collections.IEnumerable)v)
+            {
+                string s = o as string; if (s == null || !s.StartsWith("juego:") || s.Length < 7) continue;
+                if (exe == null) exe = Front.Exe();
+                if (string.Equals(s.Substring(6), exe, StringComparison.OrdinalIgnoreCase)) return i;
+            }
+        }
+        return -1;
+    }
+
+    public static void Check(object value) { Read(value); }
+    public static string Key(object value) { return Program.Hash(Json.Write(value)); }
+
+    // Lo que necesita el teléfono para dibujarlo.
+    public static object Open(Dictionary<string, object> b)
+    {
+        object v; b.TryGetValue("valor", out v);
+        string kind; if (Read(v).TryGetValue("modo", out kind) && kind == "xbox" && !XPad.Ready) throw new DeckException("Falta el controlador del mando de Xbox en este PC. El editor explica cómo instalarlo.");
+        var d = new Dictionary<string, object>(); foreach (var k in Read(v)) d[k.Key] = k.Value;
+        return new Dictionary<string, object> { { "mando", new Dictionary<string, object> { { "clave", Key(v) }, { "titulo", Json.Str(b, "texto") }, { "controles", d } } } };
+    }
+
+    void Set(string what, bool press)
+    {
+        if (string.IsNullOrEmpty(what)) return;
+        if (what[0] == '@')
+        {
+            string b = what.Substring(1);
+            if (b == "LT") lt = press ? 255 : 0; else if (b == "RT") rt = press ? 255 : 0;
+            else { int bit = Bits[Array.IndexOf(Names, b)]; bits = press ? bits | bit : bits & (-1 ^ bit); }
+            Report(); return;
+        }
+        int n; down.TryGetValue(what, out n);
+        n = press ? n + 1 : n - 1; if (n < 0) return;
+        down[what] = n;
+        if (press ? n != 1 : n != 0) return;
+#if PRUEBA
+        File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control.log"), (press ? "+" : "-") + what + " "); // las pruebas no pulsan nada
+#else
+        if (what == "Clic") mouse_event(press ? 2u : 4u, 0, 0, 0, UIntPtr.Zero);
+        else if (what == "ClicDer") mouse_event(press ? 8u : 16u, 0, 0, 0, UIntPtr.Zero);
+        else if (what == "ClicCentral") mouse_event(press ? 0x20u : 0x40u, 0, 0, 0, UIntPtr.Zero);
+        else if (what.StartsWith("Rueda")) { if (press) mouse_event(0x800, 0, 0, what == "RuedaArriba" ? 120 : -120, UIntPtr.Zero); }
+        else Keys.Hold(what, press);
+#endif
+    }
+
+    void Button(string id, string what, bool press) { if (press ? on.Add(id) : on.Remove(id)) Set(what, press); }
+
+    void Fire(string id, bool press) { if (press ? firing.Add(id) : firing.Remove(id)) Set(What(id), press); }
+    string What(string id) { return pad != null ? "@" + id : Get(id); }
+
+    void Tap(string id, bool press)
+    {
+        string what = What(id);
+        if (what.IndexOf('>') > 0)
+        {
+            // Repetirlo antes de que acabe no lo acumula.
+            if (press && on.Add(id)) { if (line.Count == 0) { foreach (var k in Steps(what)) { line.Enqueue(new KeyValuePair<string, bool>(k, true)); line.Enqueue(new KeyValuePair<string, bool>(k, false)); } gap = 0; Stir(); } }
+            else if (!press) on.Remove(id);
+        }
+        else if (Get("f" + id) == "turbo")
+        {
+            if (press && !rapid.ContainsKey(id)) { rapid[id] = 0; Fire(id, true); Stir(); }
+            else if (!press && rapid.Remove(id)) Fire(id, false);
+        }
+        else Button(id, what, press);
+    }
+
+    // +A apretar, -A soltar, L5 y R5 direcciones de cada joystick (1 arriba, 2 abajo, 4 izquierda, 8 derecha), m mover la cámara, v girarla a una velocidad,
+    // s milisegundos en que se reparte cada movimiento, g dirección gradual (gno la quita), 0 soltar todo.
+    public void Take(string t) { if (t != "") lock (gate) Do(t); }
+
+    void Do(string t)
+    {
+        string a = t.Substring(1); int n;
+        if (t[0] == '+' || t[0] == '-')
+        {
+            if (pad != null ? Array.IndexOf(Names, a) >= 0 : IsKey(a) && Get(a) != "Circulo") Tap(a, t[0] == '+');
+        }
+        else if (t == "0") Free();
+        else if (pad != null)
+        {
+            // Joysticks de verdad: de -100 a 100, con el eje vertical hacia arriba.
+            int x, y; if ((t[0] != 'l' && t[0] != 'r') || !Pair(a, 100, out x, out y)) return;
+            int i = t[0] == 'l' ? 0 : 2; axes[i] = x * 32767 / 100; axes[i + 1] = -y * 32767 / 100; Report();
+        }
+        else if ((t[0] == 'L' || t[0] == 'R') && int.TryParse(a, out n))
+        {
+            string set = map[t[0] == 'L' ? "izq" : "der"]; if (set == "raton" || set == "no") return;
+            var keys = Sticks[set == "wasd" ? 0 : 1];
+            for (int i = 0; i < (steer && t[0] == 'L' ? 2 : 4); i++) Button(t[0].ToString() + i, keys[i], (n & 1 << i) != 0);
+        }
+        else if (t[0] == 'm' && map["der"] == "raton")
+        {
+            int x, y; if (!Pair(a, 1000, out x, out y)) return;
+            if (soft <= 0) Move(x, y); else { px += x; py += y; left = soft; Stir(); }
+        }
+        else if (t[0] == 'v' && map["der"] == "raton")
+        {
+            int x, y; if (!Pair(a, 20000, out x, out y)) return;
+            vx = x; vy = y; told = Clock.ElapsedMilliseconds; if (x == 0 && y == 0) nx = ny = 0; else Stir();
+        }
+        else if (t[0] == 's' && int.TryParse(a, out n)) soft = Math.Max(0, Math.Min(40, n));
+        else if (t[0] == 'g' && map["izq"] != "no")
+        {
+            bool was = steer; steer = int.TryParse(a, out n); if (!steer && !was) return;
+            int before = turn; turn = steer ? Math.Max(-100, Math.Min(100, n)) : 0;
+            if (turn == 0) Side(0); else { if (Math.Sign(before) != Math.Sign(turn)) { beat = 0; Side(turn); } Stir(); }
+        }
+    }
+
+    public void Free()
+    {
+        lock (gate)
+        {
+            px = py = left = vx = vy = nx = ny = fx = fy = 0; turn = 0; on.Clear(); rapid.Clear(); firing.Clear(); line.Clear();
+            if (pad != null) { bits = lt = rt = 0; Array.Clear(axes, 0, 4); Report(); return; }
+            foreach (var k in new List<string>(down.Keys)) if (down[k] > 0) { down[k] = 1; Set(k, false); }
+        }
+    }
+
+    public void End() { lock (gate) { if (over) return; over = true; Free(); } wake.Set(); if (pad != null) pad.Dispose(); }
+}
+
 // Ventanas abiertas, como en Alt+Tab, para cambiar entre ellas desde el teléfono.
 static class Wins
 {
@@ -6619,7 +7021,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "6.5.0";
+    public const string Version = "7.0.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -7651,6 +8053,7 @@ static class Program
         if (t == "contador") { Counters.Check(v); return; }
         if (t == "momento") { Moments.Check(v); return; }
         if (t == "video") { Player.Check(v); return; }
+        if (t == "mando") { Gamepad.Check(value); return; }
         if (t == "chat") { Chat.Check(v); return; }
         if (t == "nivel") { Level.Check(v); return; }
         if (t == "nota")
@@ -7672,7 +8075,7 @@ static class Program
                 string kind, arg; Macros.Split(s, out kind, out arg);
                 if (kind == "esperarobs") continue;
                 if (kind == "macro") throw new DeckException("una macro no puede contener otra");
-                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "luz" || kind == "presentador" || kind == "puesto" || kind == "intercom" || kind == "escaleta" || kind == "rotulos" || kind == "inicio" || kind == "realizacion" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "video" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
+                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "luz" || kind == "presentador" || kind == "puesto" || kind == "intercom" || kind == "escaleta" || kind == "rotulos" || kind == "inicio" || kind == "realizacion" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "video" || kind == "mando" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
                 if (kind != "esperar") { CheckAction(kind, arg); continue; }
                 if (!int.TryParse(arg, out ms) || ms < 0 || ms > Macros.MostWait || (wait += ms) > Macros.MostWait) throw new DeckException("las esperas deben sumar como mucho 60 segundos");
             }
@@ -7863,6 +8266,7 @@ static class Program
             return Json.Write(new Dictionary<string, object> { { "abierto", Voice.On }, { "nivel", Voice.Level }, { "fallo", Voice.Failed } });
         }
         if (r.Method == "GET" && r.Path == "/api/editor/dispositivos") return Json.Write(new Dictionary<string, object> { { "salidas", Endpoints.List(false) }, { "micros", Endpoints.List(true) } });
+        if (r.Method == "GET" && r.Path == "/api/editor/mando") return Json.Write(new Dictionary<string, object> { { "xbox", XPad.Ready } });
         if (r.Method == "GET" && r.Path == "/api/editor/ventanas") return Json.Write(Front.Open());
         if (r.Method == "POST" && r.Path == "/api/editor/icono")
             return Json.Write(new Dictionary<string, object> { { "png", Icons.Get(r.Body) } });
@@ -7998,7 +8402,7 @@ static class Program
         else if (t == "energia") Power.Toggle(v);
         else if (t == "tiempo") throw new DeckException("El temporizador se inicia desde el teléfono");
         else if (t == "nivel") Level.Toggle(v);
-        else if (t == "raton" || t == "revisar" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "luz" || t == "presentador" || t == "puesto" || t == "intercom" || t == "escaleta" || t == "rotulos" || t == "ventanas" || t == "control" || t == "enviar" || t == "nota" || t == "chat" || t == "carpeta" || t == "info") throw new DeckException("Esta función se abre desde el teléfono");
+        else if (t == "raton" || t == "mando" || t == "revisar" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "luz" || t == "presentador" || t == "puesto" || t == "intercom" || t == "escaleta" || t == "rotulos" || t == "ventanas" || t == "control" || t == "enviar" || t == "nota" || t == "chat" || t == "carpeta" || t == "info") throw new DeckException("Esta función se abre desde el teléfono");
         else if (t == "visor") throw new DeckException("El visor se abre desde el teléfono");
         else throw new DeckException("Tipo de botón desconocido: " + t);
     }
@@ -8172,7 +8576,7 @@ static class Program
                     if (name == "range") r.Range = val;
                     if (name == "content-length") int.TryParse(val, out len);
                 }
-                if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/midi" || r.Path == "/api/obs/sonido" || r.Path == "/api/puesto" || r.Path == "/api/voz")) { Live(client, s, net, r, key, origin); return; }
+                if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/mando" || r.Path == "/api/midi" || r.Path == "/api/obs/sonido" || r.Path == "/api/puesto" || r.Path == "/api/voz")) { Live(client, s, net, r, key, origin); return; }
                 int max = r.Local ? 1 << 20 : r.Path == "/api/enviar/texto" ? 1 << 17 : 4096;
                 // Las fotos se leen después de comprobar el permiso, y van directas al disco.
                 if (r.Method == "POST" && (r.Path == "/api/enviar/foto" || (r.Local && r.Path.StartsWith("/api/editor/sonido/")))) { r.Input = s; r.Left = Math.Max(0, len); client.ReceiveTimeout = 15000; }
@@ -8253,6 +8657,7 @@ static class Program
             string phone = Enter(r, ref code);
             if (phone != "") Phones.Opened(phone, client);
             if (r.Path == "/api/raton") { Touch(s); return; }
+            if (r.Path == "/api/mando") { Play(s, net, Json.Str(q, "clave"), Json.Str(q, "telefono")); return; }
             if (r.Path == "/api/midi") { Midi(s, Json.Str(q, "puerto")); return; }
             if (r.Path == "/api/obs/sonido")
             {
@@ -8478,6 +8883,44 @@ static class Program
         }
     }
 
+    static object PadOf(string key)
+    {
+        foreach (var b in Buttons())
+            foreach (var a in new[] { b, Hold(b) })
+            {
+                object v;
+                if (Json.Str(a, "tipo") == "mando" && a.TryGetValue("valor", out v) && Gamepad.Key(v) == key) return v;
+            }
+        return null;
+    }
+
+    static readonly List<string[]> Players = new List<string[]>(); // qué mando tiene abierto cada teléfono
+
+    static void Play(Stream s, Stream net, string key, string phone)
+    {
+        var v = PadOf(key); var cfg = Config;
+        if (v == null) throw new DeckException("Ese mando ha cambiado. Ciérralo y ábrelo otra vez.");
+        var pad = new Gamepad(v); var me = new[] { key, phone }; bool shared; var gate = new object();
+        Action<string> tell = m => { lock (gate) SendFrame(net, 1, Encoding.UTF8.GetBytes(m)); };
+        lock (Players) { shared = !pad.Xbox && Players.Any(p => p[0] == key && p[1] != phone); Players.Add(me); }
+        try
+        {
+            if (shared) tell("{\"aviso\":\"Otro teléfono usa este mismo mando. Para jugar dos, abre en cada uno un mando con teclas distintas.\"}");
+            pad.Shake = n => { try { tell("{\"vibra\":" + n + "}"); } catch (IOException) { } catch (ObjectDisposedException) { } };
+            while (true)
+            {
+                int op; string t = Encoding.UTF8.GetString(ReadFrame(s, out op));
+                if (op == 8) return;
+                if (cfg != Config) { cfg = Config; if (PadOf(key) == null) return; }
+                if (op != 1) continue;
+                long mark; // el teléfono mide cuánto tarda en ir y volver
+                if (t.StartsWith("e") && long.TryParse(t.Substring(1), out mark)) tell("{\"eco\":" + mark + "}");
+                else pad.Take(t);
+            }
+        }
+        finally { lock (Players) Players.Remove(me); pad.End(); } // si se corta, no deja ninguna tecla pulsada
+    }
+
     static void SendFrame(Stream net, int op, byte[] d)
     {
         int h = d.Length < 126 ? 2 : d.Length < 65536 ? 4 : 10;
@@ -8644,7 +9087,7 @@ static class Program
                 object raw; b.TryGetValue("valor", out raw);
                 act.Add(t == "microfono" ? mic : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "mensaje" ? Stage.On(Json.Str(b, "valor")) : t == "intercom" ? Crew.Calling : t == "escaleta" ? Rundown.On(b) : t == "rotulos" ? Graphic.On(raw) : t == "logo" ? Graphic.LogoOn : t == "inicio" ? Graphic.Left(Json.Str(b, "valor")) >= 0 : t == "realizacion" ? Director.On(Json.Str(b, "valor")) : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
             }
-            return Json.Write(new Dictionary<string, object> { { "version", PanelVersion }, { "obs", Obs.Connected }, { "atem", Atem.Address == "" ? null : (object)Atem.Connected }, { "avisos", Warnings() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "niveles", levels }, { "previos", next }, { "pagina", AutoPage() },
+            return Json.Write(new Dictionary<string, object> { { "version", PanelVersion }, { "obs", Obs.Connected }, { "atem", Atem.Address == "" ? null : (object)Atem.Connected }, { "avisos", Warnings() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "niveles", levels }, { "previos", next }, { "pagina", AutoPage() }, { "mando", Gamepad.For(Buttons()) },
                 { "volumen", vol }, { "silencio", mute }, { "cpu", Sys.Cpu }, { "ram", Sys.Ram() },
                 { "hora", DateTime.Now.ToString("HH:mm") }, { "fecha", DateTime.Now.ToString("dddd, d 'de' MMMM", Spanish) }, { "media", Media.State() } });
         }
@@ -8924,6 +9367,7 @@ static class Program
             if (Json.Str(act, "tipo") == "enviar") return "{\"enviar\":true}";
             if (Json.Str(act, "tipo") == "carpeta") return Json.Write(new Dictionary<string, object> { { "carpeta", Folder(Pages(), act) } });
             if (Json.Str(act, "tipo") == "energia") return Json.Write(new Dictionary<string, object> { { "mensaje", Power.Toggle(v as string ?? "") } });
+            if (Json.Str(act, "tipo") == "mando") return Json.Write(Gamepad.Open(act));
             if (Json.Str(act, "tipo") == "raton") return "{\"raton\":true}";
             if (Json.Str(act, "tipo") == "visor") return Json.Write(new Dictionary<string, object> { { "visor", v as string ?? "" } });
             Run(Json.Str(act, "tipo"), v);
