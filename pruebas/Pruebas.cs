@@ -49,7 +49,7 @@ class Pruebas
             deck.OutputDataReceived += delegate { }; deck.BeginOutputReadLine();
             if (!Until(10, () => Get("/api/botones").Code == 200)) { Test("MiDeck se abre", () => false); return End(); }
             if (atem) { WithAtem(); return End(); }
-            Access(); Settings(); BackUps(); Favourites(); WithObs(); Diaries();
+            Access(); Settings(); BackUps(); Favourites(); Films(); WithObs(); Diaries();
             other.WaitForExit();
             var sum = Regex.Match(said, "(\\d+) bien, (\\d+) mal"); Console.Write(sum.Success ? said.Substring(0, sum.Index).TrimEnd() + "\r\n" : said);
             if (sum.Success) { good += int.Parse(sum.Groups[1].Value); bad += int.Parse(sum.Groups[2].Value); } else Test("las pruebas del ATEM terminan", () => false);
@@ -87,7 +87,7 @@ class Pruebas
     static string FirstConfig; const string Other = "fedcba98765432100123456789abcdef";
     static void Prepare()
     {
-        foreach (string f in new[] { "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt", "control.log", "config.respaldo.json", "contadores.json" }) File.Delete(Path.Combine(Dir, f));
+        foreach (string f in new[] { "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt", "control.log", "config.respaldo.json", "contadores.json", "capitulos.json", "falso-media.txt" }) File.Delete(Path.Combine(Dir, f));
         if (Directory.Exists(Path.Combine(Dir, "copias"))) foreach (string f in Directory.GetFiles(Path.Combine(Dir, "copias"), "????-??-??.json")) File.Delete(f);
         Func<string, string> print = p => { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(p))).Replace("-", "").ToLowerInvariant(); };
         File.WriteAllText(Path.Combine(Dir, "pin.txt"), "123456");
@@ -138,6 +138,53 @@ class Pruebas
     static bool Lit(string page, string text) { return (bool)At("activos", IdOf(page, text)); }
     static bool Next(string page, string text) { int id = IdOf(page, text); foreach (var x in (System.Collections.IEnumerable)Get("/api/estado").Data["previos"]) if ((int)x == id) return true; return false; }
     static string Slider(string page, string text) { var one = Json.Obj(Json.Obj(Get("/api/estado").Data, "niveles"), IdOf(page, text).ToString()); return Json.Str(one, "v") + "/" + Json.Str(one, "mudo"); }
+
+    // ---- Vídeo y música, con un reproductor inventado
+    static void Films()
+    {
+        Console.WriteLine("Vídeo y música");
+        string film = Path.Combine(Dir, "falso-media.txt"); var before = Config();
+        Action<string> put = t => File.WriteAllText(film, t);
+        Func<string, string, Answer> ask = (what, v) => Post("/api/media/orden", "{\"que\":\"" + what + "\",\"valor\":\"" + v + "\"}");
+        Func<string, string> now = k => Json.Str(Get("/api/media").Data, k);
+        Func<int> pos = () => int.Parse(now("pos"));
+        put("Uno|300");
+        try
+        {
+            Test("vídeo: se ve lo que suena, cuánto dura y que se puede mover", () => Until(4, () => now("titulo") == "Uno" && now("dur") == "300" && now("mover") == "True"));
+            Test("vídeo: va a un punto y salta adelante y atrás", () => ask("mover", "100").Code == 200 && pos() >= 100 && pos() <= 102 && ask("saltar", "10").Code == 200 && pos() >= 110 && pos() <= 113 && ask("saltar", "-60").Code == 200 && pos() >= 50 && pos() <= 54);
+            Test("vídeo: no se sale por los extremos", () => ask("saltar", "-3600").Code == 200 && pos() <= 1 && ask("mover", "9999").Code == 200 && pos() >= 298);
+            Test("vídeo: rechaza órdenes raras", () => ask("mover", "x").Code == 400 && ask("nada", "1").Code == 400 && ask("parar", "9999").Code == 400 && ask("youtube", "borrar").Code == 400 && ask("fuente", "otra").Code == 400);
+            Test("vídeo: repite el tramo marcado hasta quitarlo", () =>
+            {
+                ask("mover", "50"); if (ask("tramo", "desde").Code != 200 || now("desde") != "50") return false;
+                if (ask("tramo", "hasta").Code != 400) return false; // el final no puede ir en el mismo sitio
+                ask("mover", "53"); if (ask("tramo", "hasta").Code != 200 || now("hasta") != "53") return false;
+                if (!Until(2, () => pos() <= 51)) return false;
+                if (!Until(5, () => pos() >= 52) || !Until(3, () => pos() <= 51)) return false;
+                ask("tramo", "quitar"); return now("desde") == "-1" && Until(6, () => pos() >= 55);
+            });
+            Test("vídeo: para al terminar, y un anuncio de otra duración no cuenta", () =>
+            {
+                ask("mover", "100"); if (ask("parar", "-1").Code != 200 || now("alfin") != "True") return false;
+                put("Uno|4"); if (!Until(2, () => now("dur") == "4") || !Until(6, () => pos() == 4) || now("suena") != "True") return false;
+                put("Uno|300"); if (!Until(2, () => now("dur") == "300") || now("alfin") != "True") return false;
+                ask("mover", "297"); return Until(4, () => now("suena") == "False") && now("alfin") == "False" && pos() >= 298;
+            });
+            Test("vídeo: al cambiar de vídeo se olvida el tramo", () => { ask("mover", "20"); ask("tramo", "desde"); put("Dos|200"); return Until(3, () => now("titulo") == "Dos") && now("desde") == "-1"; });
+            Test("vídeo: la parada por minutos se pone y se quita", () => ask("parar", "15").Code == 200 && int.Parse(now("parar")) > 890 && ask("parar", "0").Code == 200 && now("parar") == "-1");
+            Test("vídeo: sus botones se guardan y funcionan", () =>
+            {
+                if (!Change(c => { var l = (System.Collections.IList)Program.Items(c, "paginas")[0]["botones"]; var all = new List<object>(); foreach (var x in l) all.Add(x);
+                    foreach (var v in new[] { "", "adelante:30", "rapido" }) all.Add(new Dictionary<string, object> { { "texto", "Video " + v }, { "tipo", "video" }, { "valor", v } }); Program.Items(c, "paginas")[0]["botones"] = all; })) return false;
+                ask("mover", "10"); string log = Path.Combine(Dir, "control.log");
+                return Json.Str(Press("General", "Video ").Data, "video") == "True" && Press("General", "Video adelante:30").Code == 200 && pos() >= 40 && pos() <= 43 && Press("General", "Video rapido").Code == 200 && File.ReadAllText(log).Contains("youtube Shift+Punto");
+            });
+            Test("vídeo: un botón con un valor malo no se guarda", () => !Change(c => { var one = Program.Items(Program.Items(c, "paginas")[0], "botones")[0]; one["tipo"] = "video"; one["valor"] = "adelante:0"; }));
+            Test("vídeo: si el programa no dice cuánto dura, no deja moverlo", () => { put("Directo|0"); return Until(3, () => now("titulo") == "Directo") && now("mover") == "False" && ask("mover", "5").Code == 400 && ask("parar", "-1").Code == 400; });
+        }
+        finally { File.Delete(film); File.Delete(Path.Combine(Dir, "control.log")); Config(); Save(before); }
+    }
 
     // ---- Páginas del teléfono y del editor
     static string Script(string file)

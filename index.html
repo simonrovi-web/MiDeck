@@ -238,6 +238,23 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 #cnum { height: 40%; font-size: 72px; font-weight: 600; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
 #cbody button { float: left; width: 49%; height: 27%; min-height: 56px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 32px; outline: none; }
 #cbody #cplus { float: right; background: #3ecf8e; border-color: #3ecf8e; color: #04150d; } #cbody #czero { width: 100%; height: 52px; min-height: 0; margin-top: 12px; font-size: 15px; } #cbody #czero.arm { background: #ff4d5e; border-color: #ff4d5e; color: #000; }
+/* Vídeo y música: avance, tramo que se repite y parada */
+#vidp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
+#vdbody { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; } #vdbody .in { max-width: 560px; margin: 0 auto; padding: 8px 12px 24px; }
+#vdbody .cover { display: none; height: 24vh; background-size: contain; background-color: #000; } #vdbody .cover.pic { display: block; }
+#vdname { margin-top: 10px; max-height: 48px; overflow: hidden; font-size: 17px; line-height: 24px; font-weight: 600; text-align: center; } #vdwho { height: 21px; overflow: hidden; font-size: 14px; line-height: 21px; color: #a3a8b0; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+#vdline { position: relative; height: 44px; -ms-touch-action: none; touch-action: none; outline: none; } #vdline i { position: absolute; top: 18px; height: 8px; border-radius: 4px; }
+#vdline .all { left: 0; right: 0; background: #2a2e35; } #vdline .part { display: none; z-index: 1; height: 4px; top: 28px; background: #f5b83d; } #vdline .gone { left: 0; background: #f2f3f5; } #vdline b { position: absolute; top: 11px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: #f2f3f5; }
+#vdline.fixed b { display: none; } #vdline:focus b { box-shadow: 0 0 0 3px #8a909a; }
+#vdtimes { height: 20px; margin-top: -4px; font-size: 14px; line-height: 20px; color: #a3a8b0; } #vdnow { float: left; } #vdall { float: right; } #vdtimes .move { color: #f2f3f5; font-weight: 600; }
+#vdbody h2 { margin: 18px 0 4px; font-size: 14px; line-height: 20px; font-weight: 600; color: #a3a8b0; }
+.vdrow { overflow: hidden; margin: 0 -4px; } .vdrow button, .vdrow input { float: left; height: 52px; margin: 4px 1%; padding: 0 2px; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; font-size: 14px; line-height: 17px; outline: none; box-sizing: border-box; }
+.vdrow.five button { width: 18%; font-size: 15px; } #vdtube button { padding: 0; font-size: 13px; } .vdrow.four button, .vdrow.four input { width: 23%; } .vdrow.three button { width: 31.33%; } .vdrow.two button { width: 48%; } .vdrow input { text-align: center; font-size: 16px; }
+.vdrow button.on { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; } .vdrow button:disabled { opacity: .35; } .vdrow button:focus, .vdrow input:focus { border-color: #8a909a; }
+.vdrow button svg { display: block; width: 26px; height: 26px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; } .vdrow .fillin { fill: currentColor; }
+#vdbody p { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #a3a8b0; } #vdnone { display: none; padding-top: 12vh; text-align: center; }
+@media (orientation: landscape) and (min-width: 560px) { #vdbody .in { max-width: 900px; } #vdleft { float: left; width: 48%; } #vdright { margin-left: 51%; } #vdright h2:first-child { margin-top: 0; } #vdbody .cover { height: 28vh; } }
+#nline { position: absolute; left: 60px; right: 56px; bottom: 0; height: 3px; border-radius: 2px; background: #2a2e35; overflow: hidden; pointer-events: none; } #nline div { height: 100%; width: 0; background: #a3a8b0; }
 /* Chat de Twitch */
 #chatp { position: absolute; z-index: 6; left: 0; top: 0; right: 0; bottom: 0; background: #000; color: #f2f3f5; display: none; }
 #chatp .head span { display: block; margin: 0 92px 0 16px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -488,7 +505,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 <div id="mix"></div>
 <div id="now">
   <button id="open" type="button" aria-label="Ver lo que suena"><div class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div><b></b><span></span></button>
-  <button class="ctl" data-do="alternar" type="button"></button>
+  <button class="ctl" data-do="alternar" type="button"></button><div id="nline"><div></div></div>
 </div>
 <div id="vol" style="display:none">
   <button id="mute" type="button" aria-label="Silenciar el PC"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button>
@@ -503,6 +520,14 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 </div></div>
 <div id="view"><canvas id="vimg" role="img" aria-label="Señal NDI"></canvas><div id="vwait"></div><div id="vlist"></div>
   <div id="vbar"><button id="vother" type="button">Señales</button><b></b><button id="vclose" type="button">Cerrar</button></div><button id="vmore" type="button" aria-label="Mostrar los controles">⋯</button></div>
+<div id="vidp"><div class="head"><span>Vídeo y música</span><button id="vdclose" type="button">Cerrar</button></div><div id="vdbody"><p id="vdnone"></p><div class="in" id="vdin"><div id="vdleft">
+<div class="vdrow three" id="vdsrc"></div><div class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div><div id="vdname"></div><div id="vdwho"></div>
+<div id="vdline" tabindex="0" role="slider" aria-label="Avance" aria-valuemin="0"><i class="all"></i><i class="part"></i><i class="gone"></i><b></b></div><div id="vdtimes"><span id="vdnow"></span><span id="vdall"></span></div>
+<div class="vdrow five"><button id="vdprev" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24"><path class="fillin" d="M19 5v14L8 12zM5 5v14"/></svg></button><button id="vdback" type="button" aria-label="Atrás 10 segundos">−10 s</button><button id="vdplay" type="button"></button><button id="vdfore" type="button" aria-label="Adelante 10 segundos">+10 s</button><button id="vdnext" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path class="fillin" d="M5 5v14l11-7zM19 5v14"/></svg></button></div>
+</div><div id="vdright"><h2>Ir a un punto</h2><div class="vdrow four"><button id="vdzero" type="button">Principio</button><button id="vdmin" type="button">−1 min</button><button id="vdmax" type="button">+1 min</button><input id="vdto" type="text" maxlength="8" placeholder="1:30" aria-label="Ir al minuto"></div>
+<h2>Repetir un tramo</h2><div class="vdrow three"><button id="vda" type="button"></button><button id="vdb" type="button"></button><button id="vdc" type="button">Quitar</button></div><p id="vdpart"></p>
+<h2>Parar sola</h2><div class="vdrow four" id="vdstop"></div><p id="vdleftt"></p>
+<h2>YouTube</h2><div class="vdrow five" id="vdtube"></div><p id="vdhint"></p></div></div></div></div>
 <div id="midi"><div class="head"><span></span><button id="mclose" type="button">Cerrar</button></div><div id="faders"></div><div id="pads"></div></div>
 <div id="sharep"><div class="head"><span>Textos y fotos</span><button id="shclose" type="button">Cerrar</button></div><div id="shbody">
 <textarea id="shtext" maxlength="20000" placeholder="Escribe o pega un texto o un enlace" aria-label="Texto"></textarea>
@@ -773,7 +798,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     waitTimer = setTimeout(start, 2000);
   }
   function askPin(err) {
-    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeRun(); closeTitles(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeNote(); closeChat(); closeCount(); closeCheck(); closeShare();
+    clearTimeout(waitTimer); $('login').className = ''; closeObs(); closeWins(); closePc(); closeAtem(); closeRun(); closeTitles(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeNote(); closeChat(); closeCount(); closeCheck(); closeVideo(); closeShare();
     polling = false; closeView(); closeTouch(); closeMidi(); closeSet(); $('how').style.display = 'none'; rest(false); clearTimeout(restTimer); $('login').style.display = 'block'; $('loginErr').textContent = err || ''; $('pin').value = '';
   }
 
@@ -1010,7 +1035,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     $('open').children[2].textContent = $('rartist').textContent = m.titulo ? m.artista : '';
     $('rmedia').className = m.suena ? 'half' : 'half paused';
     $('rline').style.display = $('rpos').style.display = m.dur > 0 ? 'block' : 'none';
-    if (m.dur > 0) { $('rline').firstChild.style.width = m.pos * 100 / m.dur + '%'; $('rpos').textContent = clockOf(m.pos) + ' / ' + clockOf(m.dur); }
+    $('nline').style.display = m.dur > 0 ? 'block' : 'none';
+    if (m.dur > 0) { $('nline').firstChild.style.width = m.pos * 100 / m.dur + '%'; $('rline').firstChild.style.width = m.pos * 100 / m.dur + '%'; $('rpos').textContent = clockOf(m.pos) + ' / ' + clockOf(m.dur); }
     for (var i = 0; i < ctls.length; i++) {
       var what = ctls[i].getAttribute('data-do');
       if (what !== 'alternar') ctls[i].disabled = !m[what];
@@ -1088,7 +1114,9 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     resting = on; $('rest').style.display = on ? 'block' : 'none'; rturn++; misses = 0; if (rstop) rstop(); rstop = null; video(false);
     if (on) { closeMix(); closeSet(); $('how').style.display = 'none'; drift(); restVideo(rturn); }
   }
-  $('open').onclick = $('clock').onclick = function () { wake(); rest(true); };
+  $('clock').onclick = function () { wake(); rest(true); };
+  $('open').onclick = openVideo;
+  $('rmedia').children[0].onclick = function (e) { e.stopPropagation(); openVideo(); };
   $('rest').onclick = function () { wake(); rest(false); };
 
   // Mezclador: una fila por cada programa que usa el audio.
@@ -1914,6 +1942,91 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   }
   $('kclose').onclick = function () { closeCheck(); wake(); };
   $('krec').onclick = function () { kGo('grabar'); }; $('klive').onclick = function () { kGo('directo'); };
+  // Vídeo y música: lo que suena en el PC, con su avance. En YouTube, además, las teclas de su página.
+  var vdOpen = false, vdTimer, vdTurn = 0, vdGot = null, vdHeld = false, vdAt = 0, vdSrc = "-";
+  function openVideo() { closeVideo(); vdOpen = viewing = true; vdGot = null; vdHeld = false; vdSrc = "-"; wake(); closeMix(); rest(false); $("vdin").style.display = "none"; $("vdnone").textContent = "Conectando…"; $("vdnone").style.display = "block"; $("vdbody").scrollTop = 0; $("vidp").style.display = "block"; readVideo(); }
+  function closeVideo() { if (!vdOpen) return; vdOpen = viewing = false; vdTurn++; clearTimeout(vdTimer); $("vdto").blur(); $("vidp").style.display = "none"; }
+  function vdTake(turn, asked) {
+    return function (s, d) {
+      if (!vdOpen || turn !== vdTurn) return;
+      vdTimer = setTimeout(readVideo, s === 200 ? 1000 : 2500);
+      if (s === 200 && d) return drawVideo(d);
+      if (asked || s === 401) return fail(s, d);
+      $("vdin").style.display = "none"; $("vdnone").textContent = "Sin conexión con el PC"; $("vdnone").style.display = "block";
+    };
+  }
+  function readVideo() { clearTimeout(vdTimer); call("GET", "/api/media", vdTake(++vdTurn)); }
+  function vdAsk(what, value) { wake(); clearTimeout(vdTimer); call("POST", "/api/media/orden", vdTake(++vdTurn, true), JSON.stringify({ que: what, valor: String(value) })); }
+  function vdBar(at) {
+    var d = vdGot, p = d.dur > 0 ? Math.min(100, at * 100 / d.dur) : 0, l = $("vdline");
+    l.children[2].style.width = l.children[3].style.left = p + "%"; $("vdnow").textContent = clockOf(at); $("vdnow").className = vdHeld ? "move" : "";
+    l.setAttribute("aria-valuemax", d.dur); l.setAttribute("aria-valuenow", at); l.setAttribute("aria-valuetext", clockOf(at) + " de " + clockOf(d.dur));
+  }
+  function vdOff(ids, off) { ids.forEach(function (id) { $(id).disabled = off; }); }
+  function drawVideo(d) {
+    var part = $("vdline").children[1], keys = JSON.stringify(d.fuentes) + d.fuente, live = d.hay && !(d.dur > 0);
+    vdGot = d; $("vdin").style.display = d.hay ? "block" : "none"; $("vdnone").style.display = d.hay ? "none" : "block";
+    if (!d.hay) { vdHeld = false; $("vdnone").textContent = "No hay nada sonando en el PC. Abre un vídeo de YouTube o pon música y aparecerá aquí."; return; }
+    if (keys !== vdSrc) {
+      vdSrc = keys; $("vdsrc").innerHTML = "";
+      if (d.fuentes.length > 1) d.fuentes.forEach(function (o) {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = o.nombre + (o.suena ? " ♪" : ""); b.className = o.id === d.fuente ? "on" : ""; b.setAttribute("aria-pressed", o.id === d.fuente ? "true" : "false");
+        b.onclick = function () { vdAsk("fuente", o.id); setTimeout(function () { if (vdOpen) readVideo(); }, 1100); }; $("vdsrc").appendChild(b);
+      });
+    }
+    $("vdname").textContent = d.titulo || d.artista; $("vdwho").textContent = d.titulo ? d.artista : "";
+    $("vdline").className = d.mover ? "" : "fixed"; $("vdall").textContent = live ? "" : clockOf(d.dur) + (d.ritmo !== 1 ? " · ×" + String(d.ritmo).replace(".", ",") : "");
+    if (!vdHeld) vdBar(d.pos); if (live) $("vdnow").textContent = "No dice cuánto dura";
+    part.style.display = d.desde >= 0 && d.dur > 0 ? "block" : "none";
+    if (d.dur > 0) { part.style.left = d.desde * 100 / d.dur + "%"; part.style.width = d.hasta > 0 ? (d.hasta - d.desde) * 100 / d.dur + "%" : "3px"; }
+    $("vdplay").innerHTML = d.suena ? PAUSE : PLAY; $("vdplay").setAttribute("aria-label", d.suena ? "Pausar" : "Reproducir");
+    $("vdprev").disabled = !d.anterior; $("vdnext").disabled = !d.siguiente;
+    vdOff(["vdback", "vdfore", "vdzero", "vdmin", "vdmax", "vdto", "vda", "vdb"], !d.mover); $("vdc").disabled = d.desde < 0;
+    $("vda").textContent = d.desde >= 0 ? "Desde " + clockOf(d.desde) : "Desde aquí"; $("vdb").textContent = d.hasta > 0 ? "Hasta " + clockOf(d.hasta) : "Hasta aquí";
+    $("vda").className = d.desde >= 0 ? "on" : ""; $("vdb").className = d.hasta > 0 ? "on" : "";
+    $("vdpart").textContent = !d.mover ? "Este programa no deja mover el avance." : d.desde < 0 ? "Toca «Desde aquí» donde empieza y «Hasta aquí» donde acaba." : d.hasta > 0 ? "Se repite hasta que lo quites." : "Ahora toca «Hasta aquí» donde acabe.";
+    var kids = $("vdstop").children, i;
+    for (i = 0; i < kids.length; i++) { var on = kids[i].mins === -1 ? d.alfin : d.parar >= 0 && d.minutos === kids[i].mins; kids[i].className = on ? "on" : ""; kids[i].setAttribute("aria-pressed", on ? "true" : "false"); }
+    kids[0].disabled = live;
+    $("vdleftt").textContent = d.alfin ? "Se pondrá en pausa al terminar, sin pasar al siguiente." : d.parar >= 0 ? "Se pondrá en pausa dentro de " + clockOf(d.parar) + "." : "Pone en pausa lo que suena.";
+    kids = $("vdtube").children; for (i = 0; i < kids.length; i++) kids[i].disabled = !d.youtube;
+    $("vdhint").textContent = d.youtube ? "Estos botones ponen delante la ventana de YouTube en el PC." : "Para usarlos, deja a la vista en el PC la pestaña de YouTube.";
+  }
+  // "1:30", "1:02:30" o "90" (segundos).
+  function vdSecs(t) { var m = /^(?:(?:(\d{1,2}):)?(\d{1,3}):)?(\d{1,5})$/.exec(t.replace(/\s/g, "").replace(/[.,]/g, ":")); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + +m[3] : -1; }
+  [["Al terminar", -1], ["15 min", 15], ["30 min", 30], ["1 hora", 60]].forEach(function (k) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = k[0]; b.mins = k[1];
+    b.onclick = function () { var on = b.className === "on"; vdAsk("parar", on ? 0 : k[1]); }; $("vdstop").appendChild(b);
+  });
+  [["Pantalla completa", "completa"], ["Modo cine", "cine"], ["Subtí&shy;tulos", "subtitulos"], ["Más lento", "lento"], ["Más rápido", "rapido"]].forEach(function (k) {
+    var b = document.createElement("button"); b.type = "button"; b.innerHTML = k[0]; b.onclick = function () { flash(b); vdAsk("youtube", k[1]); }; $("vdtube").appendChild(b);
+  });
+  [["vdback", -10], ["vdfore", 10], ["vdmin", -60], ["vdmax", 60]].forEach(function (k) { $(k[0]).onclick = function () { flash(this); vdAsk("saltar", k[1]); }; });
+  $("vdzero").onclick = function () { flash(this); vdAsk("mover", 0); };
+  $("vda").onclick = function () { vdAsk("tramo", "desde"); }; $("vdb").onclick = function () { vdAsk("tramo", "hasta"); }; $("vdc").onclick = function () { vdAsk("tramo", "quitar"); };
+  $("vdto").onkeydown = function (e) { if ((e.keyCode || e.which) === 13) this.blur(); };
+  $("vdto").onchange = function () { var n = vdSecs(this.value); if (this.value === "") return; this.value = ""; if (n < 0) say("Escribe el minuto, por ejemplo 1:30"); else vdAsk("mover", n); };
+  [["vdprev", "anterior"], ["vdplay", "alternar"], ["vdnext", "siguiente"]].forEach(function (k) {
+    $(k[0]).onclick = function () { wake(); flash(this); call("POST", "/api/media/" + k[1], function (s, d) { if (s !== 200) fail(s, d); setTimeout(function () { if (vdOpen) readVideo(); }, 500); }); };
+  });
+  $("vdclose").onclick = function () { closeVideo(); wake(); };
+  // El vídeo salta al soltar el dedo, no mientras se arrastra.
+  (function () {
+    var l = $("vdline");
+    function drag(x) { var r = l.getBoundingClientRect(); vdAt = Math.round(Math.max(0, Math.min(1, (x - r.left) / r.width)) * vdGot.dur); vdBar(vdAt); }
+    function down(x) { if (!vdGot || !vdGot.mover) return; wake(); vdHeld = true; drag(x); }
+    function up(ok) { if (!vdHeld) return; vdHeld = false; if (ok) { vdGot.pos = vdAt; vdBar(vdAt); vdAsk("mover", vdAt); } else vdBar(vdGot.pos); }
+    if (window.PointerEvent) {
+      l.addEventListener("pointerdown", function (e) { try { l.setPointerCapture(e.pointerId); } catch (x) {} down(e.clientX); });
+      l.addEventListener("pointermove", function (e) { if (vdHeld) drag(e.clientX); });
+      l.addEventListener("pointerup", function () { up(true); }); l.addEventListener("pointercancel", function () { up(false); });
+    } else {
+      l.addEventListener("touchstart", function (e) { e.preventDefault(); down(e.touches[0].clientX); });
+      l.addEventListener("touchmove", function (e) { e.preventDefault(); if (vdHeld) drag(e.touches[0].clientX); });
+      l.addEventListener("touchend", function () { up(true); });
+    }
+    l.onkeydown = function (e) { var k = e.keyCode, n = k === 37 || k === 40 ? -10 : k === 39 || k === 38 ? 10 : 0; if (n && vdGot && vdGot.mover) { e.preventDefault(); vdAsk("saltar", n); } };
+  })();
   // Contador: un toque en su botón suma; al mantenerlo se abre esto.
   var cNow = "", cTimer, cArm = 0, cTurn = 0;
   function openCount(o) { closeCount(); cNow = o.clave; viewing = true; wake(); closeMix(); rest(false); $("ctitle").textContent = o.titulo || "Contador"; $("cnum").textContent = o.n; cRest(); $("countp").style.display = "block"; cTimer = setTimeout(function () { cAsk("ver"); }, 1500); }
@@ -2569,6 +2682,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       else if (d && d.rotulos) openTitles(d.rotulos, d.titulo);
       else if (d && d.escribir) openMsg();
       else if (d && d.revisar) openCheck();
+      else if (d && d.video) openVideo();
       else if (d && d.chat) openChat(d.chat);
       else if (d && d.pronto) setTimeout(function () { read(function () {}); }, 80);
       else if (d && d.enviar) openShare();
@@ -2703,7 +2817,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   // Botón Atrás del teléfono: cierra lo que esté abierto o vuelve a la página de botones anterior.
   // Cada apertura y cada cambio de página a mano deja una entrada en el historial. Al cerrar con "Cerrar",
   // la entrada queda como sobrante (dead): se reutiliza en la próxima apertura o se salta al volver.
-  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'pcp', 'atemp', 'rnp', 'rop', 'lampp', 'stagep', 'msgp', 'pup', 'icp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
+  var panels = ['setp', 'how', 'sharep', 'notep', 'chatp', 'countp', 'checkp', 'vidp', 'pcp', 'atemp', 'rnp', 'rop', 'lampp', 'stagep', 'msgp', 'pup', 'icp', 'winp', 'obsp', 'midi', 'touch', 'view', 'mix', 'rest'];
   function anyOpen() { return panels.some(function (id) { return $(id).style.display === 'block'; }); }
   function note(s, add) { try { history[add ? 'pushState' : 'replaceState'](s, ''); } catch (e) {} }
   function settle() { var s = history.state || {}, on = anyOpen(); note({ page: page, open: on && !!s.open, dead: !on && !!(s.dead || s.open) }); }
@@ -2728,7 +2842,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     if (leaving && s.page === page) return leave();
     leaving = false;
     if (anyOpen()) {
-      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closePc(); closeAtem(); closeRun(); closeTitles(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
+      $('how').style.display = 'none'; closeSet(); closeShare(); closeNote(); closeChat(); closeCount(); closeCheck(); closeVideo(); closePc(); closeAtem(); closeRun(); closeTitles(); closeLamp(); closeStage(); closeMsg(); closePost(); closeInter(); closeWins(); closeObs(); closeView(); closeMidi(); closeTouch(); closeMix(); rest(false); wake();
       note({ page: page, dead: !!s.dead });
     } else if (s.page !== page && s.page < pages.length) { show(s.page); wake(); }
     else history.back(); // entrada sobrante: no cambia nada, sigue hacia atrás

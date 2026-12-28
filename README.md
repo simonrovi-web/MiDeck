@@ -30,6 +30,7 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Escribe los rótulos de OBS desde el teléfono, reproduce sus vídeos, enciende filtros, muestra un elemento unos segundos y guarda capturas.
 - Marca momentos mientras grabas o emites: apunta el minuto en un archivo de texto junto al vídeo.
 - Mantiene encendida la pantalla del teléfono mientras el panel está a la vista.
+- Controla el avance de YouTube, Spotify y otros: va a cualquier punto, repite un tramo y para sola cuando tú digas.
 - Muestra el chat de Twitch en el teléfono, sin iniciar sesión y solo para leer.
 - Reproduce sonidos en el PC (MP3, WAV, M4A, OGG y otros), cada uno con su volumen.
 - Muestra notas en el teléfono: un guion que avanza solo o una lista de tareas para marcar.

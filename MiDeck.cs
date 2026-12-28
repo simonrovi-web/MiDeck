@@ -2478,24 +2478,36 @@ static class Media
 {
     public class Track
     {
-        public string Title = "", Artist = "", Cover = "";
-        public bool Playing, Next, Prev;
+        public string Title = "", Artist = "", Cover = "", Id = "";
+        public bool Playing, Next, Prev, Seek;
         public double Position, Length, Rate = 1;
         public DateTime At;
+        public Track Copy() { return (Track)MemberwiseClone(); }
+        public string Key { get { return Title + "\n" + Artist; } }
+        // Los programas solo avisan de vez en cuando: el avance se calcula aquí.
+        public double Where { get { return Math.Max(0, Math.Min(Length, Position + (Playing ? Math.Max(0, (DateTime.UtcNow - At).TotalSeconds) * Rate : 0))); } }
     }
+    public class Source { public string Id = "", Name = ""; public bool Playing; }
     public static volatile Track Now;
     static volatile string coverId = "", cover = "";
+    static readonly object gate = new object();
+    static readonly AutoResetEvent wake = new AutoResetEvent(false); // una orden del teléfono se atiende sin esperar
+    static List<Source> sources = new List<Source>();
+    static DateTime looked, stopAt = DateTime.MaxValue, movedAt;
+    static int stopMinutes;
+    static double movedTo, loopA, loopB, loopLength, endLength;
+    static string loopKey = "", endKey = "", movedKey = "";
 
     public static void Loop()
     {
         while (true)
         {
             int wait = 1000;
-            try { Reader.Read(); }
+            try { Reader.Read(); if (Watch()) wait = 200; }
             catch (TypeLoadException) { return; } // este Windows no ofrece la función
             catch (FileNotFoundException) { return; }
             catch (Exception) { Now = null; Reader.Reset(); wait = 3000; }
-            Thread.Sleep(wait);
+            wake.WaitOne(wait);
         }
     }
 
@@ -2503,19 +2515,129 @@ static class Media
     {
         var t = Now;
         if (t == null) return null;
-        // Los programas solo avisan de vez en cuando: el avance se calcula aquí.
-        double pos = t.Position + (t.Playing ? Math.Max(0, (DateTime.UtcNow - t.At).TotalSeconds) * t.Rate : 0);
         return new Dictionary<string, object> { { "titulo", t.Title }, { "artista", t.Artist }, { "suena", t.Playing }, { "caratula", t.Cover },
-            { "siguiente", t.Next }, { "anterior", t.Prev }, { "pos", (int)Math.Min(pos, t.Length) }, { "dur", (int)t.Length } };
+            { "siguiente", t.Next }, { "anterior", t.Prev }, { "pos", (int)t.Where }, { "dur", (int)t.Length } };
+    }
+
+    // Todo lo que enseña el panel de vídeo del teléfono.
+    public static object Panel()
+    {
+        looked = DateTime.UtcNow;
+        var d = State() as Dictionary<string, object> ?? new Dictionary<string, object>();
+        var t = Now;
+        lock (gate)
+        {
+            d["hay"] = t != null; d["mover"] = t != null && t.Seek && t.Length > 0; d["ritmo"] = t == null ? 1 : t.Rate; d["fuente"] = t == null ? "" : t.Id;
+            d["fuentes"] = sources.ConvertAll(s => (object)new Dictionary<string, object> { { "id", s.Id }, { "nombre", s.Name }, { "suena", s.Playing } });
+            bool loop = t != null && loopKey == t.Key;
+            d["desde"] = loop ? (int)loopA : -1; d["hasta"] = loop && loopB > 0 ? (int)loopB : -1;
+            d["alfin"] = t != null && endKey == t.Key;
+            d["parar"] = stopAt == DateTime.MaxValue ? -1 : (int)Math.Max(0, Math.Ceiling((stopAt - DateTime.UtcNow).TotalSeconds)); d["minutos"] = stopMinutes;
+        }
+        d["youtube"] = Tube.Ready();
+        return d;
+    }
+
+    static Track Need()
+    {
+        var t = Now;
+        if (t == null) throw new DeckException("No hay nada sonando");
+        return t;
+    }
+
+    public static void Seek(double to)
+    {
+        var t = Need();
+        if (!t.Seek || t.Length <= 0) throw new DeckException("Este programa no deja mover el avance");
+        // Justo al final saltaría al siguiente vídeo.
+        to = Math.Max(0, Math.Min(to, t.Length - 1));
+        bool ok;
+        try { ok = Reader.Seek(t.Id, to); } catch (DeckException) { throw; } catch (Exception) { ok = false; }
+        if (!ok) throw new DeckException("El programa no aceptó la orden");
+        lock (gate) { movedTo = to; movedAt = DateTime.UtcNow; movedKey = t.Key; }
+        var n = Now;
+        Hold(t);
+        if (n != null && n.Key == t.Key) { n = n.Copy(); n.Position = to; n.At = DateTime.UtcNow; Now = n; }
+    }
+
+    public static void Jump(double seconds) { Seek(Need().Where + seconds); }
+
+    // Repetir un tramo: primero se marca dónde empieza y luego dónde acaba.
+    public static void Part(string what)
+    {
+        var t = Need();
+        lock (gate)
+        {
+            if (what == "quitar") { loopKey = ""; return; }
+            if (!t.Seek || t.Length <= 0) throw new DeckException("Este programa no deja mover el avance");
+            if (what == "desde") { loopA = t.Where; if (loopKey != t.Key || loopB < loopA + 1) loopB = 0; loopKey = t.Key; loopLength = t.Length; }
+            else
+            {
+                if (what != "hasta") throw new DeckException("Orden desconocida");
+                if (loopKey != t.Key) { loopKey = t.Key; loopA = 0; loopLength = t.Length; }
+                if (t.Where < loopA + 1) throw new DeckException("El final tiene que ir después del principio");
+                loopB = t.Where;
+            }
+        }
+        Hold(t);
+    }
+
+    // Parar sola: dentro de unos minutos, o al terminar lo que suena para que no empiece otro vídeo.
+    public static void StopIn(int minutes)
+    {
+        if (minutes < -1 || minutes > 720) throw new DeckException("elige entre 1 y 720 minutos");
+        var t = minutes == -1 ? Need() : null;
+        if (t != null && t.Length <= 0) throw new DeckException("Este programa no dice cuánto dura");
+        lock (gate)
+        {
+            stopAt = minutes > 0 ? DateTime.UtcNow.AddMinutes(minutes) : DateTime.MaxValue; stopMinutes = minutes;
+            endKey = t == null ? "" : t.Key; endLength = t == null ? 0 : t.Length;
+        }
+        if (t != null) Hold(t);
+    }
+
+    public static void Choose(string id)
+    {
+        bool known; lock (gate) known = sources.Exists(x => x.Id == id);
+        if (!known) throw new DeckException("Ese programa ya no está sonando");
+        Reader.Choose(id); wake.Set();
+    }
+
+    // Con dos programas sonando, Windows cambia de principal cuando quiere: el teléfono sigue con el que recibió la orden.
+    static void Hold(Track t) { Reader.Choose(t.Id); wake.Set(); }
+
+    // Un anuncio conserva el título pero dura otra cosa: mientras tanto no se toca nada.
+    static bool Same(double a, double b) { return Math.Abs(a - b) < 2; }
+
+    // Devuelve si conviene mirar más a menudo.
+    static bool Watch()
+    {
+        var t = Now; bool pause = false, close = false; double to = -1;
+        lock (gate)
+        {
+            if (DateTime.UtcNow >= stopAt) { stopAt = DateTime.MaxValue; pause = t != null && t.Playing; }
+            if (t == null) return false;
+            if (endKey != "" && endKey != t.Key) endKey = "";
+            if (loopKey != "" && loopKey != t.Key) loopKey = "";
+            double left = (t.Length - t.Where) / Math.Max(0.25, t.Rate);
+            if (endKey != "" && t.Playing && Same(t.Length, endLength))
+            {
+                if (left < 0.8) { endKey = ""; pause = true; }
+                close = left < 5;
+            }
+            if (loopKey != "" && loopB > 0 && t.Playing && Same(t.Length, loopLength)) { close = true; if (t.Where >= loopB) to = loopA; }
+        }
+        try { if (pause) Reader.Do(t.Id, "pausar"); else if (to >= 0) Seek(to); }
+        catch (DeckException) { }
+        return close;
     }
 
     public static object Cover() { return new Dictionary<string, object> { { "id", coverId }, { "img", cover } }; }
 
     public static void Do(string what)
     {
-        if (Now == null) throw new DeckException("No hay nada sonando");
-        bool ok;
-        try { ok = Reader.Do(what); } catch (DeckException) { throw; } catch (Exception) { ok = false; }
+        var t = Need(); bool ok;
+        try { ok = Reader.Do(t.Id, what); } catch (DeckException) { throw; } catch (Exception) { ok = false; }
         if (!ok) throw new DeckException("El programa no aceptó la orden");
     }
 
@@ -2523,8 +2645,9 @@ static class Media
     static class Reader
     {
         static WM.GlobalSystemMediaTransportControlsSessionManager manager;
-        static string track = "";
+        static string track = "", wanted = "";
         static int seen;
+        static DateTime wantedAt;
 
         static T Wait<T>(WFn.IAsyncOperation<T> o)
         {
@@ -2535,11 +2658,87 @@ static class Media
 
         public static void Reset() { manager = null; track = ""; }
 
+        // Nombre del programa a partir del que le da Windows.
+        static string NameOf(string app)
+        {
+            string a = app.ToLowerInvariant();
+            foreach (var k in new[] { "chrome:Chrome", "msedge:Edge", "microsoftedge:Edge", "firefox:Firefox", "308046b0af4a39cb:Firefox", "brave:Brave", "opera:Opera", "vivaldi:Vivaldi", "spotify:Spotify", "vlc:VLC", "zunemusic:Reproductor multimedia" })
+                if (a.Contains(k.Split(':')[0])) return k.Split(':')[1];
+            string n = app.Substring(app.LastIndexOf('!') + 1);
+            if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) n = Path.GetFileNameWithoutExtension(n);
+            return n.Length > 24 ? n.Substring(0, 24) : n;
+        }
+
+        // Cada programa con su número: puede haber dos ventanas del mismo.
+        static Dictionary<string, WM.GlobalSystemMediaTransportControlsSession> Sessions()
+        {
+            var res = new Dictionary<string, WM.GlobalSystemMediaTransportControlsSession>();
+            foreach (var s in manager.GetSessions())
+            {
+                string app = s.SourceAppUserModelId ?? ""; int k = 1;
+                while (res.ContainsKey(app + "#" + k)) k++;
+                res[app + "#" + k] = s;
+            }
+            return res;
+        }
+
+        // La orden va siempre al programa que se estaba viendo en el teléfono.
+        static WM.GlobalSystemMediaTransportControlsSession One(string id)
+        {
+            WM.GlobalSystemMediaTransportControlsSession s;
+            if (manager == null || !Sessions().TryGetValue(id, out s)) throw new DeckException("Ese programa ya no está sonando");
+            return s;
+        }
+
+        static bool Plays(WM.GlobalSystemMediaTransportControlsSession s) { return s.GetPlaybackInfo().PlaybackStatus == WM.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; }
+
+        // El programa elegido en el teléfono o, si no hay ninguno, el que Windows considera principal.
+        static WM.GlobalSystemMediaTransportControlsSession Pick(out string id)
+        {
+            id = "";
+            var s = manager.GetCurrentSession();
+            bool list = (DateTime.UtcNow - looked).TotalSeconds < 5;
+            var all = wanted == "" && !list ? null : Sessions();
+            if (all != null)
+            {
+                if (list)
+                {
+                    var now = new List<Source>();
+                    foreach (var o in all) now.Add(new Source { Id = o.Key, Name = NameOf(o.Value.SourceAppUserModelId ?? "") + (o.Key.EndsWith("#1") ? "" : " " + o.Key.Substring(o.Key.LastIndexOf('#') + 1)), Playing = Plays(o.Value) });
+                    lock (gate) sources = now;
+                }
+                if (wanted != "")
+                {
+                    WM.GlobalSystemMediaTransportControlsSession w;
+                    if (!all.TryGetValue(wanted, out w)) wanted = "";
+                    else
+                    {
+                        if (Plays(w)) wantedAt = DateTime.UtcNow;
+                        // Si lleva un minuto parado y suena otra cosa, se vuelve a lo que suena.
+                        if ((DateTime.UtcNow - wantedAt).TotalSeconds < 60 || s == null || !Plays(s)) { id = wanted; return w; }
+                        wanted = "";
+                    }
+                }
+                if (s != null) foreach (var o in all) if (o.Value.SourceAppUserModelId == s.SourceAppUserModelId && (id == "" || Plays(o.Value) && !Plays(all[id]))) id = o.Key;
+            }
+            if (s != null && id == "") id = (s.SourceAppUserModelId ?? "") + "#1";
+            return s;
+        }
+
+        public static void Choose(string id)
+        {
+            wantedAt = DateTime.UtcNow; wanted = id;
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void Read()
         {
+#if PRUEBA
+            if (Fake.On) { Now = Fake.Read(); return; }
+#endif
             if (manager == null) manager = Wait(WM.GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
-            var s = manager.GetCurrentSession();
+            string id;
+            var s = Pick(out id);
             if (s == null) { Now = null; track = ""; return; }
             var p = Wait(s.TryGetMediaPropertiesAsync());
             var info = s.GetPlaybackInfo();
@@ -2555,11 +2754,14 @@ static class Media
             {
                 try { ReadCover(p.Thumbnail); } catch (Exception) { }
             }
-            Now = new Track { Title = title, Artist = artist, Cover = coverId,
+            var next = new Track { Title = title, Artist = artist, Cover = coverId, Id = id, Seek = info.Controls.IsPlaybackPositionEnabled,
                 Playing = info.PlaybackStatus == WM.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
                 Next = info.Controls.IsNextEnabled, Prev = info.Controls.IsPreviousEnabled,
                 Position = (line.Position - line.StartTime).TotalSeconds, Length = Math.Max(0, (line.EndTime - line.StartTime).TotalSeconds),
                 Rate = info.PlaybackRate ?? 1, At = line.LastUpdatedTime.UtcDateTime };
+            // Tras mover el avance, el programa puede tardar hasta seis segundos en dar la posición nueva.
+            lock (gate) if (movedKey == next.Key && next.At < movedAt && (DateTime.UtcNow - movedAt).TotalSeconds < 8) { next.Position = movedTo; next.At = movedAt; }
+            Now = next;
         }
 
         static void ReadCover(WS.IRandomAccessStreamReference reference)
@@ -2596,13 +2798,95 @@ static class Media
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static bool Do(string what)
+        public static bool Seek(string id, double to)
         {
-            var m = manager;
-            var s = m == null ? null : m.GetCurrentSession();
-            if (s == null) throw new DeckException("No hay nada sonando");
-            return Wait(what == "siguiente" ? s.TrySkipNextAsync() : what == "anterior" ? s.TrySkipPreviousAsync() : s.TryTogglePlayPauseAsync());
+#if PRUEBA
+            if (Fake.On) return Fake.Seek(to);
+#endif
+            var s = One(id);
+            return Wait(s.TryChangePlaybackPositionAsync((s.GetTimelineProperties().StartTime + TimeSpan.FromSeconds(to)).Ticks));
         }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool Do(string id, string what)
+        {
+#if PRUEBA
+            if (Fake.On) return Fake.Do(what);
+#endif
+            var s = One(id);
+            Choose(id);
+            return Wait(what == "pausar" ? s.TryPauseAsync() : what == "siguiente" ? s.TrySkipNextAsync() : what == "anterior" ? s.TrySkipPreviousAsync() : s.TryTogglePlayPauseAsync());
+        }
+    }
+}
+
+#if PRUEBA
+// Reproductor inventado: las pruebas no tocan lo que suena en el PC. "titulo|duración" en falso-media.txt.
+static class Fake
+{
+    static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "falso-media.txt");
+    static string title = ""; static double length, pos; static bool playing; static DateTime at;
+    public static bool On { get { return File.Exists(FileName); } }
+    static double Where { get { return Math.Min(length, pos + (playing ? (DateTime.UtcNow - at).TotalSeconds : 0)); } }
+    public static Media.Track Read()
+    {
+        var p = File.ReadAllText(FileName).Split('|');
+        if (p[0] != title || double.Parse(p[1]) != length) { title = p[0]; length = double.Parse(p[1]); pos = 0; playing = true; at = DateTime.UtcNow; }
+        return new Media.Track { Title = title, Artist = "Canal de prueba", Id = "falso#1", Playing = playing, Next = true, Seek = length > 0, Length = length, Position = Where, At = DateTime.UtcNow };
+    }
+    public static bool Seek(double to) { pos = to; at = DateTime.UtcNow; return true; }
+    public static bool Do(string what) { double w = Where; pos = w; at = DateTime.UtcNow; playing = what == "alternar" && !playing; return true; }
+}
+#endif
+
+// Lo que solo se puede hacer con las teclas de YouTube: su ventana pasa delante y recibe la tecla.
+static class Tube
+{
+    static readonly string[] Browsers = { "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc", "zen" };
+
+    public static bool Ready()
+    {
+#if PRUEBA
+        if (Fake.On) return true;
+#endif
+        return Wins.Tab("YouTube", Browsers) != "";
+    }
+
+    public static void Do(string what)
+    {
+        string key = what == "completa" ? "F" : what == "subtitulos" ? "C" : what == "cine" ? "T" : what == "lento" ? "Shift+Coma" : what == "rapido" ? "Shift+Punto" : null;
+        if (key == null) throw new DeckException("Orden desconocida");
+#if PRUEBA
+        if (Fake.On) { File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control.log"), "youtube " + key + "\r\n"); return; }
+#endif
+        string w = Wins.Tab("YouTube", Browsers);
+        if (w == "") throw new DeckException("Deja a la vista en el PC la pestaña de YouTube");
+        Wins.Do("activar", w);
+        Thread.Sleep(80);
+        Keys.Press(key);
+    }
+}
+
+// Botones sueltos para el reproductor: saltar, volver al principio y las teclas de YouTube.
+static class Player
+{
+    public static void Check(string v)
+    {
+        if (v == "" || v == "inicio" || v == "alfin" || v == "completa" || v == "subtitulos" || v == "cine" || v == "lento" || v == "rapido") return;
+        var p = v.Split(':'); int n;
+        if (p.Length != 2 || (p[0] != "atras" && p[0] != "adelante") || !int.TryParse(p[1], out n) || n < 1 || n > 3600) throw new DeckException("elige qué hacer con el vídeo");
+    }
+
+    // Devuelve lo que se dice en el teléfono.
+    public static string Do(string v)
+    {
+        Check(v);
+        if (v == "inicio") { Media.Seek(0); return "Desde el principio"; }
+        if (v == "alfin") { Media.StopIn(-1); return "Parará al terminar"; }
+        if (v.IndexOf(':') < 0) { Tube.Do(v); return "Hecho"; }
+        int n = int.Parse(v.Split(':')[1]);
+        Media.Jump(v[1] == 't' ? -n : n);
+        return "Hecho";
     }
 }
 
@@ -5425,6 +5709,13 @@ static class Wins
 
     public static string Icon(string id) { return Icons.Get(Find(id).Path); }
 
+    // Ventana de un navegador que enseña esa página, o vacío. La que está delante tiene preferencia: EnumWindows va de delante atrás.
+    public static string Tab(string title, string[] programs)
+    {
+        var o = All().Find(x => x.Title.IndexOf(title, StringComparison.OrdinalIgnoreCase) >= 0 && Array.IndexOf(programs, Exe(x).ToLowerInvariant()) >= 0);
+        return o == null ? "" : o.W.ToInt64().ToString();
+    }
+
     public static void Do(string what, string id)
     {
         IntPtr w = Find(id).W;
@@ -6328,7 +6619,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "6.4.0";
+    public const string Version = "6.5.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -7359,6 +7650,7 @@ static class Program
         if (t == "audio") { Sounds.Check(v); return; }
         if (t == "contador") { Counters.Check(v); return; }
         if (t == "momento") { Moments.Check(v); return; }
+        if (t == "video") { Player.Check(v); return; }
         if (t == "chat") { Chat.Check(v); return; }
         if (t == "nivel") { Level.Check(v); return; }
         if (t == "nota")
@@ -7380,7 +7672,7 @@ static class Program
                 string kind, arg; Macros.Split(s, out kind, out arg);
                 if (kind == "esperarobs") continue;
                 if (kind == "macro") throw new DeckException("una macro no puede contener otra");
-                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "luz" || kind == "presentador" || kind == "puesto" || kind == "intercom" || kind == "escaleta" || kind == "rotulos" || kind == "inicio" || kind == "realizacion" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
+                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "luz" || kind == "presentador" || kind == "puesto" || kind == "intercom" || kind == "escaleta" || kind == "rotulos" || kind == "inicio" || kind == "realizacion" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "video" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
                 if (kind != "esperar") { CheckAction(kind, arg); continue; }
                 if (!int.TryParse(arg, out ms) || ms < 0 || ms > Macros.MostWait || (wait += ms) > Macros.MostWait) throw new DeckException("las esperas deben sumar como mucho 60 segundos");
             }
@@ -7693,6 +7985,7 @@ static class Program
         }
         else if (t == "audio") Sounds.Play(v, false);
         else if (t == "contador") Counters.Add(v);
+        else if (t == "video") { if (v == "") throw new DeckException("Esta función se abre desde el teléfono"); Player.Do(v); }
         else if (t == "momento") Moments.Add(v);
         else if (t == "mensaje") Stage.Send(v);
         else if (t == "rotulo") Graphic.Step(v);
@@ -8357,6 +8650,25 @@ static class Program
         }
         int n;
         if (method == "GET" && path == "/api/caratula") return Json.Write(Media.Cover());
+        if (method == "GET" && path == "/api/media") return Json.Write(Media.Panel());
+        if (method == "POST" && path == "/api/media/orden")
+        {
+            Dictionary<string, object> q;
+            try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+            string what = Json.Str(q, "que"), val = Json.Str(q, "valor");
+            if (what == "fuente") Media.Choose(val);
+            else if (what == "tramo") Media.Part(val);
+            else if (what == "youtube") Tube.Do(val);
+            else
+            {
+                if (!int.TryParse(val, out n)) throw new DeckException("Falta el tiempo");
+                if (what == "mover") Media.Seek(n);
+                else if (what == "saltar") Media.Jump(n);
+                else if (what == "parar") Media.StopIn(n);
+                else throw new DeckException("Orden desconocida");
+            }
+            return Json.Write(Media.Panel());
+        }
         if (method == "POST" && (path == "/api/media/alternar" || path == "/api/media/siguiente" || path == "/api/media/anterior"))
         {
             Media.Do(path.Substring(11));
@@ -8578,6 +8890,12 @@ static class Program
             if (Json.Str(act, "tipo") == "nivel") { Level.Toggle(Json.Str(act, "valor")); return "{\"pronto\":true}"; }
             if (Json.Str(act, "tipo") == "panelatem") return "{\"panelatem\":true}";
             if (Json.Str(act, "tipo") == "luz") return "{\"luz\":true}";
+            if (Json.Str(act, "tipo") == "video")
+            {
+                string how = Json.Str(act, "valor");
+                if (how == "") return "{\"video\":true}";
+                return Json.Write(new Dictionary<string, object> { { "pronto", true }, { "mensaje", Player.Do(how) } });
+            }
             if (Json.Str(act, "tipo") == "presentador") return "{\"presentador\":true}";
             if (Json.Str(act, "tipo") == "puesto") return "{\"puesto\":true}";
             if (Json.Str(act, "tipo") == "intercom") return "{\"intercom\":true}";
