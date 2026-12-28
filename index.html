@@ -252,6 +252,14 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .vdrow.five button { width: 18%; font-size: 15px; } #vdtube button { padding: 0; font-size: 13px; } .vdrow.four button, .vdrow.four input { width: 23%; } .vdrow.three button { width: 31.33%; } .vdrow.two button { width: 48%; } .vdrow input { text-align: center; font-size: 16px; }
 .vdrow button.on { background: #3ecf8e; border-color: #3ecf8e; color: #04150d; } .vdrow button:disabled { opacity: .35; } .vdrow button:focus, .vdrow input:focus { border-color: #8a909a; }
 .vdrow button svg { display: block; width: 26px; height: 26px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; } .vdrow .fillin { fill: currentColor; }
+#yform { position: relative; max-width: 536px; height: 48px; margin: 10px auto 0; } #vdbody { padding: 0 12px; } #vdbody .in { padding-left: 0; padding-right: 0; }
+#ytext { width: 100%; height: 48px; padding: 0 100px 0 12px; border: 2px solid #555b64; border-radius: 10px; background: #111317; color: #fff; font: inherit; font-size: 16px; outline: none; } #ytext:focus { border-color: #8a909a; }
+#yform button { position: absolute; right: 0; top: 0; width: 92px; height: 48px; border: 0; border-radius: 10px; background: #3ecf8e; color: #04150d; font: inherit; font-size: 15px; font-weight: 600; }
+#yres { display: none; max-width: 536px; margin: 6px auto 0; padding-bottom: 24px; } #vdbody.find #yres { display: block; } #vdbody.find #vdin, #vdbody.find #vdnone { display: none !important; }
+#ylist button { position: relative; display: block; width: 100%; height: 84px; margin-top: 8px; padding: 0 8px 0 146px; overflow: hidden; border: 2px solid #2a2e35; border-radius: 10px; background: #1a1d22; color: #f2f3f5; font: inherit; text-align: left; }
+#ylist button:focus { border-color: #8a909a; } #ylist button:disabled { opacity: .5; } #ylist i { position: absolute; left: 0; top: 0; width: 138px; height: 80px; background: #000 center no-repeat; background-size: cover; }
+#ylist em { position: absolute; left: 6px; bottom: 6px; padding: 0 5px; border-radius: 4px; background: #000; font-size: 12px; line-height: 18px; font-style: normal; } #ylist em.live { background: #c4212f; }
+#ylist b { display: block; max-height: 38px; overflow: hidden; font-size: 14px; line-height: 19px; font-weight: 600; } #ylist span { display: block; margin-top: 3px; overflow: hidden; font-size: 12px; line-height: 17px; color: #a3a8b0; white-space: nowrap; text-overflow: ellipsis; }
 #vdbody p { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #a3a8b0; } #vdnone { display: none; padding-top: 12vh; text-align: center; }
 @media (orientation: landscape) and (min-width: 560px) { #vdbody .in { max-width: 900px; } #vdleft { float: left; width: 48%; } #vdright { margin-left: 51%; } #vdright h2:first-child { margin-top: 0; } #vdbody .cover { height: 28vh; } }
 #nline { position: absolute; left: 60px; right: 56px; bottom: 0; height: 3px; border-radius: 2px; background: #2a2e35; overflow: hidden; pointer-events: none; } #nline div { height: 100%; width: 0; background: #a3a8b0; }
@@ -558,7 +566,8 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 </div></div>
 <div id="view"><canvas id="vimg" role="img" aria-label="Señal NDI"></canvas><div id="vwait"></div><div id="vlist"></div>
   <div id="vbar"><button id="vother" type="button">Señales</button><b></b><button id="vclose" type="button">Cerrar</button></div><button id="vmore" type="button" aria-label="Mostrar los controles">⋯</button></div>
-<div id="vidp"><div class="head"><span>Vídeo y música</span><button id="vdclose" type="button">Cerrar</button></div><div id="vdbody"><p id="vdnone"></p><div class="in" id="vdin"><div id="vdleft">
+<div id="vidp"><div class="head"><span>Vídeo y música</span><button id="vdclose" type="button">Cerrar</button></div><div id="vdbody"><form id="yform"><input id="ytext" type="text" maxlength="100" autocomplete="off" placeholder="Buscar en YouTube" aria-label="Buscar en YouTube"><button type="submit">Buscar</button></form>
+<div id="yres"><div class="vdrow two"><button id="yback" type="button">Volver</button><button id="yshow" type="button">Ver en el PC</button></div><p id="ynote" role="status"></p><div id="ylist"></div></div><p id="vdnone"></p><div class="in" id="vdin"><div id="vdleft">
 <div class="vdrow three" id="vdsrc"></div><div class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div><div id="vdname"></div><div id="vdwho"></div>
 <div id="vdline" tabindex="0" role="slider" aria-label="Avance" aria-valuemin="0"><i class="all"></i><i class="part"></i><i class="gone"></i><b></b></div><div id="vdtimes"><span id="vdnow"></span><span id="vdall"></span></div>
 <div class="vdrow five"><button id="vdprev" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24"><path class="fillin" d="M19 5v14L8 12zM5 5v14"/></svg></button><button id="vdback" type="button" aria-label="Atrás 10 segundos">−10 s</button><button id="vdplay" type="button"></button><button id="vdfore" type="button" aria-label="Adelante 10 segundos">+10 s</button><button id="vdnext" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path class="fillin" d="M5 5v14l11-7zM19 5v14"/></svg></button></div>
@@ -891,7 +900,13 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   }
   function dataOf(id) { return last && last.datos && last.datos[id] || { v: '—', alto: false }; }
   function paint(i, active, off) {
-    var b = cells[i], color = mono || buttons[i].color || '#f2f3f5';
+    var b = cells[i], color = mono || buttons[i].color || '#f2f3f5', key = '';
+    // Si nada ha cambiado, no se toca: redibujar todos los botones cada segundo gasta batería.
+    if (!b.level) {
+      var n = buttons[i].id, l = last || {}, o = buttons[i].info ? dataOf(n) : null;
+      key = [active, off, color, l.tiempos && l.tiempos[n], l.previos && l.previos.indexOf(n) >= 0, o && o.v, o && o.alto].join('|');
+      if (b.drawn === key && b.look === b.className && b.words === b.lastChild.textContent && b.face === b.firstChild) return;
+    }
     b.style.background = active ? color : ''; b.style.borderColor = active ? color : '';
     b.style.color = active ? '#000' : '';
     b.firstChild.style.color = active ? '#000' : color;
@@ -902,7 +917,11 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     b.className = off ? 'off' : next ? 'next' : '';
     if (b.level) { b.level(off ? null : last && last.niveles && last.niveles[buttons[i].id], color); b.className = (b.className + ' level').trim(); }
     if (buttons[i].obs) b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    b.drawn = key; b.look = b.className; b.words = b.lastChild.textContent; b.face = b.firstChild;
   }
+  // Escribe solo si es distinto: aunque sea igual, el navegador volvería a calcular la página.
+  function word(el, t) { if (el.textContent !== t) el.textContent = t; }
+  function name(el, t) { if (el.className !== t) el.className = t; }
   // "auto" es el icono real del programa; si no hay, queda el dibujo genérico.
   var pngs = {};
   function realIcon(b, id, full) {
@@ -1037,18 +1056,20 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     pages.forEach(function (p) { p.botones.forEach(function (b) { if (ok && b.info && out.length < 4) out.push((b.texto ? b.texto + ': ' : '') + dataOf(b.id).v); }); });
     if ($('rinfo').textContent !== out.join('   ·   ')) $('rinfo').textContent = out.join('   ·   ');
   }
+  var seenStats = '';
   function refresh() {
     var d = last, ok = !!d;
-    $('pc').className = ok ? 'on' : ''; $('obs').className = ok && d.obs ? 'on' : '';
-    if (ok) $('atem').style.display = d.atem === null ? 'none' : ''; $('atem').className = ok && d.atem ? 'on' : '';
+    name($('pc'), ok ? 'on' : ''); name($('obs'), ok && d.obs ? 'on' : '');
+    if (ok) $('atem').style.display = d.atem === null ? 'none' : ''; name($('atem'), ok && d.atem ? 'on' : '');
     for (var i = 0; i < cells.length; i++)
       if (i !== armed) paint(i, !!(ok && d.activos[buttons[i].id]), !ok || (buttons[i].obs && !d.obs) || (buttons[i].atem && !d.atem));
-    $('rtime').textContent = $('rvid').lastChild.textContent = ok ? d.hora : '--:--'; $('rdate').textContent = ok ? d.fecha : 'Sin conexión con el PC';
-    $('rstats').textContent = ok ? 'CPU ' + d.cpu + ' %   RAM ' + d.ram + ' %' : ''; restInfo(ok);
+    word($('rtime'), ok ? d.hora : '--:--'); word($('rvid').lastChild, ok ? d.hora : '--:--'); word($('rdate'), ok ? d.fecha : 'Sin conexión con el PC');
+    word($('rstats'), ok ? 'CPU ' + d.cpu + ' %   RAM ' + d.ram + ' %' : ''); restInfo(ok);
     if (!ok) return;
-    $('stats').innerHTML = 'CPU ' + d.cpu + '%<span id="ram">&nbsp;&nbsp;RAM ' + d.ram + '%</span>'; $('bar').className = d.atem === null ? '' : 'atem'; $('clock').textContent = d.hora;
+    if (seenStats !== d.cpu + '/' + d.ram) { seenStats = d.cpu + '/' + d.ram; $('stats').innerHTML = 'CPU ' + d.cpu + '%<span id="ram">&nbsp;&nbsp;RAM ' + d.ram + '%</span>'; }
+    name($('bar'), d.atem === null ? '' : 'atem'); word($('clock'), d.hora);
     media(d.media);
-    $('mute').className = d.silencio ? 'on' : '';
+    name($('mute'), d.silencio ? 'on' : '');
     if (d.volumen >= 0) master.show(d.volumen);
   }
 
@@ -1059,7 +1080,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     s.innerHTML = '<div class="track"><div class="fill"></div></div>';
     s.setAttribute('role', 'slider'); s.setAttribute('aria-label', label); s.setAttribute('aria-valuemin', 0); s.setAttribute('aria-valuemax', 100);
     box.appendChild(s); box.appendChild(num);
-    function paintVol(v) { s.firstChild.firstChild.style.width = v + '%'; num.textContent = v; s.setAttribute('aria-valuenow', v); }
+    function paintVol(v) { if (num.textContent === String(v)) return; s.firstChild.firstChild.style.width = v + '%'; num.textContent = v; s.setAttribute('aria-valuenow', v); }
     function flush() {
       if (sending || wanted < 0) return;
       var v = wanted; wanted = -1; sending = true;
@@ -1099,9 +1120,9 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     var root = document.documentElement, had = root.className === 'media';
     if (!!m !== had) { root.className = m ? 'media' : ''; layout(); }
     if (!m) { if (coverId) { coverId = ''; setCover(''); } return; }
-    $('open').children[1].textContent = $('rtitle').textContent = m.titulo || m.artista;
-    $('open').children[2].textContent = $('rartist').textContent = m.titulo ? m.artista : '';
-    $('rmedia').className = m.suena ? 'half' : 'half paused';
+    var a = m.titulo || m.artista, b = m.titulo ? m.artista : '';
+    word($('open').children[1], a); word($('rtitle'), a); word($('open').children[2], b); word($('rartist'), b);
+    name($('rmedia'), m.suena ? 'half' : 'half paused');
     $('rline').style.display = $('rpos').style.display = m.dur > 0 ? 'block' : 'none';
     $('nline').style.display = m.dur > 0 ? 'block' : 'none';
     if (m.dur > 0) { $('nline').firstChild.style.width = m.pos * 100 / m.dur + '%'; $('rline').firstChild.style.width = m.pos * 100 / m.dur + '%'; $('rpos').textContent = clockOf(m.pos) + ' / ' + clockOf(m.dur); }
@@ -1183,7 +1204,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     if (on) { closeMix(); closeSet(); $('how').style.display = 'none'; drift(); restVideo(rturn); }
   }
   $('clock').onclick = function () { wake(); rest(true); };
-  $('open').onclick = openVideo;
+  $('open').onclick = function () { openVideo(); };
   $('rmedia').children[0].onclick = function (e) { e.stopPropagation(); openVideo(); };
   $('rest').onclick = function () { wake(); rest(false); };
 
@@ -2017,8 +2038,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   $('krec').onclick = function () { kGo('grabar'); }; $('klive').onclick = function () { kGo('directo'); };
   // Vídeo y música: lo que suena en el PC, con su avance. En YouTube, además, las teclas de su página.
   var vdOpen = false, vdTimer, vdTurn = 0, vdGot = null, vdHeld = false, vdAt = 0, vdSrc = "-";
-  function openVideo() { closeVideo(); vdOpen = viewing = true; vdGot = null; vdHeld = false; vdSrc = "-"; wake(); closeMix(); rest(false); $("vdin").style.display = "none"; $("vdnone").textContent = "Conectando…"; $("vdnone").style.display = "block"; $("vdbody").scrollTop = 0; $("vidp").style.display = "block"; readVideo(); }
-  function closeVideo() { if (!vdOpen) return; vdOpen = viewing = false; vdTurn++; clearTimeout(vdTimer); $("vdto").blur(); $("vidp").style.display = "none"; }
+  function openVideo(find) { closeVideo(); yShow(false); vdOpen = viewing = true; vdGot = null; vdHeld = false; vdSrc = "-"; wake(); closeMix(); rest(false); $("vdin").style.display = "none"; $("vdnone").textContent = "Conectando…"; $("vdnone").style.display = "block"; $("vdbody").scrollTop = 0; $("vidp").style.display = "block"; readVideo(); if (find === true) try { $("ytext").focus(); } catch (e) {} }
+  function closeVideo() { if (!vdOpen) return; vdOpen = viewing = false; vdTurn++; clearTimeout(vdTimer); yTurn++; $("ytext").blur(); $("vdto").blur(); $("vidp").style.display = "none"; }
   function vdTake(turn, asked) {
     return function (s, d) {
       if (!vdOpen || turn !== vdTurn) return;
@@ -2039,7 +2060,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   function drawVideo(d) {
     var part = $("vdline").children[1], keys = JSON.stringify(d.fuentes) + d.fuente, live = d.hay && !(d.dur > 0);
     vdGot = d; $("vdin").style.display = d.hay ? "block" : "none"; $("vdnone").style.display = d.hay ? "none" : "block";
-    if (!d.hay) { vdHeld = false; $("vdnone").textContent = "No hay nada sonando en el PC. Abre un vídeo de YouTube o pon música y aparecerá aquí."; return; }
+    if (!d.hay) { vdHeld = false; $("vdnone").textContent = "No hay nada sonando en el PC. Busca un vídeo arriba o pon música, y aparecerá aquí."; return; }
     if (keys !== vdSrc) {
       vdSrc = keys; $("vdsrc").innerHTML = "";
       if (d.fuentes.length > 1) d.fuentes.forEach(function (o) {
@@ -2065,6 +2086,32 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     kids = $("vdtube").children; for (i = 0; i < kids.length; i++) kids[i].disabled = !d.youtube;
     $("vdhint").textContent = d.youtube ? "Estos botones ponen delante la ventana de YouTube en el PC." : "Para usarlos, deja a la vista en el PC la pestaña de YouTube.";
   }
+  // Buscar en YouTube: el PC trae los resultados y abre el que se toque.
+  var yTurn = 0, yLast = "";
+  function yShow(on) { yTurn++; $("vdbody").className = on ? "find" : ""; }
+  function yAsk(what, value, done) { wake(); call("POST", "/api/youtube/" + what, done, JSON.stringify({ valor: value })); }
+  $("yform").onsubmit = function (e) {
+    e.preventDefault(); var t = $("ytext").value.replace(/\s+/g, " ").replace(/^ | $/g, ""); if (!t) { say("Escribe qué quieres buscar"); return; }
+    $("ytext").blur(); yShow(true); yLast = t; $("ylist").innerHTML = ""; $("ynote").textContent = "Buscando…"; $("vdbody").scrollTop = 0; var turn = yTurn;
+    yAsk("buscar", t, function (s, d) {
+      if (turn !== yTurn) return;
+      if (s === 401) { yShow(false); return fail(s, d); }
+      if (s !== 200 || !d) { $("ynote").textContent = d && d.error ? d.error : "Sin conexión con el PC"; return; }
+      $("ynote").textContent = d.videos.length ? "Toca un vídeo para abrirlo en el PC." : "No hay vídeos para «" + t + "». Prueba con otras palabras.";
+      d.videos.forEach(yRow);
+    });
+  };
+  function yRow(v) {
+    var b = document.createElement("button"), i = document.createElement("i"), n = document.createElement("b"), w = document.createElement("span"), m = document.createElement("span"), l = document.createElement("em");
+    b.type = "button"; i.style.backgroundImage = "url(https://i.ytimg.com/vi/" + v.id + "/mqdefault.jpg)"; n.textContent = v.titulo; w.textContent = v.canal;
+    m.textContent = [v.vistas ? v.vistas + (/^[\d.,\s]+[MKk]?$/.test(v.vistas) ? " vistas" : "") : "", v.fecha].filter(function (x) { return x; }).join(" · ");
+    l.textContent = v.directo ? "En directo" : v.dura; l.className = v.directo ? "live" : ""; if (l.textContent) i.appendChild(l);
+    b.appendChild(i); b.appendChild(n); b.appendChild(w); b.appendChild(m);
+    b.onclick = function () { if (b.disabled) return; b.disabled = true; yAsk("abrir", v.id, function (s, d) { b.disabled = false; if (s !== 200) return fail(s, d); say("Abriendo en el PC"); if (vdOpen) { yShow(false); $("vdbody").scrollTop = 0; } }); };
+    $("ylist").appendChild(b);
+  }
+  $("yback").onclick = function () { wake(); yShow(false); };
+  $("yshow").onclick = function () { flash(this); yAsk("ver", yLast, function (s, d) { if (s !== 200) fail(s, d); else say("Abierto en el PC"); }); };
   // "1:30", "1:02:30" o "90" (segundos).
   function vdSecs(t) { var m = /^(?:(?:(\d{1,2}):)?(\d{1,3}):)?(\d{1,5})$/.exec(t.replace(/\s/g, "").replace(/[.,]/g, ":")); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + +m[3] : -1; }
   [["Al terminar", -1], ["15 min", 15], ["30 min", 30], ["1 hora", 60]].forEach(function (k) {
@@ -3029,7 +3076,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       else if (d && d.rotulos) openTitles(d.rotulos, d.titulo);
       else if (d && d.escribir) openMsg();
       else if (d && d.revisar) openCheck();
-      else if (d && d.video) openVideo();
+      else if (d && d.video) openVideo(d.buscar);
       else if (d && d.mando) openJoy(d.mando);
       else if (d && d.chat) openChat(d.chat);
       else if (d && d.pronto) setTimeout(function () { read(function () {}); }, 80);
@@ -3076,7 +3123,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     wake();
     // Cancelar una cuenta atrás de energía no pide confirmación.
     if (buttons[i].confirmar && armed !== i && !(buttons[i].energia && last && last.activos[buttons[i].id])) {
-      armed = i; b.style.borderColor = '#fff'; say('Toca otra vez para confirmar');
+      armed = i; b.drawn = ''; b.style.borderColor = '#fff'; say('Toca otra vez para confirmar');
       clearTimeout(armTimer); armTimer = setTimeout(function () { armed = -1; refresh(); }, 3000);
       return;
     }
@@ -3121,7 +3168,9 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     }
     ended = now;
   }
-  function poll() { read(function (ok) { setTimeout(poll, !ok ? 3000 : jNow ? 5000 : 1000); }); }
+  // Con la pantalla en otra cosa se pregunta menos; al volver, enseguida.
+  function poll() { read(function (ok) { setTimeout(poll, !ok ? 3000 : jNow || document.hidden ? 5000 : 1000); }); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && polling) read(); });
   function start() {
     call('GET', '/api/botones', function (s, d) {
       if (s === 200 && !d.paginas) { $('login').style.display = 'block'; $('loginErr').textContent = 'Cierra MiDeck en el PC y ábrelo otra vez.'; }

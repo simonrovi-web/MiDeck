@@ -50,13 +50,20 @@ class Pruebas
             deck.OutputDataReceived += delegate { }; deck.BeginOutputReadLine();
             if (!Until(10, () => Get("/api/botones").Code == 200)) { Test("MiDeck se abre", () => false); return End(); }
             if (atem) { WithAtem(); return End(); }
-            Access(); Settings(); BackUps(); Favourites(); Films(); Pads(); WithObs(); Diaries();
+            Access(); Settings(); BackUps(); Favourites(); Films(); Searches(); Links(); Pads(); WithObs(); Diaries();
             other.WaitForExit();
             var sum = Regex.Match(said, "(\\d+) bien, (\\d+) mal"); Console.Write(sum.Success ? said.Substring(0, sum.Index).TrimEnd() + "\r\n" : said);
             if (sum.Success) { good += int.Parse(sum.Groups[1].Value); bad += int.Parse(sum.Groups[2].Value); } else Test("las pruebas del ATEM terminan", () => false);
         }
         finally { if (deck != null && !deck.HasExited) { deck.Kill(); deck.WaitForExit(5000); } }
         return End();
+    }
+
+    // Lee sin bloquear: si no, MiDeck no podría apuntar mientras tanto y la prueba fallaría a ratos.
+    static string Peek(string f)
+    {
+        try { using (var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var r = new StreamReader(s)) return r.ReadToEnd(); }
+        catch (FileNotFoundException) { return ""; }
     }
 
     static int End()
@@ -140,12 +147,42 @@ class Pruebas
     static bool Next(string page, string text) { int id = IdOf(page, text); foreach (var x in (System.Collections.IEnumerable)Get("/api/estado").Data["previos"]) if ((int)x == id) return true; return false; }
     static string Slider(string page, string text) { var one = Json.Obj(Json.Obj(Get("/api/estado").Data, "niveles"), IdOf(page, text).ToString()); return Json.Str(one, "v") + "/" + Json.Str(one, "mudo"); }
 
+    // ---- Conexión: varias peticiones por la misma, páginas comprimidas y guardadas
+    static string Raw(Stream s, string ask, out byte[] body)
+    {
+        var b = Encoding.UTF8.GetBytes(ask); s.Write(b, 0, b.Length);
+        var head = new StringBuilder(); int c; while (!head.ToString().EndsWith("\r\n\r\n") && (c = s.ReadByte()) >= 0) head.Append((char)c);
+        var m = System.Text.RegularExpressions.Regex.Match(head.ToString(), @"Content-Length: (\d+)"); body = new byte[m.Success ? int.Parse(m.Groups[1].Value) : 0];
+        for (int i = 0, n; i < body.Length && (n = s.Read(body, i, body.Length - i)) > 0;) i += n;
+        return head.ToString();
+    }
+
+    static void Links()
+    {
+        Console.WriteLine("Conexión");
+        string who = "Host: 127.0.0.1:" + Port + "\r\nX-Pin: 123456\r\nX-Telefono: " + Phone + "\r\n"; byte[] d;
+        Func<Func<Stream, bool>, bool> with = f => { using (var c = new TcpClient("127.0.0.1", Port)) { c.ReceiveTimeout = 4000; return f(c.GetStream()); } };
+        Test("una conexión sirve para varias peticiones", () => with(s => { for (int i = 0; i < 5; i++) { if (!Raw(s, "GET /api/estado HTTP/1.1\r\n" + who + "\r\n", out d).Contains("Connection: keep-alive") || !Encoding.UTF8.GetString(d).StartsWith("{")) return false; } return true; }));
+        Test("tras una orden con datos, la siguiente petición se entiende", () => with(s => { string h = Raw(s, "POST /api/volumen/x HTTP/1.1\r\n" + who + "Content-Length: 5\r\n\r\nhola!", out d); return !h.Contains(" 200 ") && Raw(s, "GET /api/estado HTTP/1.1\r\n" + who + "\r\n", out d).Contains(" 200 "); }));
+        Test("si no sabe dónde acaba lo recibido, cierra", () => with(s => Raw(s, "POST /api/estado HTTP/1.1\r\n" + who + "Content-Length: 9000000\r\n\r\n" + new string('a', 1 << 20), out d).Contains("Connection: close")) && with(s => Raw(s, "POST /api/estado HTTP/1.1\r\n" + who + "Transfer-Encoding: chunked\r\n\r\n", out d).Contains("Connection: close")));
+        Test("cierra si se lo piden", () => with(s => Raw(s, "GET / HTTP/1.1\r\n" + who + "Connection: close\r\n\r\n", out d).Contains("Connection: close") && s.ReadByte() < 0));
+        Test("cada petición comprueba su propio PIN", () => with(s => Raw(s, "GET /api/estado HTTP/1.1\r\n" + who + "\r\n", out d).Contains(" 200 ") && Raw(s, "GET /api/estado HTTP/1.1\r\nHost: 127.0.0.1:" + Port + "\r\nX-Telefono: " + Phone + "\r\n\r\n", out d).Contains(" 401 ")));
+        Test("la página va comprimida, es la misma y no se baja dos veces", () => with(s =>
+        {
+            string h = Raw(s, "GET / HTTP/1.1\r\n" + who + "Accept-Encoding: gzip, br\r\n\r\n", out d), tag = System.Text.RegularExpressions.Regex.Match(h, @"ETag: (\S+)").Groups[1].Value;
+            byte[] plain; using (var z = new System.IO.Compression.GZipStream(new MemoryStream(d), System.IO.Compression.CompressionMode.Decompress)) using (var m = new MemoryStream()) { z.CopyTo(m); plain = m.ToArray(); }
+            if (!h.Contains("Content-Encoding: gzip") || tag == "" || d.Length * 3 > plain.Length || !plain.SequenceEqual(File.ReadAllBytes(Path.Combine(Dir, "index.html")))) return false;
+            return Raw(s, "GET / HTTP/1.1\r\n" + who + "Accept-Encoding: gzip\r\nIf-None-Match: " + tag + "\r\n\r\n", out d).Contains(" 304 ") && Raw(s, "GET / HTTP/1.1\r\n" + who + "Accept-Encoding: gzip\r\nIf-None-Match: \"vieja\"\r\n\r\n", out d).Contains(" 200 ") && d.Length > 1000;
+        }));
+        Test("sin compresión, la página llega entera", () => with(s => !Raw(s, "GET / HTTP/1.1\r\n" + who + "\r\n", out d).Contains("gzip") && d.Length == new FileInfo(Path.Combine(Dir, "index.html")).Length));
+    }
+
     // ---- Mando de juegos: las teclas se apuntan en control.log en vez de pulsarse
     static void Pads()
     {
         Console.WriteLine("Mando de juegos");
         string path = Path.Combine(Dir, "control.log"); File.Delete(path); var before = Config();
-        Func<string> log = () => File.Exists(path) ? File.ReadAllText(path).Trim() : "";
+        Func<string> log = () => Peek(path).Trim();
         Func<string, string> hi = k => "{\"pin\":\"123456\",\"telefono\":\"" + Phone + "\",\"clave\":\"" + k + "\"}";
         Func<string, bool> save = v => Change(c => { var one = Program.Items(Program.Items(c, "paginas")[0], "botones")[0]; one["texto"] = "Mando"; one["tipo"] = "mando"; one["valor"] = Json.Parse("{\"l\":" + v + "}")["l"]; });
         try
@@ -252,6 +289,38 @@ class Pruebas
             Test("vídeo: si el programa no dice cuánto dura, no deja moverlo", () => { put("Directo|0"); return Until(3, () => now("titulo") == "Directo") && now("mover") == "False" && ask("mover", "5").Code == 400 && ask("parar", "-1").Code == 400; });
         }
         finally { File.Delete(film); File.Delete(Path.Combine(Dir, "control.log")); Config(); Save(before); }
+    }
+
+    // ---- Buscar en YouTube, con una página de resultados inventada
+    static void Searches()
+    {
+        Console.WriteLine("Buscar en YouTube");
+        string page = Path.Combine(Dir, "falso-youtube.html"), log = Path.Combine(Dir, "control.log"), film = Path.Combine(Dir, "falso-media.txt"); File.Delete(log); File.WriteAllText(film, "Uno|300");
+        Func<string, string, Answer> ask = (what, v) => Post("/api/youtube/" + what, Json.Write(new Dictionary<string, object> { { "valor", v } }));
+        Func<string, string, string> one = (id, more) => "{\"videoRenderer\":{\"videoId\":\"" + id + "\",\"title\":{\"runs\":[{\"text\":\"Gatos \"},{\"text\":\"<b>& más\"}]},\"ownerText\":{\"runs\":[{\"text\":\"Canal\"}]}" + more + "}}";
+        Action<string> put = list => File.WriteAllText(page, "<script>var ytInitialData = {\"a\":{\"b\":[" + list + "]}};</script>");
+        try
+        {
+            Test("buscar: título, canal, duración y directos, sin repetidos ni raros", () =>
+            {
+                put(one("abcdefghij1", ",\"lengthText\":{\"simpleText\":\"2:24\"}") + "," + one("abcdefghij1", "") + "," + one("abc\\\" onload", "") + "," + one("abcdefghij-", ",\"badges\":[{\"metadataBadgeRenderer\":{\"style\":\"BADGE_STYLE_TYPE_LIVE_NOW\"}}]"));
+                var l = Program.Items(ask("buscar", " gatos ").Data, "videos");
+                return l.Count == 2 && Json.Str(l[0], "titulo") == "Gatos <b>& más" && Json.Str(l[0], "canal") == "Canal" && Json.Str(l[0], "dura") == "2:24" && Json.Str(l[0], "directo") == "False" && Json.Str(l[1], "directo") == "True";
+            });
+            Test("buscar: como mucho 20, y sin resultados no falla", () => { put(string.Join(",", Enumerable.Range(10, 30).Select(i => one("abcdefghi" + i, "")))); if (Program.Items(ask("buscar", "x").Data, "videos").Count != 20) return false; put(""); var a = ask("buscar", "x"); return a.Code == 200 && a.Body.Contains("[]"); });
+            Test("buscar: si YouTube cambia o no hay texto, lo explica", () => { File.WriteAllText(page, "<html>otra cosa</html>"); if (!ask("buscar", "x").Body.Contains("Ver en el PC")) return false; File.WriteAllText(page, "ytInitialData = {roto;</script>"); return ask("buscar", "x").Code == 400 && ask("buscar", "  ").Code == 400; });
+            Test("buscar: solo abre vídeos de YouTube", () => { foreach (string bad in new[] { "", "abc", "https://a.cl", "abcdefghij1&x", "abcdefghij1\n", "../../../../" }) if (ask("abrir", bad).Code != 400) return false; return !File.Exists(log) && ask("abrir", "abcdefghij-").Code == 200 && File.ReadAllText(log).Trim() == "abre https://www.youtube.com/watch?v=abcdefghij-"; });
+            Test("buscar: «Ver en el PC» abre la búsqueda bien escrita", () => { File.Delete(log); return ask("ver", "niño & \"gato\"").Code == 200 && File.ReadAllText(log).Trim() == "abre https://www.youtube.com/results?search_query=ni%C3%B1o%20%26%20%22gato%22"; });
+            Test("buscar: al abrir un vídeo se pausa lo que sonaba", () => { File.WriteAllText(film, "Otro|300"); return Until(4, () => { var d = Get("/api/media").Data; return Json.Str(d, "titulo") == "Otro" && Json.Str(d, "suena") == "True"; }) && ask("abrir", "abcdefghij1").Code == 200 && Until(3, () => Json.Str(Get("/api/media").Data, "suena") == "False"); });
+            Test("buscar: hace falta el PIN", () => Ask("POST", "/api/youtube/buscar", "{\"valor\":\"x\"}", new Dictionary<string, string> { { "X-Telefono", Phone } }).Code == 401);
+            Test("buscar: su botón se guarda y abre el buscador", () =>
+            {
+                var before = Config();
+                try { return Change(c => { var b = Program.Items(Program.Items(c, "paginas")[0], "botones")[0]; b["texto"] = "Buscar YT"; b["tipo"] = "video"; b["valor"] = "buscar"; }) && Press("General", "Buscar YT").Body.Contains("\"buscar\":true"); }
+                finally { Config(); Save(before); }
+            });
+        }
+        finally { File.Delete(page); File.Delete(film); File.Delete(log); }
     }
 
     // ---- Páginas del teléfono y del editor
@@ -400,7 +469,7 @@ class Pruebas
         Test("se guardan acciones que dependen de OBS", () => Change(c => c["automaticas"] = Json.Parse("{\"l\":[" +
             "{\"id\":\"a1\",\"activa\":true,\"cuando\":\"graba\",\"tipo\":\"avisos\"},{\"id\":\"a2\",\"activa\":true,\"cuando\":\"nograba\",\"tipo\":\"avisossi\"}," +
             "{\"id\":\"a3\",\"activa\":true,\"cuando\":\"escenaobs\",\"escena\":\"Cámara\",\"tipo\":\"escena\",\"valor\":\"Final\"},{\"id\":\"a4\",\"activa\":false,\"cuando\":\"graba\",\"tipo\":\"escena\",\"valor\":\"Final\"}]}")["l"]));
-        Func<string> log = () => { string f = Path.Combine(Dir, "control.log"); return File.Exists(f) ? File.ReadAllText(f).Replace("\r\n", " ").Trim() : ""; };
+        Func<string> log = () => { string f = Path.Combine(Dir, "control.log"); return Peek(f).Replace("\r\n", " ").Trim(); };
         Test("una macro cambia de escena y empieza a grabar", () => { Press("Directo", "Empezar"); return obs.Scene == "Juego" && obs.Recording; });
         Test("al empezar a grabar se ejecuta su acción, y no la desactivada", () => Until(4, () => log() == "avisos True") && obs.Scene == "Juego");
         Test("al cambiar de escena se ejecuta la suya", () => { obs.Scene = "Cámara"; return Until(4, () => obs.Scene == "Final"); });

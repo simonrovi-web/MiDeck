@@ -12,6 +12,7 @@ var ICONS = {
   siguiente: '<path d="M5 5v14l11-7zM19 5v14"/>',
   bajar: '<path d="M4 9v6h4l5 4V5L8 9zM17 12h5"/>',
   subir: '<path d="M4 9v6h4l5 4V5L8 9zM17 12h5M19.500 9.500v5"/>',
+  buscar: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
   web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
   anterior: '<path d="M19 5v14L8 12zM5 5v14"/>',
   atras: '<path d="M20 12H4M11 5l-7 7 7 7"/>',

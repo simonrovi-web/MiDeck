@@ -34,6 +34,7 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Con el controlador ViGEmBus, que es opcional y se instala aparte, Windows lo ve como un mando de Xbox.
 - Ocupa toda la pantalla sin la barra de dirección, y se puede bloquear para no salir por error.
 - Controla el avance de YouTube, Spotify y otros: va a cualquier punto, repite un tramo y para sola cuando tú digas.
+- Busca en YouTube desde el teléfono y abre en el PC el vídeo que elijas.
 - Muestra el chat de Twitch en el teléfono, sin iniciar sesión y solo para leer.
 - Reproduce sonidos en el PC (MP3, WAV, M4A, OGG y otros), cada uno con su volumen.
 - Muestra notas en el teléfono: un guion que avanza solo o una lista de tareas para marcar.

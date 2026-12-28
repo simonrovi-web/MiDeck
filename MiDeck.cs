@@ -2650,6 +2650,14 @@ static class Media
         if (!ok) throw new DeckException("El programa no aceptó la orden");
     }
 
+    // Pausa lo que suena, si suena algo.
+    public static void Quiet()
+    {
+        var t = Now; if (t == null || !t.Playing) return;
+        try { Reader.Do(t.Id, "pausar"); } catch (Exception) { }
+        wake.Set();
+    }
+
     // Aparte, para que MiDeck funcione aunque falten estos tipos de Windows.
     static class Reader
     {
@@ -2810,21 +2818,23 @@ static class Media
         public static bool Seek(string id, double to)
         {
 #if PRUEBA
-            if (Fake.On) return Fake.Seek(to);
-#endif
+            return Fake.On && Fake.Seek(to); // en las pruebas nunca se toca un reproductor de verdad
+#else
             var s = One(id);
             return Wait(s.TryChangePlaybackPositionAsync((s.GetTimelineProperties().StartTime + TimeSpan.FromSeconds(to)).Ticks));
+#endif
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static bool Do(string id, string what)
         {
 #if PRUEBA
-            if (Fake.On) return Fake.Do(what);
-#endif
+            return Fake.On && Fake.Do(what);
+#else
             var s = One(id);
             Choose(id);
             return Wait(what == "pausar" ? s.TryPauseAsync() : what == "siguiente" ? s.TrySkipNextAsync() : what == "anterior" ? s.TrySkipPreviousAsync() : s.TryTogglePlayPauseAsync());
+#endif
         }
     }
 }
@@ -2876,12 +2886,105 @@ static class Tube
     }
 }
 
+// Búsqueda en YouTube desde el teléfono. El PC lee la página pública de resultados, sin cuenta ni clave, y abre el vídeo elegido.
+static class TubeSearch
+{
+    const string Changed = "No pude leer los resultados de YouTube. Toca «Ver en el PC» para buscar allí.";
+
+    static string Clean(string t)
+    {
+        t = System.Text.RegularExpressions.Regex.Replace(t ?? "", @"\s+", " ").Trim();
+        if (t == "") throw new DeckException("Escribe qué quieres buscar");
+        return t.Length > 100 ? t.Substring(0, 100) : t;
+    }
+    static string Url(string t) { return "https://www.youtube.com/results?search_query=" + Uri.EscapeDataString(t); }
+
+    static string Page(string url)
+    {
+#if PRUEBA
+        string fake = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "falso-youtube.html");
+        if (File.Exists(fake)) return File.ReadAllText(fake, Encoding.UTF8);
+#endif
+        ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
+        var q = (HttpWebRequest)WebRequest.Create(url);
+        q.UserAgent = "MiDeck"; q.Headers["Accept-Language"] = "es"; q.Timeout = q.ReadWriteTimeout = 5000; q.AutomaticDecompression = DecompressionMethods.GZip;
+        var end = DateTime.UtcNow.AddSeconds(7);
+        try
+        {
+            using (var a = q.GetResponse()) using (var s = a.GetResponseStream()) using (var m = new MemoryStream())
+            {
+                var b = new byte[32768]; int n;
+                while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > 8 << 20 || DateTime.UtcNow > end) throw new DeckException("YouTube tarda demasiado. Prueba otra vez."); }
+                return Encoding.UTF8.GetString(m.ToArray());
+            }
+        }
+        catch (WebException) { throw new DeckException("El PC no pudo conectar con YouTube"); }
+        catch (IOException) { throw new DeckException("El PC no pudo conectar con YouTube"); }
+    }
+
+    public static object Find(string text)
+    {
+        string h = Page(Url(Clean(text)) + "&hl=es");
+        const string mark = "ytInitialData = "; int a = h.IndexOf(mark), z = a < 0 ? -1 : h.IndexOf(";</script>", a);
+        if (z < 0) throw new DeckException(Changed);
+        object all;
+        try { all = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 400 }.DeserializeObject(h.Substring(a + mark.Length, z - a - mark.Length)); }
+        catch (ArgumentException) { throw new DeckException(Changed); }
+        catch (InvalidOperationException) { throw new DeckException(Changed); }
+        var res = new List<object>(); Walk(all, res, new HashSet<string>());
+        return new Dictionary<string, object> { { "videos", res } };
+    }
+
+    // Los textos vienen enteros o en trozos.
+    static string Words(Dictionary<string, object> d, string k)
+    {
+        var o = Json.Obj(d, k); string t = Json.Str(o, "simpleText"); object l;
+        if (t == "" && o != null && o.TryGetValue("runs", out l) && l is object[]) foreach (var x in (object[])l) t += Json.Str(x as Dictionary<string, object>, "text");
+        return t.Length > 200 ? t.Substring(0, 200) : t;
+    }
+
+    public static bool IsId(string id) { return System.Text.RegularExpressions.Regex.IsMatch(id, @"^[A-Za-z0-9_-]{11}\z"); }
+
+    static void Walk(object o, List<object> res, HashSet<string> seen)
+    {
+        if (res.Count >= 20) return;
+        var d = o as Dictionary<string, object>;
+        if (d != null)
+        {
+            var v = Json.Obj(d, "videoRenderer"); string id = Json.Str(v, "videoId");
+            if (v != null && IsId(id) && seen.Add(id))
+            {
+                object bad; string live = v.TryGetValue("badges", out bad) ? new JavaScriptSerializer().Serialize(bad) : "";
+                string views = Words(v, "shortViewCountText"), when = Words(v, "publishedTimeText");
+                res.Add(new Dictionary<string, object> { { "id", id }, { "titulo", Words(v, "title") }, { "canal", Words(v, "ownerText") }, { "dura", Words(v, "lengthText") },
+                    { "directo", live.Contains("LIVE_NOW") }, { "vistas", views }, { "fecha", when } });
+            }
+            foreach (var x in d.Values) Walk(x, res, seen);
+        }
+        else if (o is object[]) foreach (var x in (object[])o) Walk(x, res, seen);
+    }
+
+    // Lo que sonaba se para antes, para que no suenen dos cosas a la vez.
+    public static void Open(string id) { if (!IsId(id)) throw new DeckException("Ese vídeo no existe"); Media.Quiet(); Show("https://www.youtube.com/watch?v=" + id); }
+    public static void See(string text) { Show(Url(Clean(text))); }
+
+    static void Show(string url)
+    {
+#if PRUEBA
+        File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "control.log"), "abre " + url + "\r\n");
+#else
+        try { using (Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })) { } }
+        catch (Exception) { throw new DeckException("No se pudo abrir el navegador del PC"); }
+#endif
+    }
+}
+
 // Botones sueltos para el reproductor: saltar, volver al principio y las teclas de YouTube.
 static class Player
 {
     public static void Check(string v)
     {
-        if (v == "" || v == "inicio" || v == "alfin" || v == "completa" || v == "subtitulos" || v == "cine" || v == "lento" || v == "rapido") return;
+        if (v == "" || v == "buscar" || v == "inicio" || v == "alfin" || v == "completa" || v == "subtitulos" || v == "cine" || v == "lento" || v == "rapido") return;
         var p = v.Split(':'); int n;
         if (p.Length != 2 || (p[0] != "atras" && p[0] != "adelante") || !int.TryParse(p[1], out n) || n < 1 || n > 3600) throw new DeckException("elige qué hacer con el vídeo");
     }
@@ -7021,7 +7124,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "7.0.0";
+    public const string Version = "7.2.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -8389,7 +8492,7 @@ static class Program
         }
         else if (t == "audio") Sounds.Play(v, false);
         else if (t == "contador") Counters.Add(v);
-        else if (t == "video") { if (v == "") throw new DeckException("Esta función se abre desde el teléfono"); Player.Do(v); }
+        else if (t == "video") { if (v == "" || v == "buscar") throw new DeckException("Esta función se abre desde el teléfono"); Player.Do(v); }
         else if (t == "momento") Moments.Add(v);
         else if (t == "mensaje") Stage.Send(v);
         else if (t == "rotulo") Graphic.Step(v);
@@ -8470,6 +8573,7 @@ static class Program
         if (!local)
 #endif
         new Thread(Updates.Loop) { IsBackground = true }.Start();
+        int few, ports; ThreadPool.GetMinThreads(out few, out ports); ThreadPool.SetMinThreads(Math.Max(few, 64), ports); // cada conexión abierta ocupa un hilo
         ThreadPool.QueueUserWorkItem(delegate { if (Safe.Cert == null) Log("El micrófono de los teléfonos no se podrá usar."); });
         new Thread(delegate()
         {
@@ -8535,12 +8639,43 @@ static class Program
         return sb.ToString();
     }
 
+    // Las páginas grandes se guardan comprimidas, y el navegador solo las vuelve a bajar si han cambiado.
+    class Packed { public DateTime When; public long Size; public byte[] Data; public string Tag; }
+    static readonly Dictionary<string, Packed> Kept = new Dictionary<string, Packed>();
+
+    static Packed Keep(string name)
+    {
+        var f = new FileInfo(Path.Combine(Dir, name)); Packed p;
+        lock (Kept)
+        {
+            if (Kept.TryGetValue(name, out p) && p.When == f.LastWriteTimeUtc && p.Size == f.Length) return p;
+            p = new Packed { When = f.LastWriteTimeUtc, Size = f.Length };
+            var raw = File.ReadAllBytes(f.FullName); p.Data = Squeeze(raw);
+            using (var sha = SHA1.Create()) p.Tag = "\"" + Convert.ToBase64String(sha.ComputeHash(raw)).Substring(0, 20) + "\"";
+            return Kept[name] = p;
+        }
+    }
+
+    static byte[] Squeeze(byte[] b)
+    {
+        using (var m = new MemoryStream())
+        {
+            using (var z = new System.IO.Compression.GZipStream(m, System.IO.Compression.CompressionLevel.Optimal)) z.Write(b, 0, b.Length);
+            return m.ToArray();
+        }
+    }
+
+    static int talking; // conexiones abiertas
+
+    // Una misma conexión sirve para muchas peticiones: abrir una por cada pulsación costaba uno o varios viajes más por la Wi-Fi.
     static void Serve(TcpClient client)
     {
+        bool many = Interlocked.Increment(ref talking) > 80;
         try
         {
             using (client)
             {
+                client.NoDelay = true;
                 client.ReceiveTimeout = client.SendTimeout = 5000;
                 var ip = ((IPEndPoint)client.Client.RemoteEndPoint).Address;
                 if (!IsPrivate(ip)) return;
@@ -8553,8 +8688,14 @@ static class Program
                     net = ssl; secure = true;
                 }
                 var s = new BufferedStream(net);
-                var first = ReadLine(s).Split(' ');
+                for (bool again = false, keep = true; keep; again = true)
+                {
+                client.ReceiveTimeout = again ? 20000 : 5000; // entre una petición y otra puede callar un rato
+                int start = s.ReadByte(); if (start < 0) return;
+                client.ReceiveTimeout = 5000;
+                var first = ((char)start + ReadLine(s)).Split(' ');
                 if (first.Length < 2) return;
+                keep = !many && first.Length > 2 && first[2] == "HTTP/1.1"; bool gzip = false; string had = "";
                 var r = new Req { Method = first[0], Path = first[1].Split('?')[0], Ip = ip.ToString(), Local = IPAddress.IsLoopback(ip), Secure = secure };
                 int len = 0;
                 string key = "", origin = "";
@@ -8574,9 +8715,14 @@ static class Program
                     if (name == "x-version") r.Version = val;
                     if (name == "x-editor") r.Editor = val;
                     if (name == "range") r.Range = val;
+                    if (name == "connection" && val.ToLowerInvariant().Contains("close")) keep = false;
+                    if (name == "transfer-encoding") keep = false; // no se sabría dónde acaba
+                    if (name == "accept-encoding") gzip = val.ToLowerInvariant().Contains("gzip");
+                    if (name == "if-none-match") had = val;
                     if (name == "content-length") int.TryParse(val, out len);
                 }
                 if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/mando" || r.Path == "/api/midi" || r.Path == "/api/obs/sonido" || r.Path == "/api/puesto" || r.Path == "/api/voz")) { Live(client, s, net, r, key, origin); return; }
+                if (len < 0) return;
                 int max = r.Local ? 1 << 20 : r.Path == "/api/enviar/texto" ? 1 << 17 : 4096;
                 // Las fotos se leen después de comprobar el permiso, y van directas al disco.
                 if (r.Method == "POST" && (r.Path == "/api/enviar/foto" || (r.Local && r.Path.StartsWith("/api/editor/sonido/")))) { r.Input = s; r.Left = Math.Max(0, len); client.ReceiveTimeout = 15000; }
@@ -8586,11 +8732,13 @@ static class Program
                     r.Body = Encoding.UTF8.GetString(ms.ToArray());
                 }
 
+                if (r.Input != null || len > max) keep = false; // puede quedar algo sin leer
                 string type = "application/json";
                 int code = 200;
                 string body = null;
                 var picture = r.Method == "GET" ? HomeIcon.Get(r.Path) ?? Still.Get(r.Path) : null;
-                try { if (picture == null) body = Route(r, ref type, ref code); }
+                var page = !gzip || r.Method != "GET" ? null : r.Path == "/" ? Keep("index.html") : r.Path == "/iconos.js" ? Keep("iconos.js") : null;
+                try { if (picture == null && page == null) body = Route(r, ref type, ref code); }
                 catch (DeckException e)
                 {
                     if (code == 200) code = 400;
@@ -8605,8 +8753,11 @@ static class Program
                         for (int k; r.Left > 0 && (k = s.Read(skip, 0, Math.Min(skip.Length, r.Left))) > 0;) r.Left -= k;
                     }
                 }
-                var data = picture ?? Encoding.UTF8.GetBytes(body);
-                string part = "";
+                if (page != null) type = r.Path == "/" ? "text/html" : "application/javascript";
+                var data = page != null ? page.Data : picture ?? Encoding.UTF8.GetBytes(body);
+                string part = "", extra = page != null ? "\r\nContent-Encoding: gzip\r\nVary: Accept-Encoding\r\nETag: " + page.Tag : "";
+                if (page != null && had.Contains(page.Tag)) { code = 304; data = new byte[0]; }
+                else if (page == null && picture == null && gzip && data.Length > 4000) { data = Squeeze(data); extra = "\r\nContent-Encoding: gzip"; }
                 if (r.Path == "/quieto.mp4" && picture != null)
                 {
                     // El iPhone solo reproduce un vídeo si puede pedirlo por trozos.
@@ -8623,10 +8774,11 @@ static class Program
                     }
                 }
                 var head = Encoding.ASCII.GetBytes("HTTP/1.1 " + code + " X\r\nContent-Type: " + (part != "" ? "video/mp4" : picture != null ? "image/png" : type + "; charset=utf-8") +
-                    "\r\nContent-Length: " + data.Length + part +
-                    "\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n");
-                net.Write(head, 0, head.Length);
-                net.Write(data, 0, data.Length);
+                    (code == 304 ? "" : "\r\nContent-Length: " + data.Length) + part + extra +
+                    "\r\nCache-Control: " + (page != null ? "no-cache" : "no-store") + "\r\nX-Frame-Options: DENY\r\nConnection: " + (keep ? "keep-alive\r\nKeep-Alive: timeout=15" : "close") + "\r\n\r\n");
+                var all = new byte[head.Length + data.Length]; Buffer.BlockCopy(head, 0, all, 0, head.Length); Buffer.BlockCopy(data, 0, all, head.Length, data.Length);
+                net.Write(all, 0, all.Length); // de una vez, para que quepa en menos paquetes
+                }
             }
         }
         catch (IOException) { }
@@ -8634,6 +8786,7 @@ static class Program
         catch (AuthenticationException) { } // el teléfono aún no ha aceptado el certificado
         catch (ObjectDisposedException) { }
         catch (Exception e) { Program.Log("Error: " + e.Message); }
+        finally { Interlocked.Decrement(ref talking); }
     }
 
     // Vídeo NDI y ratón táctil por WebSocket: una sola conexión continua. El teléfono manda primero su PIN.
@@ -9112,6 +9265,15 @@ static class Program
             }
             return Json.Write(Media.Panel());
         }
+        if (method == "POST" && (path == "/api/youtube/buscar" || path == "/api/youtube/abrir" || path == "/api/youtube/ver"))
+        {
+            Dictionary<string, object> q;
+            try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+            string v = Json.Str(q, "valor");
+            if (path == "/api/youtube/buscar") return Json.Write(TubeSearch.Find(v));
+            if (path == "/api/youtube/abrir") TubeSearch.Open(v); else TubeSearch.See(v);
+            return "{\"ok\":true}";
+        }
         if (method == "POST" && (path == "/api/media/alternar" || path == "/api/media/siguiente" || path == "/api/media/anterior"))
         {
             Media.Do(path.Substring(11));
@@ -9336,7 +9498,7 @@ static class Program
             if (Json.Str(act, "tipo") == "video")
             {
                 string how = Json.Str(act, "valor");
-                if (how == "") return "{\"video\":true}";
+                if (how == "" || how == "buscar") return "{\"video\":true,\"buscar\":" + (how == "" ? "false" : "true") + "}";
                 return Json.Write(new Dictionary<string, object> { { "pronto", true }, { "mensaje", Player.Do(how) } });
             }
             if (Json.Str(act, "tipo") == "presentador") return "{\"presentador\":true}";
