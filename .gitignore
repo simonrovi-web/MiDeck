@@ -4,11 +4,13 @@ config.json
 config.respaldo.json
 telefonos.json
 seguro.pfx
+graficos.txt
 notas.json
 imagenes/
 sonidos/
 contadores/
 contadores.json
+capitulos.json
 obs.json
 atem.json
 usos.json

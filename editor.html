@@ -67,6 +67,9 @@ input[type=color] { width: 44px; height: 34px; padding: 2px; background: var(--f
 .step { display: flex; gap: 6px; margin-bottom: 6px; }
 .step select { width: auto; flex: 1; min-width: 0; } .step select:first-child { width: 118px; flex: none; }
 .step button { padding: 7px 10px; }
+.block .step + .step { flex-wrap: wrap; } .block .step + .step select, .block .step + .step select:first-child { flex: 1 1 45%; }
+.gprev { position: relative; aspect-ratio: 16 / 7; margin: 0 0 14px; border-radius: 8px; background: #4a5563; overflow: hidden; } .gprev > div { position: absolute; left: 5%; bottom: 12%; max-width: 80%; } .gprev.der > div { left: auto; right: 5%; } .gprev b, .gprev span { display: block; padding: 3px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gprev b { font-size: 18px; background: var(--c); color: var(--i); } .gprev span { background: rgba(12,14,18,.92); color: #fff; } .gprev > div { overflow: hidden; } .gprev.linea > div { border-left: 4px solid var(--c); background: rgba(12,14,18,.88); } .gprev.linea b, .gprev.linea span { background: none; color: #fff; } .gprev.suave > div { border-radius: 10px; } .gprev.claro > div { background: #fff; border-bottom: 4px solid var(--c); } .gprev.claro b, .gprev.claro span { background: none; color: #15171c; }
+.gstyle { margin-bottom: 14px; } .gstyle > .f:first-of-type { margin-top: 8px; }
 .block { margin-bottom: 14px; padding: 8px 8px 2px; border: 1px solid var(--line); border-radius: 8px; } .block .step input:first-child { flex: 1; min-width: 0; } .block .step input + input { width: 76px; flex: none; } .block .step select:first-child { width: auto; flex: 1; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .chips button { padding: 3px 10px; font-size: 13px; }
@@ -103,6 +106,9 @@ summary { cursor: pointer; padding: 6px 0; }
       <div class="row" style="margin-top:6px"><input id="pname" aria-label="Nombre de la página" maxlength="20">
         <button id="pleft" aria-label="Mover la página a la izquierda">←</button><button id="pright" aria-label="Mover la página a la derecha">→</button></div>
       <div class="row" style="margin-top:8px"><button id="padd">Página nueva</button><button id="pdel" class="danger">Eliminar página</button></div>
+      <div class="f" style="margin-top:16px"><div class="lab">Llevar páginas a otro PC</div>
+        <div class="row"><button id="pout">Guardar esta página</button><button id="pin">Añadir de un archivo…</button><input id="pfile" type="file" accept=".json,application/json" hidden></div>
+        <p class="hint">Guarda la página que ves en un archivo, con sus carpetas, imágenes y sonidos. En el otro PC se añade sin tocar las que ya tenga.</p></div>
       <div class="f" style="margin-top:16px"><label for="ptpl">Plantillas</label>
         <div class="row"><select id="ptpl"></select><button id="ptadd">Añadir página</button></div>
         <p class="hint">Crea una página con los atajos habituales del programa. Si los has cambiado en él, corrígelos aquí.</p></div>
@@ -141,6 +147,11 @@ summary { cursor: pointer; padding: 6px 0; }
       <div class="f" id="restndibox"><label for="restndi">Señal NDI</label><input id="restndi" list="ndis" placeholder="La primera que haya">
         <p class="hint">Mientras no llegue vídeo, se ve el reloj. En FL Studio, abre ZGameEditor Visualizer y activa «Enable NDI output».</p></div>
     </details>
+    <details id="chapbox">
+      <summary>Capítulos para YouTube</summary>
+      <p class="hint" style="margin:6px 0 10px">Salen de los bloques de la escaleta y de los momentos que marcas mientras OBS graba o emite.</p>
+      <div id="chapters"></div>
+    </details>
     <details id="copybox">
       <summary>Copia de seguridad</summary>
       <div class="row" style="margin-top:6px"><button id="bsave">Guardar copia</button><button id="bload">Cargar copia…</button><input id="bfile" type="file" accept=".json,application/json" hidden></div>
@@ -164,7 +175,7 @@ summary { cursor: pointer; padding: 6px 0; }
 'use strict';
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff4d5e', '#ff9f43', '#f5b83d', '#3ecf8e', '#4da3ff', '#8b93ff', '#f2f3f5'];
-const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS', visor: 'Ver vídeo NDI en el teléfono', tiempo: 'Temporizador', info: 'Mostrar información', raton: 'Ratón y teclado táctil', pantalla: 'Ver y tocar la pantalla del PC', midi: 'Mando MIDI (FL Studio)', panelobs: 'Panel de OBS completo', atem: 'Controlar el ATEM (cámaras)', panelatem: 'Panel del ATEM completo', luz: 'Luz de cámara (tally)', puesto: 'Puesto de cámara (camarógrafos)', intercom: 'Intercom con las cámaras', escaleta: 'Escaleta (orden del programa)', realizacion: 'Realización automática (cambia sola de cámara)', presentador: 'Pantalla del presentador', mensaje: 'Mensaje al presentador', ventanas: 'Ver las ventanas abiertas', control: 'Control del PC (sonido, brillo, programas)', salida: 'Cambiar altavoces o micrófono', brillo: 'Cambiar el brillo del monitor', enviar: 'Pasar textos y fotos', nota: 'Ver una nota o lista de tareas', audio: 'Reproducir un sonido', contador: 'Contador', nivel: 'Deslizador (volumen o brillo)', revisar: 'Comprobación antes de emitir', momento: 'Marcar un momento de la grabación', chat: 'Leer el chat de Twitch', carpeta: 'Abrir una carpeta de botones', energia: 'Suspender, reiniciar o apagar' };
+const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS', visor: 'Ver vídeo NDI en el teléfono', tiempo: 'Temporizador', info: 'Mostrar información', raton: 'Ratón y teclado táctil', pantalla: 'Ver y tocar la pantalla del PC', midi: 'Mando MIDI (FL Studio)', panelobs: 'Panel de OBS completo', atem: 'Controlar el ATEM (cámaras)', panelatem: 'Panel del ATEM completo', luz: 'Luz de cámara (tally)', puesto: 'Puesto de cámara (camarógrafos)', intercom: 'Intercom con las cámaras', escaleta: 'Escaleta (orden del programa)', rotulos: 'Rótulos con nombre y cargo (OBS)', inicio: 'Cuenta atrás para el público (OBS)', logo: 'Poner o quitar el logo (OBS)', realizacion: 'Realización automática (cambia sola de cámara)', presentador: 'Pantalla del presentador', mensaje: 'Mensaje al presentador', ventanas: 'Ver las ventanas abiertas', control: 'Control del PC (sonido, brillo, programas)', salida: 'Cambiar altavoces o micrófono', brillo: 'Cambiar el brillo del monitor', enviar: 'Pasar textos y fotos', nota: 'Ver una nota o lista de tareas', audio: 'Reproducir un sonido', contador: 'Contador', nivel: 'Deslizador (volumen o brillo)', revisar: 'Comprobación antes de emitir', momento: 'Marcar un momento de la grabación', chat: 'Leer el chat de Twitch', carpeta: 'Abrir una carpeta de botones', energia: 'Suspender, reiniciar o apagar' };
 // Plantillas: programas que las activan y botones "Nombre|icono|color|atajo".
 const NAMED = ['escena', 'preparar', 'silenciar', 'elemento', 'mostrar', 'texto', 'video', 'reiniciar', 'pararvideo', 'filtro', 'recargar'];
 const ARROW = ' \u2192 '; // separa los dos datos de "mostrar" y "texto"
@@ -172,6 +183,7 @@ const TEMPLATES = {
   'Control ATEM': [['ATEM Software Control.exe'], ['Cámara 1|foto|0|atem:programa:1', 'Cámara 2|foto|0|atem:programa:2', 'Cámara 3|foto|0|atem:programa:3', 'Cámara 4|foto|0|atem:programa:4', 'Cámara 5|foto|0|atem:programa:5', 'Cámara 6|foto|0|atem:programa:6', 'CUT|recorte|2|atem:cut', 'AUTO|girar|2|atem:auto', 'Rótulo|escena|0|atem:dsk:1', 'Negro|noche|0|atem:negro', 'Panel ATEM|mezcla|4|panelatem:', 'Luz de cámara|vivo|0|luz:']],
   'Control OBS': [['obs64.exe'], ['Directo|vivo|0|obs:stream', 'Grabar|grabar|0|obs:grabar', 'Pausar|reloj|0|obs:pausa', 'Repetición|girar|2|obs:repeticion', 'Guardar rep.|guardar|2|obs:guardar', 'Cámara virtual|ojo|3|obs:camara', 'Modo estudio|escena|4|obs:estudio', 'Pasar al aire|siguiente|3|obs:pasar', 'Marcar momento|marca|2|momento:10:', 'Panel OBS|mezcla|4|panelobs:']],
   'Equipo': [[], ['Puesto|foto|3|puesto:', 'Intercom|voz|0|intercom:', 'Luz de cámara|vivo|0|luz:', 'Presentador|escritorio|4|presentador:', 'Mensaje|chat|4|mensaje:']],
+  'Gráficos': [[], ['Rótulos|chat|3|rotulos:', 'Empezamos|reloj|1|inicio:300', 'Pausa|reloj|4|inicio:600', 'Logo|ojo|5|logo:']],
   'Presentador': [[], ['Pantalla|escritorio|4|presentador:', 'Escribir|teclado|4|mensaje:', 'Acelera|siguiente|2|mensaje:Acelera', 'Más despacio|anterior|2|mensaje:Más despacio', 'Más alto|subir|2|mensaje:Habla más alto', 'Mira a cámara|ojo|2|mensaje:Mira a la cámara', 'Queda 1 min|reloj|1|mensaje:Queda 1 minuto', 'Termina ya|apagar|0|mensaje:Termina ya', '5 minutos|reloj|3|tiempo:5', '10 minutos|reloj|3|tiempo:10']],
   'Blender': [['blender.exe'], ['Mover|mover|4|G', 'Rotar|girar|4|R', 'Escalar|escala|4|S', 'Editar|cubo|1|Tab', 'Extruir|subir|1|E', 'Duplicar|copiar|1|Shift+D', 'Frente|ojo|3|Num1', 'Lado|ojo|3|Num3', 'Arriba|ojo|3|Num7', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S', 'Render|vivo|0|F12']],
   'DaVinci Resolve': [['Resolve.exe'], ['Play|play|3|Espacio', 'Selección|mover|4|A', 'Cuchilla|recorte|4|B', 'Cortar|recorte|0|Ctrl+B', 'Entrada|anterior|1|I', 'Salida|siguiente|1|O', 'Marcador|chat|2|M', 'Edición|lista|5|Shift+4', 'Color|ojo|5|Shift+6', 'Entrega|descargar|5|Shift+8', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S']],
@@ -221,10 +233,10 @@ function ownIcon(name) {
   return e;
 }
 // Reduce la imagen a 256 px y la guarda en el PC. Devuelve su nombre.
-async function sendImage(file) {
+async function sendImage(file, most = 256) {
   let img;
   try { img = await createImageBitmap(file); } catch { throw new Error('Ese archivo no es una imagen que se pueda usar'); }
-  const k = Math.min(1, 256 / Math.max(img.width, img.height)), c = el('canvas', { width: Math.max(1, Math.round(img.width * k)), height: Math.max(1, Math.round(img.height * k)) }), g = c.getContext('2d');
+  const k = Math.min(1, most / Math.max(img.width, img.height)), c = el('canvas', { width: Math.max(1, Math.round(img.width * k)), height: Math.max(1, Math.round(img.height * k)) }), g = c.getContext('2d');
   g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
   return (await api('imagen', c.toDataURL('image/png'))).nombre;
 }
@@ -496,7 +508,7 @@ function select(options, value, onchange) {
 
 function typeSelect(b, extra) {
   const types = { ...TYPES }; if (extra) delete types.nivel;
-  return select(types, b.tipo, v => { change(() => { b.tipo = v; if (v === 'nivel') { b.valor = 'volumen'; delete b.largo; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'subir'; } else if (v === 'revisar') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'carpeta') { b.valor = newFolder(b.texto); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'carpeta'; } else if (v === 'nota') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'chat') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'momento') { b.valor = '10:'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'marca'; } else if (v === 'atem') { b.valor = 'programa:1'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'panelatem') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'puesto') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'intercom') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'voz'; } else if (v === 'escaleta') { b.valor = ['60\nSaludo', '300\nContenido', '60\nDespedida']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'realizacion') { b.valor = '10:corte:atem:orden'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'girar'; } else if (v === 'presentador') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'mensaje') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'luz') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'vivo'; } else if (v === 'brillo') { b.valor = '80'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'control') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'salida') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'contador') { b.valor = Math.random().toString(36).slice(2, 10).padEnd(8, '0') + ':'; delete b.largo; } else if (v === 'audio') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'info') b.valor = 'cpu'; else if (v === 'energia') b.valor = 'suspender'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; tidy(); }); drawSide(); });
+  return select(types, b.tipo, v => { change(() => { b.tipo = v; if (v === 'nivel') { b.valor = 'volumen'; delete b.largo; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'subir'; } else if (v === 'revisar') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'carpeta') { b.valor = newFolder(b.texto); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'carpeta'; } else if (v === 'nota') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'chat') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'momento') { b.valor = '10:'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'marca'; } else if (v === 'atem') { b.valor = 'programa:1'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'panelatem') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'puesto') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'intercom') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'voz'; } else if (v === 'escaleta') { b.valor = ['60\nSaludo', '300\nContenido', '60\nDespedida']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'logo') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'ojo'; } else if (v === 'rotulos') { b.valor = ['8\n\nizq']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'inicio') { b.valor = '300\nEmpezamos en\n'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'reloj'; } else if (v === 'realizacion') { b.valor = '10:corte:atem:orden'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'girar'; } else if (v === 'presentador') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'mensaje') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'luz') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'vivo'; } else if (v === 'brillo') { b.valor = '80'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'control') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'salida') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'contador') { b.valor = Math.random().toString(36).slice(2, 10).padEnd(8, '0') + ':'; delete b.largo; } else if (v === 'audio') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'info') b.valor = 'cpu'; else if (v === 'energia') b.valor = 'suspender'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; tidy(); }); drawSide(); });
 }
 // Segunda función: se guarda en b.largo con su propio nombre, tipo y valor.
 function second(b, i) {
@@ -758,6 +770,9 @@ function action(b, i) {
     return out;
   }
   if (b.tipo === 'escaleta') return rundown(b, i);
+  if (b.tipo === 'rotulos') return titles(b, i);
+  if (b.tipo === 'inicio') return countdown(b, i);
+  if (b.tipo === 'logo') return [field('Qué hace', select({ '': 'Poner o quitar', si: 'Poner', no: 'Quitar' }, b.valor || '', v => change(() => b.valor = v)), 'El logo se elige en «Aspecto de los gráficos».'), graphicStyle(), graphicSource()];
   if (b.tipo === 'realizacion') {
     const [head, ...first] = (b.valor || '').split('\n'), [s = '10', cut = 'corte', where = 'atem', order = 'orden'] = head.split(':'), o = { s, cut, where, order };
     let picked = first.filter(Boolean);
@@ -820,7 +835,7 @@ function action(b, i) {
   if (b.tipo === 'chat') {
     // También vale pegar la dirección del canal.
     const a = el('input', { value: b.valor || '', placeholder: 'Por ejemplo, micanal', maxLength: 80, oninput: () => change(() => b.valor = a.value.trim().replace(/^(https?:\/\/)?((www|m)\.)?twitch\.tv\//i, '').replace(/^[@#]/, '').split(/[/?#]/)[0].toLowerCase(), 'val' + i), onchange: () => { a.value = b.valor; } });
-    return [field('Canal de Twitch', a, 'Escribe el nombre del canal o pega su dirección. El chat se lee en el teléfono sin iniciar sesión, así que no se puede escribir en él. MiDeck se conecta a Twitch solo mientras lo tengas abierto y hasta tres minutos después.')];
+    return [field('Canal de Twitch', a, 'Escribe el nombre del canal o pega su dirección. El chat se lee en el teléfono sin iniciar sesión, así que no se puede escribir en él. MiDeck se conecta a Twitch solo mientras lo tengas abierto y hasta tres minutos después. Para enseñar un comentario al público, tócalo en el teléfono y pulsa «Poner en pantalla».'), graphicStyle(), graphicSource()];
   }
   if (b.tipo === 'momento') {
     const m = /^(\d+):([\s\S]*)$/.exec(b.valor || ''), back = m ? m[1] : '0', name = el('input', { value: m ? m[2] : b.valor || '', maxLength: 100, placeholder: 'Momento', oninput: () => put() });
@@ -874,14 +889,14 @@ function action(b, i) {
     };
     const box = el('div', {}), steps = b.valor = Array.isArray(b.valor) ? b.valor : [];
     const plainStep = v => v === 'bloquear' || v === 'esperarobs';
-    const hints = { volumen: '0 a 100', brillo: '5 a 100', teclas: 'Ctrl+C', texto: 'Texto que se escribe', abrir: 'Programa o web', esperar: 'Milisegundos', obs: 'grabar', momento: 'Nombre del momento', mensaje: 'Vacío: quita el mensaje', microfono: '', bloquear: '' };
+    const hints = { volumen: '0 a 100', brillo: '5 a 100', teclas: 'Ctrl+C', texto: 'Texto que se escribe', abrir: 'Programa o web', esperar: 'Milisegundos', obs: 'grabar', momento: 'Nombre del momento', mensaje: 'Vacío: quita el mensaje', rotulo: 'Nombre|Cargo, o vacío para quitarlo', logo: 'si, no, o vacío para alternar', microfono: '', bloquear: '' };
     const draw = () => box.replaceChildren(...steps.map((s, n) => {
       const k = s.split(':')[0], arg = s.includes(':') ? s.slice(k.length + 1) : '', plain = plainStep(k);
       const a = detail(n, k, arg) || el('input', { value: arg, placeholder: hints[k] || '', disabled: plain, oninput: () => change(() => steps[n] = kind.value + ':' + a.value, 'paso' + n) });
       a.setAttribute('aria-label', 'Detalle del paso ' + (n + 1));
       if (k === 'atem') { a.setAttribute('list', 'atemacts'); a.placeholder = 'Elige de la lista'; }
       if (k === 'obs') { a.setAttribute('list', 'obsacts'); a.placeholder = 'Elige de la lista'; }
-      const kind = select({ teclas: 'Atajo', texto: 'Texto', abrir: 'Abrir', esperar: 'Esperar', esperarobs: 'Esperar a OBS', obs: 'OBS', atem: 'ATEM', microfono: 'Micrófono', volumen: 'Volumen', salida: 'Altavoz o micro', brillo: 'Brillo', audio: 'Sonido', contador: 'Contador', momento: 'Momento', mensaje: 'Mensaje al presentador', bloquear: 'Bloquear' }, k, v => { change(() => steps[n] = v === 'esperar' ? 'esperar:500' : v === 'microfono' ? 'microfono:si' : plainStep(v) ? v : v + ':'); draw(); });
+      const kind = select({ teclas: 'Atajo', texto: 'Texto', abrir: 'Abrir', esperar: 'Esperar', esperarobs: 'Esperar a OBS', obs: 'OBS', atem: 'ATEM', microfono: 'Micrófono', volumen: 'Volumen', salida: 'Altavoz o micro', brillo: 'Brillo', audio: 'Sonido', contador: 'Contador', momento: 'Momento', mensaje: 'Mensaje al presentador', rotulo: 'Rótulo de nombre', logo: 'Logo', bloquear: 'Bloquear' }, k, v => { change(() => steps[n] = v === 'esperar' ? 'esperar:500' : v === 'microfono' ? 'microfono:si' : plainStep(v) ? v : v + ':'); draw(); });
       kind.setAttribute('aria-label', 'Tipo del paso ' + (n + 1));
       const up = el('button', { type: 'button', disabled: n === 0, onclick: () => { change(() => steps.splice(n - 1, 0, steps.splice(n, 1)[0])); draw(); } }, '↑'); up.setAttribute('aria-label', 'Subir paso');
       const del = el('button', { type: 'button', onclick: () => { change(() => steps.splice(n, 1)); draw(); } }, '×'); del.setAttribute('aria-label', 'Quitar paso');
@@ -897,23 +912,83 @@ function action(b, i) {
 // Escaleta: cada bloque se guarda como "segundos\nnombre" y, en las líneas siguientes, lo que hace al empezar.
 function clockText(s) { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = String(s % 60).padStart(2, '0'); return s ? (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + r : ''; }
 function clockRead(t) { t = t.trim(); if (!t) return 0; if (!/^\d{1,3}(:[0-5]?\d){0,2}$/.test(t)) return -1; const p = t.split(':').map(Number), s = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + (p[1] || 0); return s <= 14400 ? s : -1; }
+// Aspecto común de los gráficos: diseño, color y logo. Se guarda en cfg.graficos.
+const DESIGNS = { caja: 'Bandas de color', linea: 'Oscuro con una línea', suave: 'Esquinas redondas', claro: 'Claro' };
+const styleOf = () => ({ diseno: 'caja', color: '', logo: '', logoen: 'ad', logotam: 12, comentario: 12, ...(cfg.graficos || {}) });
+const mainColor = () => styleOf().color || '#e0182d';
+function graphicStyle(redraw) {
+  const s = styleOf(), put = (k, v, key) => { change(() => { cfg.graficos = { ...(cfg.graficos || {}), [k]: v }; }, key); if (redraw) redraw(); };
+  const tint = el('input', { type: 'color', value: mainColor(), oninput: () => put('color', tint.value, 'gcol') });
+  const size = el('input', { type: 'range', min: 4, max: 40, value: s.logotam, oninput: () => put('logotam', +size.value, 'gtam') });
+  const file = el('input', { type: 'file', accept: 'image/*', hidden: true }), pic = el('img', { alt: '', hidden: !s.logo }), del = el('button', { type: 'button', hidden: !s.logo, onclick: () => { put('logo', ''); show(''); } }, 'Quitar logo');
+  pic.style.cssText = 'height:48px;max-width:160px;object-fit:contain;background:#4a5563;border-radius:6px;padding:4px';
+  const show = n => { del.hidden = pic.hidden = !n; if (n) picture(n).then(png => { pic.src = png; }); }; show(s.logo);
+  file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; try { const n = await sendImage(f, 512); put('logo', n); show(n); } catch (e) { status(e.message, true); } };
+  const secs = el('input', { type: 'number', min: 0, max: 600, value: s.comentario, oninput: () => { const n = Math.round(Number(secs.value)); if (secs.value !== '' && n >= 0 && n <= 600) put('comentario', n, 'gsec'); } });
+  return el('details', { className: 'gstyle' }, el('summary', {}, 'Aspecto de los gráficos'),
+    field('Diseño', select(DESIGNS, s.diseno, v => put('diseno', v))), field('Color general', tint, 'Lo usan los comentarios del chat, la cuenta atrás y los rótulos que no tengan color propio.'),
+    field('Logo', el('div', { className: 'row' }, pic, el('button', { type: 'button', onclick: () => file.click() }, 'Elegir imagen'), del, file), 'Se ve siempre mientras los gráficos estén en la escena. Mejor un PNG con fondo transparente. Con la acción «Logo» puedes ponerlo y quitarlo desde el teléfono.'),
+    field('Sitio del logo', select({ ai: 'Arriba a la izquierda', ad: 'Arriba a la derecha', bi: 'Abajo a la izquierda', bd: 'Abajo a la derecha' }, s.logoen, v => put('logoen', v))), field('Tamaño del logo', size),
+    field('Segundos de cada comentario', secs, 'Con 0 se queda hasta que lo quites.'));
+}
+
+// Gráficos en OBS: rótulos de nombre y cuenta atrás. Comparten la misma fuente de navegador.
+function graphicSource() {
+  const note = el('p', { className: 'hint' }, 'Mirando si OBS lo tiene…'), url = el('input', { readOnly: true, onfocus: () => url.select() }), scene = select({ '': 'En todas las escenas' }, '', () => {});
+  scene.style.cssText = 'flex:1;width:auto'; scene.setAttribute('aria-label', 'Escena'); url.setAttribute('aria-label', 'Dirección de los gráficos');
+  const add = el('button', { type: 'button', onclick: async () => { add.disabled = true; try { const d = await api('graficos', JSON.stringify({ escena: scene.value })); status(d.n ? 'Gráficos añadidos a OBS en ' + d.n + (d.n === 1 ? ' escena' : ' escenas') : 'Los gráficos ya estaban en OBS'); setTimeout(look, 1500); } catch (e) { status(e.message, true); } add.disabled = false; } }, 'Añadir a OBS');
+  const look = () => api('graficos').then(d => { url.value = d.url; note.textContent = d.visto ? 'OBS ya tiene cargados los gráficos.' : 'OBS todavía no tiene cargados los gráficos. Añádelos aquí, o crea en OBS una fuente «Navegador» con esa dirección.'; }).catch(() => {});
+  look(); api('obs').then(d => scene.append(...d.escenas.map(v => el('option', { value: v }, 'Solo en ' + v)))).catch(() => {});
+  return field('Ponerlo en OBS', el('div', {}, el('div', { className: 'step' }, scene, add), url, note), 'Se hace una sola vez y vale para los rótulos, la cuenta atrás, los comentarios y el logo. Se ve en lo que sale de OBS, no en la salida directa del ATEM. La fuente se llama «MiDeck gráficos» y tiene que quedar por encima de las demás.');
+}
+function titles(b, i) {
+  if (!Array.isArray(b.valor) || !b.valor.length) b.valor = ['8\n\nizq'];
+  let [secs, color, side] = b.valor[0].split('\n');
+  const show = el('div', { className: 'gprev' }), who = el('b', {}), what = el('span', {}); show.append(el('div', {}, who, what));
+  const paint = () => { const p = (b.valor[1] || 'Nombre y apellido\nCargo').split('\n'), tone = color || mainColor(), n = [1, 3, 5].map(k => parseInt(tone.slice(k, k + 2), 16)); who.textContent = p[0]; what.textContent = p[1] || ''; what.style.display = p[1] ? '' : 'none'; show.style.setProperty('--c', tone); show.style.setProperty('--i', n[0] * .299 + n[1] * .587 + n[2] * .114 > 165 ? '#000' : '#fff'); show.className = 'gprev ' + side + ' ' + styleOf().diseno; };
+  const put = key => { change(() => b.valor[0] = [secs, color, side].join('\n'), key && key + i); paint(); };
+  const people = el('textarea', { rows: 8, placeholder: 'Ana Pérez | Directora\nLuis Soto | Invitado', value: b.valor.slice(1).map(s => s.split('\n').filter(Boolean).join(' | ')).join('\n'), oninput: () => {
+    const list = people.value.split('\n').map(l => { const k = l.indexOf('|'), name = (k < 0 ? l : l.slice(0, k)).trim().slice(0, 60), role = k < 0 ? '' : l.slice(k + 1).trim().slice(0, 80); return name && (role ? name + '\n' + role : name); }).filter(Boolean).slice(0, 60);
+    change(() => b.valor.splice(1, b.valor.length, ...list), 'gente' + i); paint();
+  } });
+  const time = el('input', { type: 'number', min: 0, max: 600, value: secs, oninput: () => { const n = Math.round(Number(time.value)); if (time.value !== '' && n >= 0 && n <= 600) { secs = String(n); put('rsec'); } } });
+  const tint = el('input', { type: 'color', value: color || mainColor(), hidden: !color, oninput: () => { color = tint.value; put('rcol'); } });
+  const own = select({ '': 'El color general', si: 'Un color propio' }, color ? 'si' : '', v => { tint.value = mainColor(); color = v ? tint.value : ''; tint.hidden = !v; put(); }), tints = el('div', {}, own, tint); own.setAttribute('aria-label', 'Color'); tint.setAttribute('aria-label', 'Color propio');
+  paint();
+  return [field('Personas', people, 'Una en cada línea: nombre, una barra vertical y el cargo. Con una sola persona, el botón pone y quita su rótulo. Con más, abre la lista en el teléfono, donde también se puede escribir otro nombre en el momento.'), show,
+    field('Segundos en pantalla', time, 'Con 0 se queda hasta que lo quites.'), field('Color', tints), field('Lado', select({ izq: 'Izquierda', der: 'Derecha' }, side, v => { side = v; put(); })), graphicStyle(paint), graphicSource()];
+}
+function countdown(b, i) {
+  if ((b.valor || '').split('\n').length !== 3) b.valor = '300\nEmpezamos en\n';
+  let [secs, words, act] = b.valor.split('\n'), cams = [], scenes = [];
+  const put = key => change(() => b.valor = [secs, words, act].join('\n'), key && key + i);
+  const time = el('input', { value: clockText(Number(secs)), placeholder: 'min:seg', oninput: () => { const v = clockRead(time.value), bad = v < 5 || v > 7200; time.setCustomValidity(bad ? 'Escribe el tiempo como 5 o 1:30' : ''); time.style.borderColor = bad ? 'var(--bad)' : ''; if (!bad) { secs = String(v); put('ises'); } } });
+  const text = el('input', { value: words, maxLength: 40, placeholder: 'Empezamos en', oninput: () => { words = text.value; put('itex'); } });
+  const then = select({}, '', v => { act = v; put(); });
+  const fill = () => { const all = [['', 'Nada'], ...scenes.map(v => ['obs:escena:' + v, 'Escena de OBS: ' + v]), ...cams.flatMap(c => [['atem:programa:' + c.id, 'ATEM: ' + c.nombre], ['atem:mezcla:' + c.id, 'ATEM: ' + c.nombre + ', con transición']])]; if (!all.some(p => p[0] === act)) all.push([act, act.split(':').slice(2).join(':') + ' (sin conexión)']); then.replaceChildren(...all.map(p => el('option', { value: p[0] }, p[1]))); then.value = act; };
+  fill(); atemSources().then(f => { cams = f.filter(x => x.camara !== false); fill(); }); api('obs').then(d => { scenes = d.escenas; fill(); }).catch(() => {});
+  return [field('Tiempo', time, 'En minutos, o minutos:segundos. Un toque la empieza y otro la quita. Al mantener el botón se añade un minuto, si no le pones otra segunda función.'), field('Texto', text), field('Al llegar a cero', then), graphicStyle(), graphicSource()];
+}
+
 function rundown(b, i) {
   const list = b.valor = Array.isArray(b.valor) ? b.valor : [], box = el('div', {}), sum = el('p', { className: 'hint' });
   let cams = [], scenes = [];
-  const read = s => { const [t, name = '', ...steps] = s.split('\n'), take = test => { const k = steps.findIndex(x => test.test(x)); return k < 0 ? '' : steps.splice(k, 1)[0]; }; return { secs: Number(t) || 0, name, cam: take(/^atem:(programa|mezcla):/), scene: take(/^obs:escena:/), title: take(/^atem:rotulo:/), rest: steps }; };
+  const people = [...new Set(cfg.paginas.flatMap(p => p.botones).flatMap(x => [x, x.largo]).filter(x => x && x.tipo === 'rotulos' && Array.isArray(x.valor)).flatMap(x => x.valor.slice(1)))].map(s => { const [n, c] = s.split('\n').map(t => t.replace(/\|/g, '/')); return ['rotulo:' + n + (c ? '|' + c : ''), n]; });
+  const read = s => { const [t, name = '', ...steps] = s.split('\n'), take = test => { const k = steps.findIndex(x => test.test(x)); return k < 0 ? '' : steps.splice(k, 1)[0]; }; return { secs: Number(t) || 0, name, cam: take(/^atem:(programa|mezcla):/), scene: take(/^obs:escena:/), title: take(/^atem:rotulo:/), who: take(/^rotulo:/), rest: steps }; };
   const total = () => { const t = list.reduce((n, s) => n + read(s).secs, 0); sum.textContent = t ? 'Duración total: ' + clockText(t) : ''; };
   const draw = () => {
     box.replaceChildren(...list.map((s, n) => {
-      const o = read(s), put = key => { change(() => list[n] = [o.secs, o.name, o.cam, o.scene, o.title, ...o.rest].filter((x, k) => k < 2 || x).join('\n'), key && key + n); total(); };
+      const o = read(s), put = key => { change(() => list[n] = [o.secs, o.name, o.cam, o.scene, o.title, o.who, ...o.rest].filter((x, k) => k < 2 || x).join('\n'), key && key + n); total(); };
       const name = el('input', { value: o.name, maxLength: 60, placeholder: 'Nombre del bloque', oninput: () => { o.name = name.value; put('blo' + i); } }); name.setAttribute('aria-label', 'Nombre del bloque ' + (n + 1));
       const time = el('input', { value: clockText(o.secs), placeholder: 'min:seg', oninput: () => { const v = clockRead(time.value); time.setCustomValidity(v < 0 ? 'Escribe el tiempo como 5 o 1:30' : ''); time.style.borderColor = v < 0 ? 'var(--bad)' : ''; if (v >= 0) { o.secs = v; put('dur' + i); } } }); time.setAttribute('aria-label', 'Duración del bloque ' + (n + 1));
-      const pick = (what, label, none, pairs) => { const v = o[what], e = select({}, '', x => { o[what] = x; put(); }); e.append(el('option', { value: '' }, none), ...(v && !pairs.some(p => p[0] === v) ? [el('option', { value: v }, v.split(':').slice(2).join(':') + ' (sin conexión)')] : []), ...pairs.map(p => el('option', { value: p[0] }, p[1]))); e.value = v; e.setAttribute('aria-label', label + ' del bloque ' + (n + 1)); return e; };
+      const pick = (what, label, none, pairs) => { const v = o[what], e = select({}, '', x => { o[what] = x; put(); }); e.append(el('option', { value: '' }, none), ...(v && !pairs.some(p => p[0] === v) ? [el('option', { value: v }, what === 'who' ? v.slice(7).split('|')[0] : v.split(':').slice(2).join(':') + ' (sin conexión)')] : []), ...pairs.map(p => el('option', { value: p[0] }, p[1]))); e.value = v; e.setAttribute('aria-label', label + ' del bloque ' + (n + 1)); return e; };
       const up = el('button', { type: 'button', disabled: n === 0, onclick: () => { change(() => list.splice(n - 1, 0, list.splice(n, 1)[0])); draw(); } }, '↑'); up.setAttribute('aria-label', 'Subir bloque');
       const del = el('button', { type: 'button', onclick: () => { change(() => list.splice(n, 1)); draw(); } }, '×'); del.setAttribute('aria-label', 'Quitar bloque');
       return el('div', { className: 'block' }, el('div', { className: 'step' }, name, time, up, del), el('div', { className: 'step' },
         pick('cam', 'Cámara', 'Cámara', cams.flatMap(c => [['atem:programa:' + c.id, c.nombre], ['atem:mezcla:' + c.id, c.nombre + ', con transición']])),
         pick('scene', 'Escena de OBS', 'Escena', scenes.map(v => ['obs:escena:' + v, v])),
-        pick('title', 'Rótulo del ATEM', 'Rótulo', [1, 2].flatMap(k => [['atem:rotulo:' + k + ':si', 'Poner ' + k], ['atem:rotulo:' + k + ':no', 'Quitar ' + k]]))));
+        pick('who', 'Rótulo de nombre', 'Nombre', [['rotulo:', 'Quitar el nombre'], ...people]),
+        pick('title', 'DSK del ATEM', 'DSK', [1, 2].flatMap(k => [['atem:rotulo:' + k + ':si', 'Poner ' + k], ['atem:rotulo:' + k + ':no', 'Quitar ' + k]]))));
     }), el('button', { type: 'button', disabled: list.length >= 60, onclick: () => { change(() => list.push('60\nBloque ' + (list.length + 1))); draw(); } }, 'Añadir bloque'), sum);
     total();
   };
@@ -922,7 +997,7 @@ function rundown(b, i) {
   const later = () => { if (!box.contains(document.activeElement)) draw(); else box.addEventListener('focusout', () => setTimeout(later), { once: true }); };
   atemSources().then(f => { cams = f.filter(x => x.camara !== false); later(); });
   api('obs').then(d => { scenes = d.escenas; if (scenes.length) later(); }).catch(() => {});
-  return [field('Bloques, en orden', box, 'Escribe la duración como 5 (minutos) o 1:30. Vacía, el bloque no tiene límite. Al empezar un bloque se cambia a la vez lo que elijas; lo que dejes sin elegir no se toca. El rótulo es el DSK del ATEM con ese número. En el teléfono se pasa de bloque con Siguiente: nunca avanza sola. El presentador y los puestos de cámara ven qué toca ahora y qué viene después.')];
+  return [field('Bloques, en orden', box, 'Escribe la duración como 5 (minutos) o 1:30. Vacía, el bloque no tiene límite. Al empezar un bloque se cambia a la vez lo que elijas; lo que dejes sin elegir no se toca. «Nombre» pone el rótulo de una persona de tus botones de rótulos. DSK es el rótulo del ATEM con ese número. En el teléfono se pasa de bloque con Siguiente: nunca avanza sola. El presentador y los puestos de cámara ven qué toca ahora y qué viene después.')];
 }
 function parseCombo(v) {
   const mods = new Set(); let key = '';
@@ -980,7 +1055,7 @@ $('ptadd').onclick = () => {
   // Un programa solo puede abrir una página: se respeta la que ya lo tenga.
   const used = new Set(cfg.paginas.flatMap(p => p.programas || []).map(x => x.toLowerCase())), free = exes.filter(x => !used.has(x.toLowerCase()));
   change(() => {
-    const p = { nombre: name.slice(0, 20), botones: list.map(s => { const [texto, icono, c, valor] = s.split('|'); const o = /^(obs|panelobs|atem|panelatem|luz|puesto|intercom|momento|presentador|mensaje|tiempo):(.*)/.exec(valor), n = { texto, icono, color: COLORS[c], tipo: o ? o[1] : 'teclas', valor: o ? o[2] : valor }; if (n.valor === 'stream' || n.valor === 'negro') n.confirmar = true; return n; }) };
+    const p = { nombre: name.slice(0, 20), botones: list.map(s => { const [texto, icono, c, valor] = s.split('|'); const o = /^(obs|panelobs|atem|panelatem|luz|puesto|intercom|momento|presentador|mensaje|tiempo|rotulos|inicio|logo):(.*)/.exec(valor), n = { texto, icono, color: COLORS[c], tipo: o ? o[1] : 'teclas', valor: o ? o[2] : valor }; if (n.tipo === 'rotulos') n.valor = ['8\n\nizq']; if (n.tipo === 'inicio') n.valor += '\n' + (n.texto === 'Pausa' ? 'Volvemos en' : 'Empezamos en') + '\n'; if (n.valor === 'stream' || n.valor === 'negro') n.confirmar = true; return n; }) };
     if (free.length) p.programas = free;
     page = normalPages(); cfg.paginas.splice(page, 0, p); sel = -1;
   });
@@ -1035,14 +1110,65 @@ function normal(c) {
   if (!Array.isArray(c.automaticas) || !(c.automaticas = c.automaticas.filter(a => obj(a) && Object.hasOwn(AUTO, a.tipo))).length) delete c.automaticas;
   return c;
 }
+// Mete en la copia las imágenes, los sonidos y el logo que usa.
+async function pack(c) {
+  const take = async n => { const png = await picture(n); if (png) (c.imagenes = c.imagenes || {})[n] = png; };
+  for (const b of c.paginas.flatMap(p => p.botones)) if ((b.icono || '').startsWith('img:')) await take(b.icono.slice(4));
+  if (c.graficos && c.graficos.logo) await take(c.graficos.logo);
+  for (const o of withSounds([...c.paginas.flatMap(p => p.botones.flatMap(b => b.largo ? [b, b.largo] : [b])), ...(c.automaticas || [])])) if (o.tipo === 'audio' && o.valor && o.valor !== 'parar') { const n = o.valor.split(':')[0]; if (!(c.sonidos && c.sonidos[n])) try { (c.sonidos = c.sonidos || {})[n] = (await api('sonido/' + n)).datos; } catch {} }
+}
+async function unpack(c) {
+  if (c.imagenes && typeof c.imagenes === 'object') for (const png of Object.values(c.imagenes)) await api('imagen', String(png));
+  if (c.sonidos && typeof c.sonidos === 'object') for (const [n, b64] of Object.entries(c.sonidos)) await api('sonido/' + n.split('.').pop(), Uint8Array.from(atob(String(b64)), x => x.charCodeAt(0)));
+  delete c.imagenes; delete c.sonidos; pics.clear();
+}
+function download(c, name) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' }));
+  el('a', { href: url, download: name + '.json' }).click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+async function readCopy(f) { try { return JSON.parse((await f.text()).replace(/^\uFEFF/, '')); } catch { throw new Error('Ese archivo no es una copia de MiDeck'); } }
+// Una página suelta, con las carpetas que abren sus botones, para llevarla a otro PC.
+$('pout').onclick = async () => {
+  const top = cfg.paginas[page], list = [top], add = p => links(p).forEach(id => { const n = folderPage(id); if (n >= 0 && !list.includes(cfg.paginas[n])) { list.push(cfg.paginas[n]); add(cfg.paginas[n]); } }); add(top);
+  const c = JSON.parse(JSON.stringify({ pagina: true, paginas: list })); delete c.paginas[0].carpeta;
+  if (cfg.graficos && allOf(c.paginas).some(b => /^(rotulos|inicio|chat|logo)$/.test(b.tipo))) c.graficos = JSON.parse(JSON.stringify(cfg.graficos));
+  await pack(c); download(c, 'Página ' + (top.nombre || 'sin nombre').replace(/[\\/:*?"<>|]/g, ' ').trim());
+  status('Página guardada en tus descargas. Llévala al otro PC y ábrela allí con «Añadir de un archivo».');
+};
+const allOf = pages => pages.flatMap(p => p.botones).flatMap(b => b.largo ? [b, b.largo] : [b]);
+$('pin').onclick = () => $('pfile').click();
+$('pfile').onchange = async () => { const f = $('pfile').files[0]; $('pfile').value = ''; if (!f) return; try { await addPages(await readCopy(f)); } catch (e) { status(e.message, true); } };
+// Añade las páginas del archivo sin tocar las que hay. Las carpetas y los contadores reciben una clave nueva para no mezclarse.
+async function addPages(c) {
+  normal(c); await unpack(c);
+  const fresh = new Map(), key = (old, first) => { if (!fresh.has(old)) fresh.set(old, first + Math.random().toString(36).slice(2, 10).padEnd(8, '0')); return fresh.get(old); };
+  const known = new Set(c.paginas.map(p => p.carpeta).filter(Boolean)), used = new Set(cfg.paginas.flatMap(p => p.programas || []).map(x => x.toLowerCase()));
+  allOf(c.paginas).forEach(b => {
+    if (b.tipo === 'carpeta' && known.has(b.valor)) b.valor = key(b.valor, 'c');
+    if (b.tipo === 'contador' && typeof b.valor === 'string') { const [k, ...rest] = b.valor.split(':'); b.valor = [key('n' + k, ''), ...rest].join(':'); }
+  });
+  // Un paso de macro que suma en un contador sigue al suyo.
+  allOf(c.paginas).forEach(b => { if (b.tipo === 'macro' && Array.isArray(b.valor)) b.valor = b.valor.map(s => { const m = /^contador:([^:]*)([\s\S]*)$/.exec(s); return m && fresh.has('n' + m[1]) ? 'contador:' + fresh.get('n' + m[1]) + m[2] : s; }); });
+  c.paginas.forEach(p => { if (p.carpeta) p.carpeta = key(p.carpeta, 'c'); if (p.programas) { p.programas = p.programas.filter(x => !used.has(String(x).toLowerCase())); if (!p.programas.length) delete p.programas; } });
+  const tops = c.paginas.filter(p => !p.carpeta), style = c.graficos && !cfg.graficos;
+  change(() => { page = normalPages(); cfg.paginas.splice(page, 0, ...tops); cfg.paginas.push(...c.paginas.filter(p => p.carpeta)); if (style) cfg.graficos = c.graficos; sel = auto = -1; }); drawAll();
+  status((tops.length === 1 ? `Página «${tops[0].nombre || 'sin nombre'}» añadida.` : `${tops.length} páginas añadidas.`) + ' Revisa los nombres de las escenas y las cámaras, que pueden ser distintos en este PC. Pulsa Guardar para usarla, o Deshacer.');
+}
+// Capítulos de los últimos directos y grabaciones.
+async function drawChapters() {
+  if (!$('chapbox').open) return;
+  let all; try { all = (await api('capitulos')).lista; } catch (e) { return status(e.message, true); }
+  if (!all.length) { $('chapters').replaceChildren(el('p', { className: 'hint' }, 'Todavía no hay ninguno. Aparecerán cuando marques momentos o avances la escaleta mientras OBS graba o emite.')); return; }
+  const text = el('textarea', { rows: 9 }), note = el('p', { className: 'hint' }), pick = select(Object.fromEntries(all.map((c, i) => ['c' + i, c.titulo])), 'c0', () => show()), show = () => { const c = all[+pick.value.slice(1)]; text.value = c.texto; note.textContent = c.n < 3 ? 'YouTube pide al menos tres capítulos. Escribe los que falten.' : 'Corrige lo que quieras y pégalo en la descripción del vídeo.'; };
+  text.setAttribute('aria-label', 'Capítulos'); pick.setAttribute('aria-label', 'Directo o grabación');
+  $('chapters').replaceChildren(pick, text, el('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(text.value); } catch { text.select(); document.execCommand('copy'); } status('Capítulos copiados'); } }, 'Copiar'), note); show();
+}
+$('chapbox').ontoggle = drawChapters;
 $('bsave').onclick = async () => {
   const c = JSON.parse(text()); delete c.obs.clave;
-  // Las imágenes propias viajan dentro de la copia.
-  for (const b of c.paginas.flatMap(p => p.botones)) if ((b.icono || '').startsWith('img:')) { const n = b.icono.slice(4), png = await picture(n); if (png) (c.imagenes = c.imagenes || {})[n] = png; }
-  for (const o of withSounds([...c.paginas.flatMap(p => p.botones.flatMap(b => b.largo ? [b, b.largo] : [b])), ...(c.automaticas || [])])) if (o.tipo === 'audio' && o.valor && o.valor !== 'parar') { const n = o.valor.split(':')[0]; if (!(c.sonidos && c.sonidos[n])) try { (c.sonidos = c.sonidos || {})[n] = (await api('sonido/' + n)).datos; } catch {} }
-  const d = new Date(), url = URL.createObjectURL(new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' }));
-  el('a', { href: url, download: `MiDeck ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json` }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  await pack(c);
+  const d = new Date();
+  download(c, `MiDeck ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
   status('Copia guardada en tus descargas');
 };
 $('bload').onclick = () => $('bfile').click();
@@ -1050,16 +1176,15 @@ $('bfile').onchange = async () => {
   const f = $('bfile').files[0]; $('bfile').value = '';
   if (!f) return;
   try {
-    let c; try { c = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); } catch { throw new Error('Ese archivo no es una copia de MiDeck'); }
+    const c = await readCopy(f);
+    if (c && c.pagina === true) return await addPages(c); // es una página suelta, no una copia
     await loadCopy(c, false);
   } catch (e) { status(e.message, true); }
 };
 // own: la copia es de este PC, así que sus acciones automáticas se quedan como estaban.
 async function loadCopy(c, own) {
     normal(c);
-    if (c.imagenes && typeof c.imagenes === 'object') for (const png of Object.values(c.imagenes)) await api('imagen', String(png));
-    if (c.sonidos && typeof c.sonidos === 'object') for (const [n, b64] of Object.entries(c.sonidos)) await api('sonido/' + n.split('.').pop(), Uint8Array.from(atob(String(b64)), x => x.charCodeAt(0)));
-    delete c.imagenes; delete c.sonidos; pics.clear();
+    await unpack(c);
     // El puerto y la contraseña de OBS son de este PC: se conservan.
     if (cfg.puerto === undefined) delete c.puerto; else c.puerto = cfg.puerto;
     if (cfg.obs.clave !== undefined) c.obs.clave = cfg.obs.clave; else delete c.obs.clave;

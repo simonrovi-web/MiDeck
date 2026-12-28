@@ -38,7 +38,13 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Pone en el ATEM la cámara que elijas para cada escena de OBS.
 - Convierte un teléfono en la luz de una cámara (tally): muestra lo que sale de OBS, con el borde rojo al aire y verde en previo.
 - Intercom para todo el equipo: cada persona habla y oye a los demás desde su teléfono. Los camarógrafos ven además la imagen final de OBS, su luz de cámara, los avisos y la cuenta atrás.
-- Lleva la escaleta del programa: un toque pasa de bloque y cambia a la vez la cámara, la escena y el rótulo. El presentador y los camarógrafos ven qué toca, qué sigue y cuánto queda.
+- Lleva la escaleta del programa: un toque pasa de bloque y cambia a la vez la cámara, la escena y los rótulos. El presentador y los camarógrafos ven qué toca, qué sigue y cuánto queda.
+- Ensaya la escaleta con sus tiempos, sin tocar el ATEM ni OBS.
+- Pone en OBS rótulos animados con el nombre y el cargo de cada persona, desde una lista, y una cuenta atrás de inicio para el público.
+- Pone en pantalla el comentario del chat de Twitch que elijas, y tu logo, con cuatro diseños y tu color.
+- Prepara los capítulos de YouTube a partir de la escaleta y de los momentos marcados.
+- Lleva páginas de botones a otro PC en un archivo, sin tocar las que ya tenga.
+- Cada persona prueba su voz antes de empezar, y quien dirige ve quién la tiene lista.
 - Cambia sola entre varias cámaras o escenas, y se para en cuanto alguien elige otra a mano.
 - Tiene una pantalla para quien presenta, con la hora, el tiempo en directo, los temporizadores y los mensajes que le envía el equipo.
 - Tiene botones deslizantes para el volumen del PC, de un programa o de una fuente de OBS, y para el brillo.

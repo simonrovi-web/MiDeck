@@ -294,6 +294,12 @@ class Pruebas
         Test("vídeo: desde el principio y parar", () => run("reiniciar:Intro").Code == 200 && obs.Media == "RESTART" && run("pararvideo:Intro").Code == 200 && obs.Media == "STOP" && run("video:No existe").Code == 400);
         Test("texto: lo pone, con flechas y saltos de línea", () => run("texto:Rótulo \u2192 Ana \u2192 Luis\n\"Hola\"").Code == 200 && obs.Text == "Ana \u2192 Luis\n\"Hola\"" && run("texto:Rótulo \u2192 ").Code == 200 && obs.Text == "");
         Test("filtro: se enciende y se apaga", () => run("filtro:Cámara \u2192 Desenfoque").Code == 200 && obs.FilterOn && run("filtro:Cámara \u2192 Desenfoque").Code == 200 && !obs.FilterOn && run("filtro:Cámara \u2192 Otro").Code == 400);
+        Test("gráficos: se añaden a todas las escenas con el tamaño de OBS, y no se repiten", () =>
+        {
+            var a = Editor("POST", "graficos", "{\"escena\":\"\"}").Data; var b = Editor("POST", "graficos", "{\"escena\":\"\"}").Data;
+            return Json.Str(a, "n") == "3" && Json.Str(b, "n") == "0" && obs.Placed.Count == 3 && obs.Url == "http://127.0.0.1:" + Port + "/grafico" && obs.Wide == "1280" && Editor("POST", "graficos", "{\"escena\":\"Nada\"}").Code == 400;
+        });
+        Test("gráficos: el editor sabe si OBS los tiene cargados", () => { bool off = Json.Str(Editor("GET", "graficos", null).Data, "visto") == "False"; Get("/grafico/estado"); return off && Json.Str(Editor("GET", "graficos", null).Data, "visto") == "True"; });
         Test("página web: se recarga", () => run("recargar:Alertas").Code == 200 && obs.Reloads == 1);
         Test("captura: va a la carpeta de grabaciones", () => run("captura").Code == 200 && Regex.IsMatch(obs.Shot, "^D:/Vídeos/Captura \\d{4}-\\d\\d-\\d\\d \\d\\d\\.\\d\\d\\.\\d\\d\\.png$"));
         obs.Logo = false;
@@ -340,6 +346,7 @@ class Pruebas
             Test("voz: llega al puesto y se corta sola si el teléfono deja de pedirla", () => { bool a = talk(true, 0).Code == 200 && Until(3, () => seat.Bytes > 10000 && seat.Top > 5000 && seat["habla"] == "True"); bool b = Until(4, () => seat["habla"] == "False"); int n = seat.Bytes; Thread.Sleep(500); return a && b && seat.Bytes == n && Json.Str(Get("/api/intercom").Data, "habla") == "False"; });
             Test("voz: al soltar se corta en menos de un segundo", () => { talk(true, who()); bool a = Until(3, () => seat["habla"] == "True"); talk(false, 0); return a && Until(1, () => Json.Str(Get("/api/intercom").Data, "habla") == "False"); });
             Test("voz: una petición atrasada no vuelve a abrir el micrófono", () => { clock -= 2; talk(true, 0); clock += 2; Thread.Sleep(300); return Json.Str(Get("/api/intercom").Data, "habla") == "False"; });
+            Test("prueba de voz: quien dirige ve quién tiene micrófono y sonido", () => { Func<string, string, bool> has = (m, o) => { foreach (var p in Program.Items(Get("/api/intercom").Data, "puestos")) if (Json.Str(p, "aqui") == "True" && Json.Str(p, "micro") == m && Json.Str(p, "oye") == o) return true; return false; }; bool none = has("0", "False"); seat.Send("s21"); bool ok = Until(2, () => has("2", "True")); seat.Send("s99"); Thread.Sleep(200); bool kept = has("2", "True"); seat.Send("s00"); return none && ok && kept && Until(2, () => has("0", "False")); });
             Test("voz: si se habla a otra cámara, esta no lo oye", () => { int n = seat.Bytes; talk(true, 9999); Thread.Sleep(500); bool a = Json.Str(Get("/api/intercom").Data, "habla") == "True"; talk(false, 0); return a && seat.Bytes == n && seat["habla"] == "False" && Until(2, () => Json.Str(Get("/api/intercom").Data, "habla") == "False"); });
             Test("intercom: avisa si OBS emite con el micrófono abierto", () => { bool quiet = false; try { quiet = Audio.Muted(true); } catch (Exception) { } obs.Muted = false; obs.Live = true; bool a = quiet || Until(6, () => Json.Str(Get("/api/intercom").Data, "aire") == "True"); obs.Live = false; return a && Until(6, () => Json.Str(Get("/api/intercom").Data, "aire") == "False"); });
             // Voz de ida y vuelta: cada uno oye a los demás y no a sí mismo.
@@ -382,6 +389,37 @@ class Pruebas
         Test("la pantalla muestra el tiempo en directo", () => Until(5, () => { int s; return int.TryParse(Json.Str(stage(), "directo"), out s) && s >= 5 && s < 9; }));
         obs.Live = false;
         Test("y lo quita al terminar", () => Until(5, () => Json.Str(stage(), "directo") == "-1"));
+        // Comentarios del chat, aspecto común, logo y capítulos.
+        using (var tw = new FakeChat())
+        {
+            Func<Dictionary<string, object>> pub = () => Get("/grafico/estado").Data; Func<Dictionary<string, object>> read = () => Post("/api/chat", "{\"canal\":\"micanal\",\"desde\":0,\"marca\":0}").Data;
+            Func<string, int> num = t => { foreach (var m in Program.Items(read(), "mensajes")) if (Json.Str(m, "texto") == t) return int.Parse(Json.Str(m, "n")); return 0; };
+            Func<string, Answer> air = t => Post("/api/chat/pantalla", "{\"canal\":\"micanal\",\"n\":" + num(t) + "}");
+            add("Chat", "chat", "micanal"); read(); Until(8, () => tw.Ready); tw.Say("ana", "a1", "Hola <b>a</b> todos"); tw.Say("luis", "l1", "Otro"); tw.Say("ana", "a2", "Tercero");
+            Test("comentario: sale en pantalla el que se elige, con su autor", () => Until(5, () => num("Tercero") > 0) && Json.Str(pub(), "chat") == "0" && air("Hola <b>a</b> todos").Code == 200 && Json.Str(pub(), "quien") == "ana" && Json.Str(pub(), "dice") == "Hola <b>a</b> todos" && Json.Str(read(), "pantalla") == num("Hola <b>a</b> todos").ToString());
+            Test("comentario: se quita al pedirlo, y uno que no existe se rechaza", () => Post("/api/chat/pantalla", "{}").Code == 200 && Json.Str(pub(), "chat") == "0" && Json.Str(pub(), "dice") == "" && Post("/api/chat/pantalla", "{\"canal\":\"micanal\",\"n\":999}").Code == 400 && Post("/api/chat/pantalla", "{\"canal\":\"otro\",\"n\":1}").Code == 400);
+            Test("comentario: si lo borran en Twitch, se quita solo; si borran otro, no", () => { air("Otro"); tw.Line("@target-msg-id=a2 :tmi.twitch.tv CLEARMSG #micanal :Tercero"); bool kept = Until(3, () => num("Tercero") == 0) && Json.Str(pub(), "quien") == "luis"; tw.Line(":tmi.twitch.tv CLEARCHAT #micanal :luis"); return kept && Until(3, () => Json.Str(pub(), "chat") == "0"); });
+            Test("comentario: dura lo que se elija", () => Change(c => c["graficos"] = Json.Parse("{\"comentario\":1}")) && air("Hola <b>a</b> todos").Code == 200 && Json.Str(pub(), "chat") != "0" && Until(3, () => Json.Str(pub(), "chat") == "0"));
+        }
+        Func<string, bool> style = j => Change(c => c["graficos"] = Json.Parse(j)); Func<Dictionary<string, object>> look = () => Get("/grafico/estado").Data;
+        add("Logo", "logo", "");
+        Test("logo: sin elegirlo, el botón lo dice", () => style("{}") && Press("General", "Logo").Code == 400 && Json.Str(look(), "logo") == "");
+        Test("aspecto: el diseño, el color y el logo llegan a la página de OBS", () =>
+        {
+            string png; using (var b = new System.Drawing.Bitmap(8, 8)) using (var ms = new MemoryStream()) { b.Save(ms, System.Drawing.Imaging.ImageFormat.Png); png = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()); }
+            string name = Json.Str(Editor("POST", "imagen", png).Data, "nombre");
+            return style("{\"diseno\":\"claro\",\"color\":\"#00aa55\",\"logo\":\"" + name + "\",\"logoen\":\"bi\",\"logotam\":20}") && Json.Str(look(), "diseno") == "claro" && Json.Str(look(), "general") == "#00aa55" && Json.Str(look(), "logo") == name && Json.Str(look(), "logoen") == "bi" && Json.Str(look(), "logotam") == "20" && Json.Str(Get("/grafico/logo").Data, "png") == png;
+        });
+        Test("logo: el botón lo quita y lo pone", () => { bool a = Lit("General", "Logo"); Press("General", "Logo"); bool off = Json.Str(look(), "logo") == "" && !Lit("General", "Logo"); Press("General", "Logo"); return a && off && Json.Str(look(), "logo") != ""; });
+        Test("aspecto: un rótulo sin color propio usa el general", () => { Change(c => { var l = new List<object>(Program.Items(((dynamic)c["paginas"])[0], "botones").ToArray()); l.Add(Json.Parse("{\"texto\":\"Gen\",\"tipo\":\"rotulos\",\"valor\":[\"0\\n\\nizq\",\"Ana\"]}")); ((dynamic)c["paginas"])[0]["botones"] = l.ToArray(); }); Press("General", "Gen"); string k = Json.Str(look(), "color"); Press("General", "Gen"); return k == "#00aa55"; });
+        Test("aspecto: se rechaza lo que no vale", () => !style("{\"diseno\":\"x\"}") && !style("{\"color\":\"rojo\"}") && !style("{\"logo\":\"../pin\"}") && !style("{\"logotam\":90}") && style("{}"));
+        Test("capítulos: un momento de la grabación aparece en el editor", () => { obs.Recording = true; add("Mom", "momento", "0:Gol"); bool ok = Press("General", "Mom").Code == 200; obs.Recording = false; var l = Program.Items(Editor("GET", "capitulos", null).Data, "lista"); return ok && l.Count == 1 && Json.Str(l[0], "titulo").StartsWith("Grabación del ") && Json.Str(l[0], "texto") == "0:00 Gol"; });
+        Test("capítulos: cumplen lo que pide YouTube", () =>
+        {
+            Func<double, string, bool, Chapters.Mark> m = (at, name, block) => new Chapters.Mark { At = at, Name = name, Block = block }; int n;
+            string t = Chapters.Text(new List<Chapters.Mark> { m(3725, "Fin", true), m(40, "Saludo", true), m(44, "Risa", false), m(100, "Error", true), m(105, "Entrevista <1>", true) }, out n);
+            return n == 4 && t == "0:00 Inicio\n0:40 Saludo\n1:40 Entrevista 1\n1:02:05 Fin";
+        });
 
         obs.Stop();
         Test("al cerrar OBS, «Mi OBS» se queda", () => Until(8, () => Json.Str(Get("/api/estado").Data, "obs") == "False") && PageNames().Contains("Mi OBS"));
@@ -443,6 +481,28 @@ class Pruebas
         Test("escaleta: dos teléfonos a la vez avanzan un solo bloque; si OBS falla, la cámara cambia igual", () => run("siguiente", 0, 0).Code == 200 && run("siguiente", 0, 0).Code == 200 && Json.Str(team(), "ahora") == "Entrevista" && team()["queda"] == null && Until(9, () => Json.Str(now(), "programa") == "2") && Until(3, () => Json.Str(Get("/api/escaleta/" + plan).Data, "fallo") != ""));
         Test("escaleta: salta, calcula el adelanto y termina", () => run("ir", 1, 2).Code == 200 && Json.Str(team(), "sigue") == "" && int.Parse(Json.Str(Get("/api/escaleta/" + plan).Data, "desfase")) < -30 && run("ir", 2, 9).Code == 400 && run("siguiente", 2, 0).Code == 200 && team() == null && run("siguiente", 0, 0).Code == 400);
         Test("escaleta: el puesto de cámara también lo ve", () => { add("{\"texto\":\"Pu\",\"tipo\":\"puesto\",\"valor\":\"\"}"); run("empezar", -1, 0); using (var a = new Seat(Port, "/api/puesto", "{\"pin\":\"123456\",\"telefono\":\"" + Phone + "\",\"camara\":\"1\"}", false)) return Until(3, () => Json.Str(Json.Obj(a.Now, "escaleta"), "ahora") == "Saludo") && run("terminar", 0, 0).Code == 200 && Until(3, () => Json.Obj(a.Now, "escaleta") == null); });
+        // Ensayo de la escaleta, rótulos y cuenta atrás.
+        Test("ensayo: corren los tiempos sin tocar la cámara, y dice qué haría", () => { tell("programa:3"); Until(3, () => Json.Str(now(), "programa") == "3"); var d = run("ensayar", -1, 0).Data; Thread.Sleep(500); return Json.Str(d, "ensayo") == "True" && Json.Str(d, "en") == "0" && Json.Str(d, "haria").Contains("ATEM: ") && Json.Str(d, "haria").Contains("quitar el DSK 1") && Json.Str(now(), "programa") == "3" && Json.Str(team(), "ensayo") == "True"; });
+        Test("ensayo: al pasar de bloque tampoco cambia nada", () => { var d = run("siguiente", 0, 0).Data; Thread.Sleep(500); return Json.Str(d, "en") == "1" && Json.Str(d, "haria").Contains("escena Juego") && Json.Str(d, "fallo") == "" && Json.Str(now(), "programa") == "3"; });
+        Test("ensayo: desde él se empieza de verdad, y en marcha no se puede ensayar", () => run("empezar", 1, 0).Code == 200 && Json.Str(team(), "ensayo") == "False" && Until(3, () => Json.Str(now(), "programa") == "1") && run("ensayar", 0, 0).Code == 400 && Json.Str(team(), "ahora") == "Saludo" && run("terminar", 0, 0).Code == 200 && team() == null);
+        Func<Dictionary<string, object>> pic = () => Get("/grafico/estado").Data;
+        add("{\"texto\":\"Uno\",\"tipo\":\"rotulos\",\"valor\":[\"0\\n#112233\\nder\",\"Ana Pérez\\nDirectora\"]}"); add("{\"texto\":\"Gente\",\"tipo\":\"rotulos\",\"valor\":[\"1\\n#e0182d\\nizq\",\"Luis\\nInvitado\",\"Eva\"]}");
+        Test("rótulos: la página de OBS se abre sin PIN en este PC y no enseña nada al principio", () => { var a = Get("/grafico"); return a.Code == 200 && a.Body.Contains("background:transparent") && Json.Str(pic(), "on") == "False" && Json.Str(pic(), "cuenta") == "-1" && Get("/grafico/otra").Code == 404 && Get("/grafico/otra/estado").Code == 404; });
+        Test("rótulos: con una persona, el botón lo pone y lo quita", () => { Press("General", "Uno"); var d = pic(); bool on = Lit("General", "Uno"); Press("General", "Uno"); return Json.Str(d, "nombre") == "Ana Pérez" && Json.Str(d, "cargo") == "Directora" && Json.Str(d, "color") == "#112233" && Json.Str(d, "lado") == "der" && Json.Str(d, "on") == "True" && on && Json.Str(pic(), "on") == "False" && !Lit("General", "Uno"); });
+        string people = "";
+        Test("rótulos: con más, abre la lista; se elige y se quita solo", () => { people = Json.Str(Press("General", "Gente").Data, "rotulos"); var d = Get("/api/rotulos/" + people).Data; var on = Post("/api/rotulos/" + people, "{\"n\":1}").Data; return Program.Items(d, "personas").Count == 2 && Json.Str(d, "en") == "-1" && Json.Str(on, "en") == "1" && Json.Str(on, "ahora") == "Eva" && Json.Str(pic(), "cargo") == "" && Until(3, () => Json.Str(pic(), "on") == "False"); });
+        Test("rótulos: otro nombre escrito en el momento, y se rechaza lo que no vale", () => Post("/api/rotulos/" + people, "{\"nombre\":\"Sol\",\"cargo\":\"Voz\"}").Code == 200 && Json.Str(pic(), "nombre") == "Sol" && Post("/api/rotulos/" + people, "{\"quitar\":true}").Code == 200 && Json.Str(pic(), "on") == "False" && Post("/api/rotulos/" + people, "{\"n\":7}").Code == 400 && Post("/api/rotulos/" + people, "{\"nombre\":\"" + new string('x', 61) + "\"}").Code == 400 && Post("/api/rotulos/NOESTA", "{\"n\":0}").Code == 400);
+        add("{\"texto\":\"Prog2\",\"tipo\":\"escaleta\",\"valor\":[\"60\\nA\\nrotulo:Rita|Chef\",\"60\\nB\\nrotulo:\"]}"); add("{\"texto\":\"Inicio\",\"tipo\":\"inicio\",\"valor\":\"5\\nYa casi\\natem:programa:2\"}"); add("{\"texto\":\"Mac\",\"tipo\":\"macro\",\"valor\":[\"rotulo:Leo|DJ\"]}");
+        Test("rótulos: salen al empezar un bloque, no en el ensayo, y otro bloque los quita", () =>
+        {
+            string keep = plan; plan = Json.Str(Press("General", "Prog2").Data, "escaleta");
+            run("ensayar", -1, 0); Thread.Sleep(300); bool dry = Json.Str(pic(), "on") == "False"; run("terminar", 0, 0);
+            run("empezar", -1, 0); bool on = Until(3, () => Json.Str(pic(), "on") == "True" && Json.Str(pic(), "nombre") == "Rita" && Json.Str(pic(), "cargo") == "Chef");
+            run("siguiente", 0, 0); bool off = Until(3, () => Json.Str(pic(), "on") == "False"); run("terminar", 1, 0); plan = keep; return dry && on && off;
+        });
+        Test("rótulos: también en una macro", () => { Press("General", "Mac"); bool on = Json.Str(pic(), "nombre") == "Leo" && Json.Str(pic(), "on") == "True"; Post("/api/rotulos/" + people, "{\"quitar\":true}"); return on; });
+        Test("cuenta atrás: se ve en OBS y en el botón, y al llegar a cero cambia de cámara", () => { tell("programa:1"); Press("General", "Inicio"); var d = pic(); return Json.Str(d, "texto") == "Ya casi" && int.Parse(Json.Str(d, "cuenta")) > 3500 && Lit("General", "Inicio") && Json.Str(now(), "programa") == "1" && Until(7, () => Json.Str(now(), "programa") == "2") && Until(4, () => Json.Str(pic(), "cuenta") == "-1"); });
+        Test("cuenta atrás: mantener añade un minuto y otro toque la quita sin cambiar nada", () => { Press("General", "Inicio"); bool more = Post("/api/pulsar/" + IdOf("General", "Inicio") + "/largo", "").Code == 200 && int.Parse(Json.Str(pic(), "cuenta")) > 60000; Press("General", "Inicio"); return more && Json.Str(pic(), "cuenta") == "-1" && Post("/api/pulsar/" + IdOf("General", "Inicio") + "/largo", "").Code == 400; });
         Func<string, bool> moveTo = a => Change(c => c["atem"] = Json.Parse("{\"direccion\":\"" + a + "\"}"));
         atem.Stop();
         Test("si se corta, el teléfono avisa y la luz no se queda en rojo", () => Until(9, () => Get("/api/estado").Body.Contains("Se perdió la conexión con el ATEM")) && Json.Str(Get("/api/luz").Data, "conectado") == "False" && lamp(1) == "falta");
@@ -572,6 +632,20 @@ class Seat : IDisposable
 }
 
 // Lo justo de OBS (obs-websocket 5) para estas pruebas.
+// Lo justo del chat de Twitch: acepta a quien entra y manda las líneas que se le digan.
+class FakeChat : IDisposable
+{
+    readonly TcpListener port = new TcpListener(IPAddress.Loopback, 6667); Stream who; public volatile bool Ready;
+    public FakeChat()
+    {
+        port.Start();
+        new Thread(delegate() { try { while (true) { var c = port.AcceptTcpClient(); var s = c.GetStream(); var b = new byte[2000]; string got = ""; while (!got.Contains("JOIN")) got += Encoding.ASCII.GetString(b, 0, s.Read(b, 0, b.Length)); who = s; Line("@x=1 :tmi.twitch.tv ROOMSTATE #micanal"); Ready = true; } } catch (Exception) { } }) { IsBackground = true }.Start();
+    }
+    public void Line(string t) { var b = Encoding.UTF8.GetBytes(t + "\r\n"); who.Write(b, 0, b.Length); who.Flush(); }
+    public void Say(string login, string id, string text) { Line("@display-name=" + login + ";id=" + id + " :" + login + "!x PRIVMSG #micanal :" + text); }
+    public void Dispose() { port.Stop(); if (who != null) who.Close(); }
+}
+
 class FakeObs
 {
     public List<string> Scenes = new List<string> { "Final", "Cámara", "Juego" }; // OBS las da de abajo arriba
@@ -579,6 +653,7 @@ class FakeObs
     public volatile bool Studio, Recording, Live, Muted, Empty;
     public double Volume = 1, Free = 200000;
     public volatile string Media = "", Text = "x", Shot = "";
+    public string Url = "", Wide = ""; public List<string> Placed = new List<string>();
     public volatile bool FilterOn, Logo; public volatile int Reloads, Pictures;
     readonly HttpListener web = new HttpListener();
     readonly List<WebSocket> open = new List<WebSocket>();
@@ -627,6 +702,18 @@ class FakeObs
         string scene = Json.Str(q, "sceneName"), input = Json.Str(q, "inputName");
         lock (this)
         {
+            if (input == "MiDeck gráficos" || Json.Str(q, "sourceName") == "MiDeck gráficos")
+            {
+                var set = Json.Obj(q, "inputSettings");
+                if (t == "CreateInput") { if (Url != "" || !Scenes.Contains(scene)) { ok = false; return null; } Url = Json.Str(set, "url"); Wide = Json.Str(set, "width"); Placed.Add(scene); return D("sceneItemId", 9); }
+                if (Url == "") { ok = false; return null; }
+                if (t == "SetInputSettings") { Url = Json.Str(set, "url"); return D(); }
+                if (t == "GetInputSettings") return D("inputSettings", D("url", Url));
+                if (t == "GetSceneItemId") { ok = Placed.Contains(scene); return D("sceneItemId", 9); }
+                if (t == "CreateSceneItem") { Placed.Add(scene); return D("sceneItemId", 9); }
+                ok = false; return null;
+            }
+            if (t == "GetVideoSettings") return D("baseWidth", 1280, "baseHeight", 720);
             if (input != "" && Array.IndexOf(new[] { "Micro", "Intro", "Rótulo", "Alertas" }, input) < 0) { ok = false; return null; }
             switch (t)
             {
