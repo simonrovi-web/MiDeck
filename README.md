@@ -29,6 +29,7 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Al conectar OBS, muestra sola una página con tus escenas y fuentes de sonido, que cambia cuando las cambias en OBS.
 - Escribe los rótulos de OBS desde el teléfono, reproduce sus vídeos, enciende filtros, muestra un elemento unos segundos y guarda capturas.
 - Marca momentos mientras grabas o emites: apunta el minuto en un archivo de texto junto al vídeo.
+- Mantiene encendida la pantalla del teléfono mientras el panel está a la vista.
 - Muestra el chat de Twitch en el teléfono, sin iniciar sesión y solo para leer.
 - Reproduce sonidos en el PC (MP3, WAV, M4A, OGG y otros), cada uno con su volumen.
 - Muestra notas en el teléfono: un guion que avanza solo o una lista de tareas para marcar.

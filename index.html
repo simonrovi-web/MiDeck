@@ -552,7 +552,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
   <h2>Tamaño de los botones</h2><p>Si no caben todos, la página se desplaza con el dedo.</p><div id="ssize" class="chips"></div>
   <h2>Tema de color</h2><div id="stheme" class="chips"></div>
   <h2>Pasar al reloj de reposo</h2><div id="srest" class="chips"></div>
-  <h2>Pantalla</h2><button id="sdim" class="wide" type="button"></button><button id="sfull" class="wide" type="button">Pantalla completa</button>
+  <h2>Pantalla</h2><button id="sstay" class="wide" type="button"></button><button id="sdim" class="wide" type="button"></button><button id="sfull" class="wide" type="button">Pantalla completa</button>
   <h2>OBS</h2><button id="salert" class="wide" type="button"></button>
   <h2>Ratón táctil: velocidad</h2><div id="sspeed" class="chips"></div><button id="sinvert" class="wide" type="button"></button><button id="sleft" class="wide" type="button"></button>
   <h2>Instalar en el teléfono</h2><p id="shome"></p><button id="sinst" class="wide" type="button">Ver los pasos</button>
@@ -650,6 +650,8 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     drawPages();
     var follow = pref('seguir') !== 'no';
     $('sauto').textContent = 'Cambiar de página según el programa: ' + (follow ? 'sí' : 'no'); $('sauto').className = follow ? 'wide on' : 'wide'; $('sauto').setAttribute('aria-pressed', follow ? 'true' : 'false');
+    var stays = pref('encendida') !== 'no';
+    $('sstay').textContent = 'Mantener la pantalla encendida: ' + (stays ? 'sí' : 'no'); $('sstay').className = stays ? 'wide on' : 'wide'; $('sstay').setAttribute('aria-pressed', stays ? 'true' : 'false');
     var dims = pref('brillo') !== 'no';
     $('sdim').textContent = 'Bajar el brillo tras 1 minuto: ' + (dims ? 'sí' : 'no'); $('sdim').className = dims ? 'wide on' : 'wide'; $('sdim').setAttribute('aria-pressed', dims ? 'true' : 'false');
     chips($('sspeed'), 'raton', [['0.35', 'Precisa'], ['0.65', 'Lenta'], ['', 'Normal'], ['1.7', 'Rápida']]);
@@ -683,6 +685,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   $('setin').addEventListener('scroll', function () { if (setOn) wake(); });
   $('salert').onclick = function () { pref('avisos', pref('avisos') === 'no' ? '' : 'no'); wake(); drawSet(); };
   $('sauto').onclick = function () { pref('seguir', pref('seguir') === 'no' ? '' : 'no'); wake(); drawSet(); };
+  $('sstay').onclick = function () { pref('encendida', pref('encendida') === 'no' ? '' : 'no'); wake(); drawSet(); };
   $('sdim').onclick = function () { pref('brillo', pref('brillo') === 'no' ? '' : 'no'); wake(); drawSet(); };
   $('sfull').onclick = function () {
     var r = document.documentElement, on = fullOn(), f = on ? document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen : r.requestFullscreen || r.webkitRequestFullscreen || r.msRequestFullscreen;
@@ -725,7 +728,38 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     $('msg').textContent = t; $('msg').style.display = 'block';
     clearTimeout(msgTimer); msgTimer = setTimeout(function () { $('msg').style.display = 'none'; }, 3000);
   }
+  // Con MiDeck a la vista, el teléfono no apaga la pantalla. Los navegadores solo dejan pedirlo con conexión cifrada;
+  // sin ella sirve un vídeo negro y en silencio detrás de los botones. Tiene que ocupar la pantalla: Chrome no cuenta los pequeños.
+  var stayLock = null, stayAsk = false, stayFilm = null, stayPlain = false;
+  function stayOn() { return !document.hidden && pref('encendida') !== 'no'; }
+  function stay() {
+    var on = stayOn(), p;
+    if (!on && stayLock) { p = stayLock; stayLock = null; p.release(); }
+    if (on && !stayPlain && navigator.wakeLock) {
+      if (stayLock || stayAsk) return;
+      stayAsk = true;
+      navigator.wakeLock.request('screen').then(function (l) {
+        stayAsk = false; stayLock = l; l.addEventListener('release', function () { if (stayLock === l) stayLock = null; });
+        if (!stayOn()) stay();
+      }, function () { stayAsk = false; if (stayOn()) { stayPlain = true; stay(); } });
+      return;
+    }
+    if (!on) { if (stayFilm) stayFilm.pause(); return; }
+    if (!stayFilm) {
+      stayFilm = document.createElement('video'); stayFilm.muted = true;
+      stayFilm.setAttribute('muted', ''); stayFilm.setAttribute('playsinline', ''); stayFilm.setAttribute('aria-hidden', 'true'); stayFilm.tabIndex = -1;
+      stayFilm.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none';
+      // Vuelve atrás antes de acabar: en iPhone, un vídeo en bucle no mantiene la pantalla.
+      stayFilm.ontimeupdate = function () { if (stayFilm.currentTime > 7) stayFilm.currentTime = 1; };
+      stayFilm.onended = function () { if (stayOn()) stay(); };
+      stayFilm.src = '/quieto.mp4'; document.body.insertBefore(stayFilm, document.body.firstChild);
+    }
+    // Si el navegador no lo deja empezar solo, empieza con el primer toque.
+    if (stayFilm.paused) try { p = stayFilm.play(); if (p && p['catch']) p['catch'](function () {}); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', stay);
   function wake() {
+    stay();
     document.body.className = ''; clearTimeout(dimTimer); clearTimeout(restTimer);
     if (viewing) return; // mirando el visor no se atenúa ni entra en reposo
     if (pref('brillo') !== 'no') dimTimer = setTimeout(function () { document.body.className = 'dim'; }, 60000);

@@ -61,7 +61,7 @@ static class Keys
 
     static readonly Dictionary<string, byte> Map = Build();
     static readonly HashSet<byte> Extended = new HashSet<byte> {
-        0x21,0x22,0x23,0x24,0x25,0x26,0x27,0x28,0x2C,0x2D,0x2E,0x5B,0xAD,0xAE,0xAF,0xB0,0xB1,0xB2,0xB3 };
+        0x21,0x22,0x23,0x24,0x25,0x26,0x27,0x28,0x2C,0x2D,0x2E,0x5B,0x5D,0x6F,0xAD,0xAE,0xAF,0xB0,0xB1,0xB2,0xB3 };
 
     static Dictionary<string, byte> Build()
     {
@@ -79,7 +79,7 @@ static class Keys
         for (char c = '0'; c <= '9'; c++) m[c.ToString()] = (byte)c;
         for (int i = 1; i <= 24; i++) m["F" + i] = (byte)(0x6F + i);
         for (int i = 0; i <= 9; i++) m["Num" + i] = (byte)(0x60 + i);
-        m["NumPunto"] = 0x6E; m["Punto"] = 0xBE; m["Coma"] = 0xBC;
+        m["NumPunto"] = 0x6E; m["NumPor"] = 0x6A; m["NumMas"] = 0x6B; m["NumMenos"] = 0x6D; m["NumEntre"] = 0x6F; m["Menu"] = 0x5D; m["Punto"] = 0xBE; m["Coma"] = 0xBC;
         return m;
     }
 
@@ -2733,6 +2733,47 @@ static class Images
         catch (FormatException) { throw new DeckException("Esa imagen no es válida"); }
         catch (ArgumentException) { throw new DeckException("Esa imagen no es válida"); }
         catch (UnauthorizedAccessException) { throw new DeckException("MiDeck no puede guardar en su carpeta"); }
+    }
+}
+
+// Vídeo negro y en silencio de diez segundos. Mientras se reproduce, el navegador no deja que el teléfono apague la pantalla.
+static class Still
+{
+    static byte[] film;
+    const string Packed =
+        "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";
+
+    public static byte[] Get(string path)
+    {
+        if (path != "/quieto.mp4") return null;
+        if (film == null)
+            using (var z = new System.IO.Compression.GZipStream(new MemoryStream(Convert.FromBase64String(Packed)), System.IO.Compression.CompressionMode.Decompress))
+            using (var ms = new MemoryStream()) { z.CopyTo(ms); film = ms.ToArray(); }
+        return film;
     }
 }
 
@@ -6287,7 +6328,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "6.3.0";
+    public const string Version = "6.4.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -7265,7 +7306,7 @@ static class Apps
 
 static class Program
 {
-    class Req { public string Method, Path, Pin = "", Phone = "", Agent = "", Host = "", Version = "", Editor = "", Body = "", Ip; public bool Local, Secure; public Stream Input; public int Left; }
+    class Req { public string Method, Path, Pin = "", Phone = "", Agent = "", Host = "", Version = "", Editor = "", Range = "", Body = "", Ip; public bool Local, Secure; public Stream Input; public int Left; }
     static int port;
     static volatile string version = "";
     static readonly object saveGate = new object();
@@ -7835,6 +7876,7 @@ static class Program
                     if (name == "host") r.Host = val.ToLowerInvariant();
                     if (name == "x-version") r.Version = val;
                     if (name == "x-editor") r.Editor = val;
+                    if (name == "range") r.Range = val;
                     if (name == "content-length") int.TryParse(val, out len);
                 }
                 if (key != "" && (r.Path == "/api/ndi/vivo" || r.Path == "/api/raton" || r.Path == "/api/midi" || r.Path == "/api/obs/sonido" || r.Path == "/api/puesto" || r.Path == "/api/voz")) { Live(client, s, net, r, key, origin); return; }
@@ -7850,7 +7892,7 @@ static class Program
                 string type = "application/json";
                 int code = 200;
                 string body = null;
-                var picture = r.Method == "GET" ? HomeIcon.Get(r.Path) : null;
+                var picture = r.Method == "GET" ? HomeIcon.Get(r.Path) ?? Still.Get(r.Path) : null;
                 try { if (picture == null) body = Route(r, ref type, ref code); }
                 catch (DeckException e)
                 {
@@ -7867,8 +7909,24 @@ static class Program
                     }
                 }
                 var data = picture ?? Encoding.UTF8.GetBytes(body);
-                var head = Encoding.ASCII.GetBytes("HTTP/1.1 " + code + " X\r\nContent-Type: " + (picture != null ? "image/png" : type + "; charset=utf-8") +
-                    "\r\nContent-Length: " + data.Length +
+                string part = "";
+                if (r.Path == "/quieto.mp4" && picture != null)
+                {
+                    // El iPhone solo reproduce un vídeo si puede pedirlo por trozos.
+                    part = "\r\nAccept-Ranges: bytes"; int from, to;
+                    var m = System.Text.RegularExpressions.Regex.Match(r.Range, @"^bytes=(\d{1,9})-(\d{0,9})\z");
+                    if (m.Success && (from = int.Parse(m.Groups[1].Value)) < data.Length)
+                    {
+                        to = m.Groups[2].Value == "" ? data.Length - 1 : Math.Min(data.Length - 1, int.Parse(m.Groups[2].Value));
+                        if (to >= from)
+                        {
+                            part += "\r\nContent-Range: bytes " + from + "-" + to + "/" + data.Length; code = 206;
+                            var cut = new byte[to - from + 1]; Buffer.BlockCopy(data, from, cut, 0, cut.Length); data = cut;
+                        }
+                    }
+                }
+                var head = Encoding.ASCII.GetBytes("HTTP/1.1 " + code + " X\r\nContent-Type: " + (part != "" ? "video/mp4" : picture != null ? "image/png" : type + "; charset=utf-8") +
+                    "\r\nContent-Length: " + data.Length + part +
                     "\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n");
                 net.Write(head, 0, head.Length);
                 net.Write(data, 0, data.Length);

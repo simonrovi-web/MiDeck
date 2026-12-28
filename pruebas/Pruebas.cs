@@ -183,6 +183,15 @@ class Pruebas
     static void Access()
     {
         Console.WriteLine("Seguridad");
+        // Vídeo que mantiene encendida la pantalla del teléfono, entero y por trozos.
+        Func<int, int, string> film = (from, to) =>
+        {
+            var q = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + Port + "/quieto.mp4"); q.Proxy = null; q.Timeout = 8000;
+            if (from >= 0) q.AddRange(from, to);
+            using (var w = (HttpWebResponse)q.GetResponse()) using (var ms = new MemoryStream()) { w.GetResponseStream().CopyTo(ms); return (int)w.StatusCode + " " + w.ContentType + " " + ms.Length + " " + w.Headers["Content-Range"]; }
+        };
+        Test("pantalla encendida: el vídeo llega entero o por trozos", () => { string all = film(-1, 0), size = all.Split(' ')[2]; return all.StartsWith("200 video/mp4 ") && int.Parse(size) > 1000 && film(0, 1) == "206 video/mp4 2 bytes 0-1/" + size && film(10, 99999999) == "206 video/mp4 " + (int.Parse(size) - 10) + " bytes 10-" + (int.Parse(size) - 1) + "/" + size; });
+        Test("teclas nuevas: más, menos, por, entre y menú", () => string.Join(",", Keys.Parse("Ctrl+Alt+Tab+NumMas+NumMenos+NumPor+NumEntre+Menu")) == "17,18,9,107,109,106,111,93");
         var wrong = Me; wrong["X-Pin"] = "000000";
         Test("con un PIN incorrecto no entra", () => Ask("GET", "/api/botones", null, wrong).Code == 401);
         Test("el editor rechaza a otras webs", () => Ask("GET", "/api/editor/config", null, new Dictionary<string, string>()).Code == 403);
