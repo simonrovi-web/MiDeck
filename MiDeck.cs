@@ -2966,6 +2966,7 @@ static class TubeSearch
 
     // Lo que sonaba se para antes, para que no suenen dos cosas a la vez.
     public static void Open(string id) { if (!IsId(id)) throw new DeckException("Ese vídeo no existe"); Media.Quiet(); Show("https://www.youtube.com/watch?v=" + id); }
+    public static void Play(string ids) { Media.Quiet(); Show(ids.IndexOf(',') < 0 ? "https://www.youtube.com/watch?v=" + ids : "https://www.youtube.com/watch_videos?video_ids=" + ids); }
     public static void See(string text) { Show(Url(Clean(text))); }
 
     static void Show(string url)
@@ -2979,12 +2980,92 @@ static class TubeSearch
     }
 }
 
+// Lista de reproducción y favoritos de YouTube, comunes a todos los teléfonos. Se guardan en youtube.json.
+// Para poner la lista se usa la lista temporal de YouTube: va en una sola pestaña y él mismo pasa de un vídeo a otro.
+static class TubeList
+{
+    static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "youtube.json");
+    static readonly object gate = new object();
+    static List<Dictionary<string, object>> list, favs;
+    static readonly string[] Texts = { "titulo", "canal", "dura" };
+
+    static Dictionary<string, object> Clean(Dictionary<string, object> v)
+    {
+        string id = Json.Str(v, "id"); if (!TubeSearch.IsId(id)) return null;
+        var o = new Dictionary<string, object> { { "id", id }, { "directo", Json.Str(v, "directo") == "True" } };
+        foreach (string k in Texts) { string t = Json.Str(v, k); o[k] = t.Length > 200 ? t.Substring(0, 200) : t; }
+        return o;
+    }
+
+    static List<Dictionary<string, object>> Read(Dictionary<string, object> d, string k, int most)
+    {
+        var res = new List<Dictionary<string, object>>();
+        foreach (var x in Program.Items(d, k)) { var o = Clean(x); if (o != null && res.Count < most && At(res, Json.Str(o, "id")) < 0) res.Add(o); }
+        return res;
+    }
+
+    static void Load()
+    {
+        if (list != null) return;
+        var d = new Dictionary<string, object>();
+        try { if (File.Exists(FileName)) d = Json.Parse(File.ReadAllText(FileName, Encoding.UTF8)) ?? d; list = Read(d, "lista", 50); favs = Read(d, "favoritos", 100); }
+        catch (Exception)
+        {
+            // Se aparta en vez de borrarlo, por si se puede recuperar a mano.
+            try { File.Copy(FileName, FileName + ".roto.tmp", true); } catch (Exception) { }
+            Program.Log("youtube.json no se puede leer: la lista y los favoritos empiezan de cero."); list = new List<Dictionary<string, object>>(); favs = new List<Dictionary<string, object>>();
+        }
+    }
+
+    static int At(List<Dictionary<string, object>> l, string id) { return l.FindIndex(x => Json.Str(x, "id") == id); }
+
+    static Dictionary<string, object> All() { return new Dictionary<string, object> { { "lista", list }, { "favoritos", favs } }; }
+
+    public static string State() { lock (gate) { Load(); return Json.Write(All()); } }
+
+    public static string Do(string what, Dictionary<string, object> video)
+    {
+        string id = Json.Str(video, "id"), open = "";
+        lock (gate)
+        {
+            Load(); int i = At(list, id), f = At(favs, id);
+            var oldList = new List<Dictionary<string, object>>(list); var oldFavs = new List<Dictionary<string, object>>(favs);
+            if (what == "vaciar") list.Clear();
+            else if (what == "tocar")
+            {
+                if (list.Count == 0) throw new DeckException("La lista está vacía");
+                if (i < 0) { if (id != "") throw new DeckException("Ese vídeo ya no está en la lista"); i = 0; }
+                open = string.Join(",", list.Skip(i).Select(x => Json.Str(x, "id")).ToArray());
+            }
+            else
+            {
+                var v = Clean(video); if (v == null) throw new DeckException("Ese vídeo no existe");
+                if (what == "poner") { if (i < 0) { if (list.Count >= 50) throw new DeckException("En la lista caben 50 vídeos"); list.Add(v); } }
+                else if (what == "quitar") { if (i >= 0) list.RemoveAt(i); }
+                else if (what == "subir") { if (i > 0) { var x = list[i]; list.RemoveAt(i); list.Insert(i - 1, x); } }
+                else if (what == "favorito") { if (f < 0) { if (favs.Count >= 100) throw new DeckException("Caben 100 favoritos"); favs.Insert(0, v); } }
+                else if (what == "olvidar") { if (f >= 0) favs.RemoveAt(f); }
+                else throw new DeckException("Orden desconocida");
+            }
+            if (what != "tocar")
+                try
+                {
+                    string tmp = FileName + ".tmp"; File.WriteAllText(tmp, Json.Write(All()), new UTF8Encoding(false));
+                    if (File.Exists(FileName)) File.Replace(tmp, FileName, null); else File.Move(tmp, FileName);
+                }
+                catch (Exception e) { list = oldList; favs = oldFavs; Program.Log("No se pudo guardar youtube.json: " + e.Message); throw new DeckException("No se pudo guardar en el PC"); }
+        }
+        if (open != "") TubeSearch.Play(open);
+        return State();
+    }
+}
+
 // Botones sueltos para el reproductor: saltar, volver al principio y las teclas de YouTube.
 static class Player
 {
     public static void Check(string v)
     {
-        if (v == "" || v == "buscar" || v == "inicio" || v == "alfin" || v == "completa" || v == "subtitulos" || v == "cine" || v == "lento" || v == "rapido") return;
+        if (v == "" || v == "buscar" || v == "lista" || v == "favoritos" || v == "inicio" || v == "alfin" || v == "completa" || v == "subtitulos" || v == "cine" || v == "lento" || v == "rapido") return;
         var p = v.Split(':'); int n;
         if (p.Length != 2 || (p[0] != "atras" && p[0] != "adelante") || !int.TryParse(p[1], out n) || n < 1 || n > 3600) throw new DeckException("elige qué hacer con el vídeo");
     }
@@ -7124,7 +7205,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "7.2.0";
+    public const string Version = "7.4.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -8492,7 +8573,7 @@ static class Program
         }
         else if (t == "audio") Sounds.Play(v, false);
         else if (t == "contador") Counters.Add(v);
-        else if (t == "video") { if (v == "" || v == "buscar") throw new DeckException("Esta función se abre desde el teléfono"); Player.Do(v); }
+        else if (t == "video") { if (v == "" || v == "buscar" || v == "lista" || v == "favoritos") throw new DeckException("Esta función se abre desde el teléfono"); Player.Do(v); }
         else if (t == "momento") Moments.Add(v);
         else if (t == "mensaje") Stage.Send(v);
         else if (t == "rotulo") Graphic.Step(v);
@@ -9265,6 +9346,13 @@ static class Program
             }
             return Json.Write(Media.Panel());
         }
+        if (method == "GET" && path == "/api/youtube") return TubeList.State();
+        if (method == "POST" && path == "/api/youtube/lista")
+        {
+            Dictionary<string, object> q;
+            try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+            return TubeList.Do(Json.Str(q, "que"), Json.Obj(q, "video"));
+        }
         if (method == "POST" && (path == "/api/youtube/buscar" || path == "/api/youtube/abrir" || path == "/api/youtube/ver"))
         {
             Dictionary<string, object> q;
@@ -9498,7 +9586,7 @@ static class Program
             if (Json.Str(act, "tipo") == "video")
             {
                 string how = Json.Str(act, "valor");
-                if (how == "" || how == "buscar") return "{\"video\":true,\"buscar\":" + (how == "" ? "false" : "true") + "}";
+                if (how == "" || how == "buscar" || how == "lista" || how == "favoritos") return "{\"video\":true,\"ver\":\"" + how + "\"}";
                 return Json.Write(new Dictionary<string, object> { { "pronto", true }, { "mensaje", Player.Do(how) } });
             }
             if (Json.Str(act, "tipo") == "presentador") return "{\"presentador\":true}";
