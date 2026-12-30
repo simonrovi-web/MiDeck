@@ -1485,6 +1485,129 @@ ask();setInterval(clock,100)
 </script></body></html>";
 }
 
+// Diagnóstico: qué falla en este PC y cómo se arregla. Solo mira; no cambia nada.
+static class Health
+{
+    static readonly object gate = new object();
+    static DateTime netAt; static bool netOn = true, netPublic;
+
+    static object Call(object o, string name, System.Reflection.BindingFlags how, params object[] args) { return o.GetType().InvokeMember(name, how, null, o, args); }
+    const System.Reflection.BindingFlags Read = System.Reflection.BindingFlags.GetProperty, Do = System.Reflection.BindingFlags.InvokeMethod;
+
+    // Lo que Windows ya sabe de la red, sin conectarse a ningún sitio.
+    public static void Net(out bool online, out bool open)
+    {
+        lock (gate)
+        {
+            if (DateTime.UtcNow - netAt > TimeSpan.FromSeconds(8))
+            {
+                netAt = DateTime.UtcNow; netOn = true; netPublic = false;
+                try
+                {
+                    object m = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B")));
+                    netOn = (bool)Call(m, "IsConnectedToInternet", Read);
+                    foreach (object n in (System.Collections.IEnumerable)Call(m, "GetNetworks", Do, 1)) if (Convert.ToInt32(Call(n, "GetCategory", Do)) == 0) netPublic = true;
+                }
+                catch (Exception) { }
+            }
+            online = netOn; open = netPublic;
+        }
+    }
+
+    // 1: lo permite; 0: no hay regla; -1: lo bloquea; 2: no se sabe.
+    static int Wall()
+    {
+        try
+        {
+            object p = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2"));
+            int now = Convert.ToInt32(Call(p, "CurrentProfileTypes", Read)), res = 0; bool any = false;
+            foreach (int k in new[] { 1, 2, 4 }) if ((now & k) != 0 && (bool)Call(p, "FirewallEnabled", Read, k)) any = true;
+            if (!any) return 1;
+            string me = WF.Application.ExecutablePath;
+            foreach (object r in (System.Collections.IEnumerable)Call(p, "Rules", Read))
+            {
+                string app = Call(r, "ApplicationName", Read) as string;
+                if (string.IsNullOrEmpty(app) || !string.Equals(Environment.ExpandEnvironmentVariables(app), me, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!(bool)Call(r, "Enabled", Read) || Convert.ToInt32(Call(r, "Direction", Read)) != 1 || (Convert.ToInt32(Call(r, "Profiles", Read)) & now) == 0) continue;
+                int kind = Convert.ToInt32(Call(r, "Protocol", Read)); if (kind != 6 && kind != 256) continue;
+                if (Convert.ToInt32(Call(r, "Action", Read)) == 0) return -1;
+                res = 1;
+            }
+            return res;
+        }
+        catch (Exception) { return 2; }
+    }
+
+    public static bool Restart()
+    {
+        try { using (var k = Registry.LocalMachine.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired")) return k != null; }
+        catch (Exception) { return false; }
+    }
+
+    static bool Uses(string type) { return Program.Buttons().Exists(b => Json.Str(b, "tipo") == type || Json.Str(Program.Hold(b), "tipo") == type); }
+
+    // Botones que abren un archivo o programa que ya no está.
+    static List<string> Broken()
+    {
+        var res = new List<string>();
+        foreach (var b in Program.Buttons())
+            foreach (var a in new[] { b, Program.Hold(b) })
+            {
+                string v = Json.Str(a, "tipo") == "abrir" ? Environment.ExpandEnvironmentVariables(Json.Str(a, "valor")).Trim().Trim('"') : "", t = Json.Str(b, "texto");
+                if (v.Length < 3 || v[1] != ':' || v[2] != '\\') continue;
+                try { if (new DriveInfo(v.Substring(0, 1)).DriveType == DriveType.Network) continue; } catch (Exception) { }
+                if (!File.Exists(v) && !Directory.Exists(v) && !res.Contains(t)) res.Add(t);
+            }
+        return res;
+    }
+
+    static string Few(List<string> l) { return "«" + string.Join("», «", l.GetRange(0, Math.Min(5, l.Count)).ToArray()) + "»" + (l.Count > 5 ? " y " + (l.Count - 5) + " más" : ""); }
+
+    public static List<object> Rows()
+    {
+        var rows = new List<object>();
+        Action<string, string, string, string> row = (name, state, text, fix) => rows.Add(new Dictionary<string, object> { { "nombre", name }, { "estado", state }, { "texto", text }, { "arreglo", fix } });
+        int live = Phones.Live().Count, known = Phones.All().Count;
+        if (live > 0) row("Teléfonos", "bien", live == 1 ? "1 conectado ahora." : live + " conectados ahora.", "");
+        else row("Teléfonos", "ojo", known == 0 ? "Todavía no hay ninguno autorizado." : "Ninguno conectado ahora.", known == 0 ? "Escanea con el teléfono el código QR de la ventana de MiDeck." : "Abre MiDeck en el teléfono. Tiene que estar en la misma red wifi que este PC.");
+
+        bool online, open; Net(out online, out open);
+        int wall = Wall();
+        if (wall == -1) row("Firewall de Windows", "mal", "Bloquea MiDeck: los teléfonos no pueden entrar.", "En Seguridad de Windows, abre Firewall y protección de red, Permitir una aplicación a través del firewall, y marca MiDeck.");
+        else if (wall == 0 && live == 0) row("Firewall de Windows", "ojo", "No hay permiso para MiDeck.", "Si el teléfono no conecta, abre en Seguridad de Windows Firewall y protección de red, Permitir una aplicación a través del firewall, y añade MiDeck.");
+        else if (wall == 2) row("Firewall de Windows", "ojo", "No se ha podido consultar.", live > 0 ? "" : "Si el teléfono no conecta, comprueba que el firewall permite MiDeck.");
+        else row("Firewall de Windows", "bien", "No impide la conexión.", "");
+        if (open && live == 0) row("Red", "ojo", "Windows trata alguna red como pública y puede ocultar este PC a los teléfonos.", "Si es la red de tu casa o estudio, ponla como privada en Configuración, Red e Internet, Propiedades.");
+        else row("Red", "bien", open ? "Los teléfonos conectan, aunque Windows trata alguna red como pública." : "Red privada.", "");
+        row("Internet", online ? "bien" : "ojo", online ? "Hay conexión." : "Windows dice que no hay conexión.", online ? "" : "MiDeck funciona sin internet, pero no el clima, el chat, YouTube ni las versiones nuevas.");
+
+        bool obsUsed = Uses("obs") || Uses("panelobs") || Uses("revisar") || Json.Str(Json.Obj(Program.Config, "obs"), "clave") != "";
+        if (Program.Obs.Connected) row("OBS", "bien", "Conectado.", "");
+        else if (Program.Obs.Refused) row("OBS", "mal", "No acepta la contraseña.", "En la ventana de MiDeck, pulsa Conectar OBS y pega la contraseña del servidor WebSocket.");
+        else if (obsUsed) { bool on = ObsForm.Running; row("OBS", on ? "mal" : "ojo", on ? "Está abierto, pero no responde a MiDeck." : "No está abierto.", on ? "En OBS, abre Herramientas, Ajustes del servidor WebSocket, y marca «Habilitar servidor WebSocket»." : "Ábrelo cuando lo necesites. MiDeck se conecta solo."); }
+        if (Atem.Address != "") row("ATEM", Atem.Connected ? "bien" : "mal", Atem.Connected ? "Conectado: " + Atem.Product + "." : Atem.Status(), Atem.Connected ? "" : "En la ventana de MiDeck, pulsa Conectar ATEM y sigue los pasos.");
+
+        try { bool off = Audio.Muted(true); row("Micrófono", off ? "ojo" : "bien", off ? "Está silenciado en Windows." : "Activado en Windows.", off ? "Si lo necesitas, actívalo con un botón de micrófono o en Configuración, Sistema, Sonido." : ""); }
+        catch (DeckException) { if (Uses("microfono") || Uses("intercom")) row("Micrófono", "mal", "Windows no encuentra ninguno.", "Conéctalo y elígelo en Configuración, Sistema, Sonido."); }
+        var gone = Broken();
+        if (gone.Count > 0) row("Botones", "mal", "Abren algo que ya no está: " + Few(gone) + ".", "Elige cada uno en el editor y corrige qué abre.");
+        else row("Botones", "bien", "Lo que abren existe.", "");
+        bool pad = Program.Buttons().Exists(b => { object v; return Json.Str(b, "tipo") == "mando" && b.TryGetValue("valor", out v) && Json.Write(v).Contains("modo:xbox"); });
+        if (pad && !XPad.Ready) row("Mando de Xbox", "ojo", "Falta su controlador.", "Elige el botón del mando en el editor: explica cómo instalarlo.");
+        try { double free = new DriveInfo(Path.GetPathRoot(AppDomain.CurrentDomain.BaseDirectory)).AvailableFreeSpace / 1073741824.0; row("Espacio en el disco", free < 2 ? "mal" : free < 10 ? "ojo" : "bien", "Quedan " + Math.Floor(free) + " GB.", free < 10 ? "Libera espacio en Configuración, Sistema, Almacenamiento." : ""); } catch (Exception) { }
+        if (Restart()) row("Windows", "ojo", "Tiene pendiente un reinicio para actualizarse.", "Reinicia antes de un directo.");
+        row("Versión", Updates.Found == "" ? "bien" : "ojo", "MiDeck " + Updates.Version + (Updates.Found == "" ? "." : ". Hay una nueva: " + Updates.Found + "."), Updates.Found == "" ? "" : "Instálala desde la ventana de MiDeck.");
+        return rows;
+    }
+
+    public static Dictionary<string, object> Get()
+    {
+        var rows = Rows(); var s = new StringBuilder("\r\nDiagnóstico:\r\n");
+        foreach (Dictionary<string, object> r in rows) s.Append("[" + Json.Str(r, "estado") + "] " + Json.Str(r, "nombre") + ": " + Json.Str(r, "texto") + "\r\n");
+        return new Dictionary<string, object> { { "filas", rows }, { "informe", Diary.Clean(Diary.Report() + s) } };
+    }
+}
+
 // Comprobación antes de emitir o grabar: cada línea dice si está bien, si conviene mirarla o si está mal.
 static class Review
 {
@@ -1502,6 +1625,13 @@ static class Review
             else if (Atem.On("negro")) row("ATEM", "mal", "La salida está fundida a negro.");
             else row("ATEM", "bien", "Al aire: " + Atem.OnAir + ".");
         }
+        bool online, open; Health.Net(out online, out open);
+        if (!online) row("Internet", "ojo", "Windows dice que no hay conexión. Para emitir hace falta.");
+        else row("Internet", "bien", "Hay conexión.");
+        var live = Phones.Live(); row("Teléfonos", "bien", (live.Count == 1 ? "1 conectado: " : live.Count + " conectados: ") + string.Join(", ", live.ToArray()) + ".");
+        var power = WF.SystemInformation.PowerStatus;
+        if (power.PowerLineStatus == WF.PowerLineStatus.Offline) row("Corriente", "ojo", "El PC funciona con batería" + (power.BatteryLifePercent <= 1 ? ", al " + Math.Round(power.BatteryLifePercent * 100) + " %" : "") + ". Enchúfalo.");
+        if (Health.Restart()) row("Windows", "ojo", "Tiene pendiente un reinicio para actualizarse. Mejor hazlo antes.");
         return new Dictionary<string, object> { { "filas", rows }, { "conectado", obs }, { "grabando", Program.Obs.Recording }, { "directo", Program.Obs.Streaming } };
     }
 }
@@ -3255,12 +3385,41 @@ static class Still
 }
 
 // Icono de MiDeck para la pantalla de inicio del teléfono. No lleva datos privados, así que no pide PIN.
+// Tu marca: nombre, logo y color que se ven en el teléfono. Se guarda en "marca" de config.json.
+static class Brand
+{
+    static Dictionary<string, object> Now { get { return Json.Obj(Program.Config, "marca"); } }
+    static bool IsLogo(string v) { return System.Text.RegularExpressions.Regex.IsMatch(v, "^[0-9a-f]{16}\\z"); }
+
+    public static void Check(Dictionary<string, object> c)
+    {
+        if (c == null) return;
+        string logo = Json.Str(c, "logo"), color = Json.Str(c, "color");
+        if (Json.Str(c, "nombre").Length > 30) throw new DeckException("Tu marca: el nombre puede tener 30 letras como mucho");
+        if (logo != "" && !IsLogo(logo) || color != "" && !System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9a-fA-F]{6}\\z")) throw new DeckException("Tu marca: elige otra vez el logo o el color");
+    }
+
+    // Lo que recibe el teléfono, o null si no hay marca.
+    public static object ForPhone()
+    {
+        string name = Json.Str(Now, "nombre").Trim(), logo = Json.Str(Now, "logo"), color = Json.Str(Now, "color");
+        if (name == "" && logo == "" && color == "") return null;
+        return new Dictionary<string, object> { { "nombre", name }, { "color", color }, { "logo", logo == "" ? "" : Images.Get(logo) } };
+    }
+
+    // El icono de la pantalla de inicio se pide sin PIN: solo lleva la marca si se eligió en el editor.
+    static bool Home { get { return Json.Str(Now, "icono") == "True"; } }
+    public static string HomeName { get { string n = Home ? Json.Str(Now, "nombre").Trim() : ""; return n == "" ? "MiDeck" : n; } }
+    public static string HomeLogo { get { string l = Home ? Json.Str(Now, "logo") : ""; return l != "" && IsLogo(l) ? l : ""; } }
+}
+
 static class HomeIcon
 {
     static readonly int[] Sizes = { 70, 144, 150, 180, 192, 310, 512 };
     static readonly Dictionary<int, byte[]> made = new Dictionary<int, byte[]>();
 
-    public const string Manifest = "{\"name\":\"MiDeck\",\"short_name\":\"MiDeck\",\"lang\":\"es\",\"start_url\":\"/\",\"scope\":\"/\",\"display\":\"fullscreen\",\"background_color\":\"#000000\",\"theme_color\":\"#000000\",\"icons\":[" +
+    public static string Manifest { get { string n = Json.Write(Brand.HomeName); return "{\"name\":" + n + ",\"short_name\":" + n + "," + Rest; } }
+    const string Rest = "\"lang\":\"es\",\"start_url\":\"/\",\"scope\":\"/\",\"display\":\"fullscreen\",\"background_color\":\"#000000\",\"theme_color\":\"#000000\",\"icons\":[" +
         "{\"src\":\"/icono-192.png\",\"sizes\":\"192x192\",\"type\":\"image/png\",\"purpose\":\"any\"},{\"src\":\"/icono-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"any\"},{\"src\":\"/icono-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"maskable\"}]}";
 
     // Imagen para una ruta como /icono-192.png, o null si no existe ese tamaño.
@@ -3268,12 +3427,38 @@ static class HomeIcon
     {
         int n;
         if (!path.StartsWith("/icono-") || !path.EndsWith(".png") || !int.TryParse(path.Substring(7, path.Length - 11), out n) || Array.IndexOf(Sizes, n) < 0) return null;
+        string logo = Brand.HomeLogo;
         lock (made)
         {
+            if (logo != drawn) { made.Clear(); drawn = logo; }
             byte[] b;
-            if (!made.TryGetValue(n, out b)) made[n] = b = Draw(n);
+            if (!made.TryGetValue(n, out b)) made[n] = b = DrawLogo(n, logo) ?? Draw(n);
             return b;
         }
+    }
+
+    static string drawn = "";
+    static byte[] DrawLogo(int n, string logo)
+    {
+        try
+        {
+            string png = logo == "" ? "" : Images.Get(logo); if (png == "") return null;
+            using (var from = new MemoryStream(Convert.FromBase64String(png.Substring(png.IndexOf(',') + 1))))
+            using (var img = Dr.Image.FromStream(from))
+            using (var bmp = new Dr.Bitmap(n, n))
+            using (var g = Dr.Graphics.FromImage(bmp))
+            using (var ms = new MemoryStream())
+            {
+                g.InterpolationMode = Dr.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.Clear(Dr.Color.FromArgb(0x11, 0x13, 0x17));
+                // Con la diagonal en el 78 % cabe entero en el círculo que recorta Android.
+                double k = n * .78 / Math.Sqrt((double)img.Width * img.Width + (double)img.Height * img.Height); float w = (float)(img.Width * k), h = (float)(img.Height * k);
+                g.DrawImage(img, (n - w) / 2, (n - h) / 2, w, h);
+                bmp.Save(ms, Dr.Imaging.ImageFormat.Png);
+                return ms.ToArray();
+            }
+        }
+        catch (Exception) { return null; }
     }
 
     // Los cuatro cuadros quedan dentro del círculo que Android puede recortar.
@@ -4628,7 +4813,7 @@ static class Counters
     static readonly object gate = new object();
     static Dictionary<string, object> all;
 
-    static string Key(string v) { return v.Split(':')[0]; }
+    public static string Key(string v) { return v.Split(':')[0]; }
     static string Prefix(string v) { int k = v.IndexOf(':'); return k < 0 ? "" : v.Substring(k + 1); }
     static bool Good(string key) { return System.Text.RegularExpressions.Regex.IsMatch(key, "^[0-9a-z]{6,12}\\z"); }
 
@@ -4741,6 +4926,8 @@ static class Notes
         return a != null && Json.Str(a, "tipo") == "nota" ? a : null;
     }
 
+    public static bool Shows(Dictionary<string, object> b, string title) { foreach (bool h in new[] { false, true }) if (Act(b, h) != null && Title(b, h) == title) return true; return false; }
+
     public static Dictionary<string, object> Open(int n, bool held)
     {
         return new Dictionary<string, object> { { "nota", new Dictionary<string, object> { { "id", n }, { "largo", held }, { "titulo", Title(Program.Buttons()[n], held) } } } };
@@ -4814,7 +5001,8 @@ static class Notes
 
 static class Phones
 {
-    public class Phone { public string Id, Name, Seen; public bool Photos; }
+    // Only: páginas que puede usar; null son todas. Sound: volumen, música y YouTube.
+    public class Phone { public string Id, Name, Seen; public bool Photos, Sound = true; public List<string> Only; public DateTime Last; }
     static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "telefonos.json");
     static readonly List<Phone> list = new List<Phone>();
     static readonly Dictionary<string, DateTime> denied = new Dictionary<string, DateTime>();
@@ -4836,16 +5024,31 @@ static class Phones
                 foreach (var o in (System.Collections.IEnumerable)v)
                 {
                     var d = o as Dictionary<string, object>;
-                    if (Json.Str(d, "id").Length == 64) list.Add(new Phone { Id = Json.Str(d, "id"), Name = Json.Str(d, "nombre"), Seen = Json.Str(d, "visto"), Photos = Json.Str(d, "fotos") == "True" });
+                    if (Json.Str(d, "id").Length != 64) continue;
+                    var p = new Phone { Id = Json.Str(d, "id"), Name = Json.Str(d, "nombre"), Seen = Json.Str(d, "visto"), Photos = Json.Str(d, "fotos") == "True", Sound = Json.Str(d, "sonido") != "False" };
+                    object only; if (d.TryGetValue("paginas", out only)) p.Only = Names(only);
+                    list.Add(p);
                 }
             }
             catch (Exception) { Program.Log("telefonos.json no se puede leer: habrá que autorizar los teléfonos otra vez."); }
         }
     }
 
+    static List<string> Names(object v)
+    {
+        var res = new List<string>();
+        if (v is System.Collections.IEnumerable && !(v is string)) foreach (var s in (System.Collections.IEnumerable)v) if (s is string && !res.Contains((string)s)) res.Add((string)s);
+        return res;
+    }
+
     static void Save()
     {
-        var o = list.ConvertAll(p => (object)new Dictionary<string, object> { { "id", p.Id }, { "nombre", p.Name }, { "visto", p.Seen }, { "fotos", p.Photos } });
+        var o = list.ConvertAll(p =>
+        {
+            var d = new Dictionary<string, object> { { "id", p.Id }, { "nombre", p.Name }, { "visto", p.Seen }, { "fotos", p.Photos } };
+            if (p.Only != null) { d["paginas"] = p.Only; d["sonido"] = p.Sound; }
+            return (object)d;
+        });
         try { File.WriteAllText(FileName, Json.Write(new Dictionary<string, object> { { "telefonos", o } }), new UTF8Encoding(false)); }
         catch (Exception e) { Program.Log("No se pudo guardar telefonos.json: " + e.Message); }
     }
@@ -4874,6 +5077,7 @@ static class Phones
             var p = list.Find(x => x.Id == id);
             if (p != null)
             {
+                p.Last = DateTime.UtcNow;
                 if (p.Seen != today) { p.Seen = today; Save(); }
                 return id;
             }
@@ -4905,6 +5109,36 @@ static class Phones
     public static void AllowPhotos(string id) { lock (gate) { var p = list.Find(x => x.Id == id); if (p != null) { p.Photos = true; Save(); } } }
     public static string NameFor(string id) { lock (gate) { var p = list.Find(x => x.Id == id); return p == null ? "" : p.Name; } }
 
+    public static bool Limited(string id, out List<string> pages, out bool sound) { lock (gate) { var p = list.Find(x => x.Id == id); pages = p == null ? null : p.Only; sound = p == null || p.Only == null || p.Sound; return pages != null; } }
+    static bool Here(Phone p) { return DateTime.UtcNow - p.Last < TimeSpan.FromSeconds(12); }
+    public static List<string> Live() { lock (gate) return list.FindAll(Here).ConvertAll(p => p.Name); }
+
+    // Para el editor.
+    public static Dictionary<string, object> State(List<object> pages)
+    {
+        lock (gate) return new Dictionary<string, object> { { "paginas", pages }, { "telefonos", list.ConvertAll(p => (object)new Dictionary<string, object> { { "id", p.Id }, { "nombre", p.Name }, { "visto", p.Seen }, { "ahora", Here(p) }, { "todo", p.Only == null }, { "paginas", p.Only ?? new List<string>() }, { "sonido", p.Sound } }) } };
+    }
+    public static void Change(Dictionary<string, object> q)
+    {
+        string id = Json.Str(q, "id"), name = Json.Str(q, "nombre").Trim(); object v = null; if (q != null) q.TryGetValue("paginas", out v);
+        if (Json.Str(q, "quitar") == "True") { Forget(id); return; }
+        if (name == "" || name.Length > 32) throw new DeckException("El nombre puede tener de 1 a 32 letras");
+        var pages = Json.Str(q, "todo") == "True" ? null : Names(v);
+        if (pages != null && pages.Count == 0) throw new DeckException("Elige al menos una página");
+        lock (gate)
+        {
+            var p = list.Find(x => x.Id == id); if (p == null) throw new DeckException("Ese teléfono ya no está autorizado");
+            p.Name = name; p.Only = pages; p.Sound = pages == null || Json.Str(q, "sonido") == "True"; Save();
+            Cut(id); // lo que tenga abierto vuelve a conectar, ya con los permisos nuevos
+        }
+    }
+    // Al cambiar el nombre de una página, quien podía usarla la conserva.
+    public static void Renamed(string from, string to)
+    {
+        lock (gate) { bool any = false; foreach (var p in list) { int i = p.Only == null ? -1 : p.Only.IndexOf(from); if (i >= 0) { p.Only[i] = to; any = true; } } if (any) Save(); }
+    }
+    static void Cut(string id) { foreach (var c in live) if (c.Key == id) try { c.Value.Close(); } catch (Exception) { } }
+
     public static List<Phone> All() { lock (gate) return new List<Phone>(list); }
 
     // Quita el acceso y corta lo que ese teléfono tenga abierto: pantalla, ratón o mando.
@@ -4914,7 +5148,7 @@ static class Phones
         {
             list.RemoveAll(x => x.Id == id);
             Save();
-            foreach (var c in live) if (c.Key == id) try { c.Value.Close(); } catch (Exception) { }
+            Cut(id);
         }
     }
 
@@ -5011,6 +5245,7 @@ class ObsForm : CornerForm
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr w, int how);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
     static ObsForm open;
+    public static bool Running { get { var l = Process.GetProcessesByName(Exe); foreach (var p in l) p.Dispose(); return l.Length > 0; } }
     DateTime until;
     string failed = "";
 
@@ -6809,6 +7044,7 @@ class PhonesForm : WF.Form
         box.SuspendLayout();
         while (box.Controls.Count > 0) box.Controls[0].Dispose();
         var all = Phones.All();
+        if (all.Count > 0) box.Controls.Add(Window.Btn("Nombres y permisos", true, delegate { Close(); Program.Open(Window.EditorAt("telefonos")); }));
         box.Controls.Add(Window.Text1(all.Count == 0 ? "Todavía no hay ninguno. Al conectar un teléfono,\nMiDeck te preguntará aquí si lo autorizas." : "Estos teléfonos pueden usar MiDeck con tu PIN.", Window.Soft));
         if (all.Count > 0)
         {
@@ -7205,7 +7441,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "7.4.0";
+    public const string Version = "7.6.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -7797,13 +8033,14 @@ class Window : WF.Form
         how.Controls.Add(Text1("Y escribe este PIN:", soft));
         how.Controls.Add(new WF.Label { Text = pin, AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 24f), Margin = new WF.Padding(0) });
 
+        if (Phones.All().Count == 0) { var start = Btn("Primera vez: abrir el asistente", true, delegate { Program.Open(EditorAt("asistente")); }); start.Margin = new WF.Padding(0, 0, 0, 14); box.Controls.Add(start); }
         var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0, 0, 0, 14) };
         row.Controls.Add(Btn("Cambiar los botones", true, delegate { Program.Open(editor); }));
         row.Controls.Add(Btn("Conectar OBS", false, delegate { ObsForm.Go(); }));
         row.Controls.Add(Btn("Conectar ATEM", false, delegate { AtemForm.Go(); }));
         row.Controls.Add(Btn("Copiar dirección", false, delegate { try { WF.Clipboard.SetText(getAddress().Split('\n')[0]); } catch (ExternalException) { } }));
         row.Controls.Add(Btn("Teléfonos", false, delegate { ShowPhones(); }));
-        row.Controls.Add(Btn("Copiar informe", false, delegate { CopyReport(); }));
+        row.Controls.Add(Btn("Diagnóstico", false, delegate { Program.Open(EditorAt("diagnostico")); }));
         box.Controls.Add(row);
 
         auto.Text = "Iniciar con Windows"; auto.AutoSize = true; auto.Margin = new WF.Padding(0, 0, 0, 10);
@@ -7814,12 +8051,14 @@ class Window : WF.Form
         var menu = new WF.ContextMenuStrip();
         menu.Items.Add("Mostrar MiDeck", null, delegate { Reveal(); });
         menu.Items.Add("Cambiar los botones", null, delegate { Program.Open(editor); });
+        menu.Items.Add("Asistente de bienvenida", null, delegate { Program.Open(EditorAt("asistente")); });
         menu.Items.Add("Conectar OBS", null, delegate { ObsForm.Go(); });
         menu.Items.Add("Conectar ATEM", null, delegate { AtemForm.Go(); });
         autoItem.Click += delegate { SetAuto(!autoItem.Checked); };
         menu.Items.Add(autoItem);
         menu.Items.Add("Teléfonos autorizados", null, delegate { ShowPhones(); });
         menu.Items.Add("Buscar versión nueva", null, delegate { LookNew(); });
+        menu.Items.Add("Diagnóstico", null, delegate { Program.Open(EditorAt("diagnostico")); });
         menu.Items.Add("Copiar informe de errores", null, delegate { CopyReport(); });
         menu.Items.Add(new WF.ToolStripSeparator());
         menu.Items.Add("Salir", null, delegate { quitting = true; Close(); });
@@ -7877,6 +8116,8 @@ class Window : WF.Form
         catch (ExternalException) { Notify("MiDeck", "No se pudo copiar el informe. Inténtalo otra vez."); }
     }
 
+    public static string Address { get { var w = current; return w == null ? "" : w.getAddress().Split('\n')[0]; } }
+    public static string EditorAt(string part) { return Program.EditorPage + "#" + part; }
     void ShowPhones() { Reveal(); using (var f = new PhonesForm()) f.ShowDialog(this); }
 
     // Muestra u oculta la línea de versión nueva.
@@ -8301,6 +8542,14 @@ static class Program
         return res >= 0 ? res : Math.Max(0, pages.FindIndex(p => Json.Str(p, "carpeta") == ""));
     }
 
+    // Para un teléfono limitado: la primera página suya que abre esta carpeta.
+    static int ParentOf(List<Dictionary<string, object>> pages, int n)
+    {
+        int best = Parent(pages, n); if (only.Pages.Contains(best)) return best;
+        for (int i = 0; i < pages.Count; i++) if (i != n && only.Pages.Contains(i) && Items(pages[i], "botones").Exists(b => Folder(pages, b) == n || Folder(pages, Hold(b)) == n)) return i;
+        return -1;
+    }
+
     static void Validate(Dictionary<string, object> c)
     {
         var pages = c == null ? new List<Dictionary<string, object>>() : Items(c, "paginas");
@@ -8326,6 +8575,7 @@ static class Program
                 catch (DeckException e) { throw new DeckException("«" + Json.Str(b, "texto") + "» en " + Json.Str(p, "nombre") + (second ? ", al mantener pulsado: " : ": ") + e.Message); }
             }
         Graphic.CheckStyle(Json.Obj(c, "graficos"));
+        Brand.Check(Json.Obj(c, "marca"));
         var link = Json.Obj(Json.Obj(c, "atem"), "escenas"); int input;
         if (link != null) foreach (var one in link) if (!int.TryParse(one.Value as string ?? "" + one.Value, out input) || input < 0 || input > 65535) throw new DeckException("Cámara según la escena: elige una cámara para «" + one.Key + "»");
         var autos = Items(c, "automaticas");
@@ -8347,8 +8597,15 @@ static class Program
                 throw new DeckException("config.json cambió fuera de esta ventana. Recarga el editor para ver la versión actual.");
             File.WriteAllText(tmp, text, new UTF8Encoding(false));
             File.Replace(tmp, file, Path.Combine(Dir, "config.respaldo.json"));
+            var was = Items(Config, "paginas");
             LoadConfig();
             Copies.Keep(text);
+            var now = Items(Config, "paginas");
+            if (was.Count == now.Count) for (int i = 0; i < was.Count; i++)
+            {
+                string old = Json.Str(was[i], "nombre"), name = Json.Str(now[i], "nombre");
+                if (old != name && !now.Exists(p => Json.Str(p, "nombre") == old) && !was.Exists(p => Json.Str(p, "nombre") == name)) Phones.Renamed(old, name);
+            }
         }
     }
 
@@ -8470,6 +8727,25 @@ static class Program
         }
         if (r.Method == "GET" && r.Path == "/api/editor/capitulos") return Json.Write(new Dictionary<string, object> { { "lista", Chapters.List() } });
         if (r.Method == "POST" && r.Path == "/api/editor/momentos") return Json.Write(new Dictionary<string, object> { { "archivo", Moments.Show() } });
+        if (r.Path == "/api/editor/bienvenida")
+        {
+            if (r.Method == "POST")
+            {
+                if (r.Body == "obs") Window.Do(ObsForm.Go); else if (r.Body == "atem") Window.Do(AtemForm.Go); else throw new DeckException("Orden desconocida");
+                return "{\"ok\":true}";
+            }
+            string at = Window.Address, qr = "";
+            if (at.StartsWith("http")) using (var img = Qr.Draw(at + "/#" + pin, 6)) using (var ms = new MemoryStream()) { img.Save(ms, Dr.Imaging.ImageFormat.Png); qr = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()); }
+            return Json.Write(new Dictionary<string, object> { { "direccion", at }, { "pin", pin }, { "qr", qr }, { "conectados", Phones.Live() }, { "autorizados", Phones.All().Count }, { "obs", Obs.Connected }, { "atem", Atem.Connected }, { "version", version } });
+        }
+        if (r.Method == "GET" && r.Path == "/api/editor/diagnostico") return Json.Write(Health.Get());
+        if (r.Path == "/api/editor/telefonos")
+        {
+            if (r.Method == "POST") { Dictionary<string, object> q; try { q = Json.Parse(r.Body); } catch (Exception) { q = null; } Phones.Change(q); }
+            var names = new List<object>();
+            foreach (var p in Pages()) if (Json.Str(p, "carpeta") == "") names.Add(Json.Str(p, "nombre"));
+            return Json.Write(Phones.State(names));
+        }
         if (r.Method == "GET" && r.Path == "/api/editor/copias") return Json.Write(Copies.List());
         if (r.Method == "GET" && r.Path.StartsWith("/api/editor/copias/")) return Copies.Get(r.Path.Substring(19));
         if (r.Method == "GET" && r.Path == "/api/editor/sonando") return Json.Write(Audio.Exes());
@@ -8594,6 +8870,7 @@ static class Program
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
     public static string Pin { get { return pin; } }
+    public static string EditorPage { get { return "http://127.0.0.1:" + port + "/editor"; } }
     public static void Log(string s) { Diary.Add(s, 500); try { Console.WriteLine(s); } catch (IOException) { } }
     public static void Open(string what)
     {
@@ -8880,7 +9157,7 @@ static class Program
         using (var sha = SHA1.Create()) accept = Convert.ToBase64String(sha.ComputeHash(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
         var head = Encoding.ASCII.GetBytes("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
         net.Write(head, 0, head.Length);
-        int code = 200, op;
+        int code = 200, op; only = null;
         try
         {
             Dictionary<string, object> q;
@@ -8890,6 +9167,7 @@ static class Program
             r.Pin = Json.Str(q, "pin"); r.Phone = Json.Str(q, "telefono");
             string phone = Enter(r, ref code);
             if (phone != "") Phones.Opened(phone, client);
+            only = RightsOf(phone); if (!AllowedLive(r.Path, q)) throw new DeckException(NoRight);
             if (r.Path == "/api/raton") { Touch(s); return; }
             if (r.Path == "/api/mando") { Play(s, net, Json.Str(q, "clave"), Json.Str(q, "telefono")); return; }
             if (r.Path == "/api/midi") { Midi(s, Json.Str(q, "puerto")); return; }
@@ -8975,9 +9253,80 @@ static class Program
         return all;
     }
 
+    // Permisos del teléfono que hace la petición; null si puede usarlo todo. Lo que no esté aquí se deniega.
+    class Rights { public HashSet<int> Buttons = new HashSet<int>(), Pages = new HashSet<int>(); public List<Dictionary<string, object>> List = new List<Dictionary<string, object>>(); public bool Sound; public string Stamp; }
+    [ThreadStatic] static Rights only;
+
+    static Rights RightsOf(string id)
+    {
+        List<string> names; bool sound;
+        if (!Phones.Limited(id, out names, out sound)) return null;
+        var all = Pages(); var res = new Rights { Sound = sound, Stamp = "." + Hash(string.Join("\n", names.ToArray()) + "\n" + sound).Substring(0, 8) }; var todo = new Stack<int>();
+        for (int i = 0; i < all.Count; i++) if (Json.Str(all[i], "carpeta") == "" && names.Contains(Json.Str(all[i], "nombre"))) todo.Push(i);
+        // Con una página van las carpetas que se abren desde ella.
+        while (todo.Count > 0)
+        {
+            int i = todo.Pop(); if (!res.Pages.Add(i)) continue;
+            foreach (var b in Items(all[i], "botones")) foreach (int k in new[] { Folder(all, b), Folder(all, Hold(b)) }) if (k >= 0) todo.Push(k);
+        }
+        int n = 0;
+        for (int i = 0; i < all.Count; i++) foreach (var b in Items(all[i], "botones")) { if (res.Pages.Contains(i)) { res.Buttons.Add(n); res.List.Add(b); } n++; }
+        return res;
+    }
+
+    // Número que tiene la página en el teléfono, o -1 si no la ve.
+    static int Place(int page)
+    {
+        if (only == null || page < 0) return page;
+        if (!only.Pages.Contains(page)) return -1;
+        int n = 0; foreach (int p in only.Pages) if (p < page) n++;
+        return n;
+    }
+    static string ShownVersion { get { return PanelVersion + (only == null ? "" : only.Stamp); } }
+    static bool Mine(string type, Func<string, Dictionary<string, object>, bool> f)
+    {
+        foreach (var b in only.List) foreach (var a in new[] { b, Hold(b) }) if (a != null && Json.Str(a, "tipo") == type && f(Json.Str(a, "valor"), a)) return true;
+        return false;
+    }
+    static readonly Dictionary<string, string> Doors = new Dictionary<string, string> { { "enviar", "enviar" }, { "obs", "panelobs" }, { "revisar", "revisar" }, { "luz", "luz" }, { "intercom", "intercom" }, { "presentador", "presentador" }, { "mensaje", "mensaje" }, { "atem", "panelatem" }, { "control", "control" }, { "ventanas", "ventanas" } };
+
+    static bool Allowed(Req r)
+    {
+        if (only == null) return true;
+        var p = r.Path.Split('/'); string what = p.Length > 2 ? p[2] : "", which = p.Length > 3 ? p[3] : "", door; int n;
+        if (what == "botones" || what == "estado") return true;
+        if (what == "version") return r.Method == "GET";
+        if (what == "pulsar" || what == "nivel" || what == "icono") return int.TryParse(which, out n) && only.Buttons.Contains(n);
+        if (what == "volumen" || what == "silencio" || what == "mezcla") return only.Sound;
+        if (what == "media" || what == "caratula" || what == "youtube") return only.Sound || Has("video");
+        if (what == "ndi") return Has("visor") || Has("luz") || Has("puesto");
+        if (Doors.TryGetValue(what, out door)) return Has(door);
+        if (what == "escaleta" || what == "rotulos") return Mine(what, (v, b) => Rundown.Key(b) == which);
+        Dictionary<string, object> q; try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
+        if (what == "contador") return Mine("contador", (v, b) => Counters.Key(v) == Json.Str(q, "clave"));
+        if (what == "chat") return Mine("chat", (v, b) => v == Json.Str(q, "canal")) || (which == "pantalla" && Json.Str(q, "n") == "" && Has("chat"));
+        if (what == "nota") return only.List.Exists(b => Notes.Shows(b, Json.Str(q, "titulo")));
+        return false;
+    }
+
+    // Lo mismo para las conexiones continuas.
+    static bool AllowedLive(string path, Dictionary<string, object> q)
+    {
+        if (only == null) return true;
+        if (path == "/api/raton") return HasMouse();
+        if (path == "/api/mando") return only.List.Exists(b => { foreach (var a in new[] { b, Hold(b) }) { object v; if (a != null && Json.Str(a, "tipo") == "mando" && a.TryGetValue("valor", out v) && Gamepad.Key(v) == Json.Str(q, "clave")) return true; } return false; });
+        if (path == "/api/midi") return Has("midi");
+        if (path == "/api/obs/sonido") return Has("panelobs");
+        if (path == "/api/puesto") return Has("puesto");
+        if (path == "/api/voz") return Has("intercom");
+        if (path == "/api/ndi/vivo") return Json.Str(q, "programa") != "" ? Has("puesto") || Has("luz") : Json.Str(q, "pantalla") != "" ? Has("pantalla") : Has("visor") || Has("luz") || Has("puesto");
+        return false;
+    }
+    const string NoRight = "Este teléfono no tiene permiso para eso. Se cambia en el editor de MiDeck, en Teléfonos y permisos.";
+
     static bool Has(string type)
     {
-        foreach (var b in Buttons())
+        foreach (var b in only != null ? only.List : Buttons())
             if (Json.Str(b, "tipo") == type || Json.Str(Hold(b), "tipo") == type) return true;
         return false;
     }
@@ -9226,7 +9575,7 @@ static class Program
 
     static string Route(Req r, ref string type, ref int code)
     {
-        string method = r.Method, path = r.Path;
+        string method = r.Method, path = r.Path; only = null;
         if (method == "GET" && path == "/iconos.js")
         {
             type = "application/javascript";
@@ -9247,6 +9596,7 @@ static class Program
         }
         if (!path.StartsWith("/api/")) { code = 404; throw new DeckException("No encontrado"); }
         string who = Enter(r, ref code);
+        only = RightsOf(who); if (!Allowed(r)) throw new DeckException(NoRight);
 
         if (method == "POST" && path.StartsWith("/api/enviar/"))
         {
@@ -9275,22 +9625,24 @@ static class Program
             LoadConfig(); // así basta con recargar la página tras editar config.json
             var pages = new List<object>();
             int id = 0;
-            string shown = PanelVersion; // antes que las páginas: si cambian entre medias, el teléfono las pide otra vez
+            string shown = ShownVersion; // antes que las páginas: si cambian entre medias, el teléfono las pide otra vez
             var all = Pages();
-            foreach (var p in all)
+            for (int at = 0; at < all.Count; at++)
             {
-                var res = new List<object>();
+                var p = all[at]; var res = new List<object>();
+                if (only != null && !only.Pages.Contains(at)) { id += Items(p, "botones").Count; continue; }
                 foreach (var b in Items(p, "botones"))
                 {
                     var hold = Hold(b);
                     res.Add(new Dictionary<string, object> {
                         {"largo",Json.Str(b,"tipo")=="contador" ? "" : Json.Str(b,"tipo")=="inicio" && hold == null ? "Añadir un minuto" : hold == null ? null : Json.Str(hold,"texto")},
                         {"id",id++},{"texto",Json.Str(b,"texto")},{"icono",IsPicture(b)?"auto":Json.Str(b,"icono")},{"lleno",Json.Str(b,"lleno")=="True"&&Json.Str(b,"icono").StartsWith("img:")},{"color",Json.Str(b,"color")},
-                        {"carpeta",Folder(all,b)},{"obs",Json.Str(b,"tipo")=="obs"},{"atem",Json.Str(b,"tipo")=="atem"},{"nivel",Json.Str(b,"tipo")=="nivel"},{"info",Json.Str(b,"tipo")=="info"||Json.Str(b,"tipo")=="contador"},{"energia",Json.Str(b,"tipo")=="energia"},{"confirmar",Json.Str(b,"confirmar")=="True"||(Json.Str(b,"tipo")=="energia"&&(Json.Str(b,"valor")=="apagar"||Json.Str(b,"valor")=="reiniciar"))} });
+                        {"carpeta",Place(Folder(all,b))},{"obs",Json.Str(b,"tipo")=="obs"},{"atem",Json.Str(b,"tipo")=="atem"},{"nivel",Json.Str(b,"tipo")=="nivel"},{"info",Json.Str(b,"tipo")=="info"||Json.Str(b,"tipo")=="contador"},{"energia",Json.Str(b,"tipo")=="energia"},{"confirmar",Json.Str(b,"confirmar")=="True"||(Json.Str(b,"tipo")=="energia"&&(Json.Str(b,"valor")=="apagar"||Json.Str(b,"valor")=="reiniciar"))} });
                 }
-                pages.Add(new Dictionary<string, object> { { "nombre", Json.Str(p, "nombre") }, { "padre", Json.Str(p, "carpeta") == "" ? -1 : Parent(all, pages.Count) }, { "botones", res } });
+                pages.Add(new Dictionary<string, object> { { "nombre", Json.Str(p, "nombre") }, { "padre", Json.Str(p, "carpeta") == "" ? -1 : Math.Max(0, Place(only == null ? Parent(all, at) : ParentOf(all, at))) }, { "botones", res } });
             }
-            return Json.Write(new Dictionary<string, object> { { "paginas", pages }, { "version", shown }, { "reposo", RestMinutes() }, { "reposoVisor", RestSignal() }, { "tema", Json.Str(Config, "tema") } });
+            if (pages.Count == 0) pages.Add(new Dictionary<string, object> { { "nombre", "Sin páginas" }, { "padre", -1 }, { "botones", new List<object>() } }); // sus páginas ya no existen
+            return Json.Write(new Dictionary<string, object> { { "paginas", pages }, { "version", shown }, { "limitado", only != null }, { "sonido", only == null || only.Sound }, { "reposo", RestMinutes() }, { "reposoVisor", only == null || Has("visor") ? RestSignal() : null }, { "tema", Json.Str(Config, "tema") }, { "marca", Brand.ForPhone() } });
         }
         if (method == "GET" && path == "/api/version") return Json.Write(Updates.State());
         if (method == "POST" && (path == "/api/version/buscar" || path == "/api/version/instalar"))
@@ -9308,6 +9660,7 @@ static class Program
             var levels = new Dictionary<string, object>(); var next = new List<int>(); Dictionary<string, int[]> apps = null;
             foreach (var b in Buttons())
             {
+                if (only != null && !only.Buttons.Contains(act.Count)) { act.Add(false); continue; }
                 string t = Json.Str(b, "tipo");
                 int rest = t == "tiempo" ? Timers.Left(Json.Str(b, "texto"), Json.Str(b, "valor")) : -1;
                 var hold = Hold(b);
@@ -9321,9 +9674,10 @@ static class Program
                 object raw; b.TryGetValue("valor", out raw);
                 act.Add(t == "microfono" ? mic : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "mensaje" ? Stage.On(Json.Str(b, "valor")) : t == "intercom" ? Crew.Calling : t == "escaleta" ? Rundown.On(b) : t == "rotulos" ? Graphic.On(raw) : t == "logo" ? Graphic.LogoOn : t == "inicio" ? Graphic.Left(Json.Str(b, "valor")) >= 0 : t == "realizacion" ? Director.On(Json.Str(b, "valor")) : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
             }
-            return Json.Write(new Dictionary<string, object> { { "version", PanelVersion }, { "obs", Obs.Connected }, { "atem", Atem.Address == "" ? null : (object)Atem.Connected }, { "avisos", Warnings() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "niveles", levels }, { "previos", next }, { "pagina", AutoPage() }, { "mando", Gamepad.For(Buttons()) },
+            int game = Gamepad.For(Buttons()); if (only != null && !only.Buttons.Contains(game)) game = -1;
+            return Json.Write(new Dictionary<string, object> { { "version", ShownVersion }, { "obs", Obs.Connected }, { "atem", Atem.Address == "" ? null : (object)Atem.Connected }, { "avisos", Warnings() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "niveles", levels }, { "previos", next }, { "pagina", Place(AutoPage()) }, { "mando", game },
                 { "volumen", vol }, { "silencio", mute }, { "cpu", Sys.Cpu }, { "ram", Sys.Ram() },
-                { "hora", DateTime.Now.ToString("HH:mm") }, { "fecha", DateTime.Now.ToString("dddd, d 'de' MMMM", Spanish) }, { "media", Media.State() } });
+                { "hora", DateTime.Now.ToString("HH:mm") }, { "fecha", DateTime.Now.ToString("dddd, d 'de' MMMM", Spanish) }, { "media", only == null || only.Sound ? Media.State() : null } });
         }
         int n;
         if (method == "GET" && path == "/api/caratula") return Json.Write(Media.Cover());
@@ -9416,7 +9770,7 @@ static class Program
         if (method == "POST" && path.StartsWith("/api/nivel/") && int.TryParse(path.Substring(11), out n))
         {
             var list = Buttons(); Dictionary<string, object> q; int to;
-            if (r.Version != "" && r.Version != PanelVersion) { code = 409; throw new DeckException("El panel acaba de cambiar"); }
+            if (r.Version != "" && r.Version != ShownVersion) { code = 409; throw new DeckException("El panel acaba de cambiar"); }
             try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
             if (n < 0 || n >= list.Count || Json.Str(list[n], "tipo") != "nivel" || !int.TryParse(Json.Str(q, "valor"), out to)) throw new DeckException("Ese deslizador ya no existe. Recarga la página.");
             Level.Set(Json.Str(list[n], "valor"), to);
@@ -9563,7 +9917,7 @@ static class Program
         {
             // Si el panel cambió, el número podría ser ya el de otro botón.
             var list = Buttons();
-            if (r.Version != "" && r.Version != PanelVersion) { code = 409; throw new DeckException("El panel acaba de cambiar"); }
+            if (r.Version != "" && r.Version != ShownVersion) { code = 409; throw new DeckException("El panel acaba de cambiar"); }
             if (n < 0 || n >= list.Count) throw new DeckException("Ese botón ya no existe. Recarga la página.");
             // Mantener pulsado un contador abre sus opciones: restar y poner a cero.
             if (held && Json.Str(list[n], "tipo") == "contador") return Json.Write(Counters.Open(Json.Str(list[n], "texto"), Json.Str(list[n], "valor")));
@@ -9615,7 +9969,7 @@ static class Program
             }
             if (Json.Str(act, "tipo") == "nota") return Json.Write(Notes.Open(n, held));
             if (Json.Str(act, "tipo") == "enviar") return "{\"enviar\":true}";
-            if (Json.Str(act, "tipo") == "carpeta") return Json.Write(new Dictionary<string, object> { { "carpeta", Folder(Pages(), act) } });
+            if (Json.Str(act, "tipo") == "carpeta") return Json.Write(new Dictionary<string, object> { { "carpeta", Place(Folder(Pages(), act)) } });
             if (Json.Str(act, "tipo") == "energia") return Json.Write(new Dictionary<string, object> { { "mensaje", Power.Toggle(v as string ?? "") } });
             if (Json.Str(act, "tipo") == "mando") return Json.Write(Gamepad.Open(act));
             if (Json.Str(act, "tipo") == "raton") return "{\"raton\":true}";

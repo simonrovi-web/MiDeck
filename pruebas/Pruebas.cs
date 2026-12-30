@@ -50,7 +50,7 @@ class Pruebas
             deck.OutputDataReceived += delegate { }; deck.BeginOutputReadLine();
             if (!Until(10, () => Get("/api/botones").Code == 200)) { Test("MiDeck se abre", () => false); return End(); }
             if (atem) { WithAtem(); return End(); }
-            Access(); Settings(); BackUps(); Favourites(); Films(); Searches(); Links(); Pads(); WithObs(); Diaries();
+            Access(); Settings(); BackUps(); Favourites(); Films(); Searches(); Links(); Pads(); PhoneRights(); Brands(); WithObs(); Diaries();
             other.WaitForExit();
             var sum = Regex.Match(said, "(\\d+) bien, (\\d+) mal"); Console.Write(sum.Success ? said.Substring(0, sum.Index).TrimEnd() + "\r\n" : said);
             if (sum.Success) { good += int.Parse(sum.Groups[1].Value); bad += int.Parse(sum.Groups[2].Value); } else Test("las pruebas del ATEM terminan", () => false);
@@ -444,6 +444,67 @@ class Pruebas
         Test("no se guarda en config.json", () => !File.ReadAllText(Path.Combine(Dir, "config.json")).Contains("\"Favoritos\""));
     }
 
+    // ---- Marca y asistente
+    static void Brands()
+    {
+        Console.WriteLine("Marca y asistente");
+        Func<string, Answer> open = p => Ask("GET", p, null, new Dictionary<string, string>());
+        Func<Dictionary<string, object>> mine = () => Json.Obj(Get("/api/botones").Data, "marca");
+        Func<string, byte[]> icon = p => { using (var c = new WebClient { Proxy = null }) return c.DownloadData("http://127.0.0.1:" + Port + p); };
+        var plain = icon("/icono-192.png"); string png;
+        using (var b = new System.Drawing.Bitmap(300, 100)) using (var g = System.Drawing.Graphics.FromImage(b)) using (var ms = new MemoryStream()) { g.Clear(System.Drawing.Color.Orange); b.Save(ms, System.Drawing.Imaging.ImageFormat.Png); png = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()); }
+        string logo = Json.Str(Editor("POST", "imagen", png).Data, "nombre");
+        Func<string, bool> put = t => Change(c => { if (t == null) c.Remove("marca"); else c["marca"] = Json.Parse(t); });
+        Test("sin marca, el teléfono no recibe ninguna", () => mine() == null);
+        Test("la marca llega con su logo", () => put("{\"nombre\":\"Estudio \\\"Norte\\\"\",\"color\":\"#ff9f43\",\"logo\":\"" + logo + "\"}") && Json.Str(mine(), "nombre") == "Estudio \"Norte\"" && Json.Str(mine(), "logo") == png && Json.Str(mine(), "color") == "#ff9f43");
+        Test("el icono del teléfono no cambia si no se pide", () => Json.Str(open("/manifest.webmanifest").Data, "name") == "MiDeck" && Convert.ToBase64String(icon("/icono-192.png")) == Convert.ToBase64String(plain));
+        Test("y si se pide, lleva el nombre y el logo", () =>
+        {
+            if (!put("{\"nombre\":\"Estudio \\\"Norte\\\"\",\"logo\":\"" + logo + "\",\"icono\":true}") || Json.Str(open("/manifest.webmanifest").Data, "short_name") != "Estudio \"Norte\"") return false;
+            using (var ms = new MemoryStream(icon("/icono-192.png"))) using (var b = new System.Drawing.Bitmap(ms)) return b.Width == 192 && b.GetPixel(96, 96).R > 240 && b.GetPixel(5, 96).R < 40 && b.GetPixel(96, 20).R < 40;
+        });
+        Test("rechaza una marca mal escrita", () => !put("{\"nombre\":\"" + new string('x', 31) + "\"}") && !put("{\"color\":\"rojo\"}") && !put("{\"logo\":\"../pin\"}"));
+        Test("al quitarla, todo vuelve a ser como antes", () => put(null) && mine() == null && Convert.ToBase64String(icon("/icono-192.png")) == Convert.ToBase64String(plain));
+        Test("asistente: da la dirección, el PIN y el código QR", () => { var d = Editor("GET", "bienvenida", null).Data; return Json.Str(d, "pin") == "123456" && Json.Str(d, "direccion").StartsWith("http://") && Json.Str(d, "qr").StartsWith("data:image/png;base64,") && Json.Str(d, "obs") == "False"; });
+        Test("asistente: solo desde el editor de este PC", () => Get("/api/editor/bienvenida").Code == 403 && Editor("POST", "bienvenida", "otra").Code == 400);
+    }
+
+    // ---- Permisos por teléfono y diagnóstico
+    static void PhoneRights()
+    {
+        Console.WriteLine("Permisos y diagnóstico");
+        var him = new Dictionary<string, string> { { "X-Pin", "123456" }, { "X-Telefono", Other } };
+        string id; using (var h = SHA256.Create()) id = BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(Other))).Replace("-", "").ToLowerInvariant();
+        Func<string, string, bool, bool> set = (pages, name, sound) => Editor("POST", "telefonos", "{\"id\":\"" + id + "\",\"nombre\":\"" + name + "\",\"todo\":" + (pages == null ? "true" : "false") + ",\"paginas\":[" + pages + "],\"sonido\":" + (sound ? "true" : "false") + "}").Code == 200;
+        Func<string, string, string, int> ask = (how, path, body) => Ask(how, path, body, him).Code;
+        Func<string> names = () => string.Join(",", Program.Items(Ask("GET", "/api/botones", null, him).Data, "paginas").ConvertAll(p => Json.Str(p, "nombre")).ToArray());
+        Change(c => c["favoritos"] = "no");
+        string all = PageNames(), before = Json.Str(Ask("GET", "/api/botones", null, him).Data, "version"); int one = IdOf("General", "Cuenta 1"), two = IdOf("Directo", "Empezar"), deep = IdOf("Mas", "Cuenta 6");
+        Func<string> count = () => Json.Str(Json.Obj(Json.Obj(Get("/api/estado").Data, "datos"), one.ToString()), "v");
+        Test("sin límites, el teléfono lo ve todo", () => names() == all && Json.Str(Ask("GET", "/api/botones", null, him).Data, "limitado") == "False");
+        Test("limitado, solo ve sus páginas", () => set("\"Directo\"", "Cámara 2", false) && names() == "Directo" && PageNames() == all);
+        Test("y el teléfono se entera al momento", () => Json.Str(Ask("GET", "/api/estado", null, him).Data, "version") != before && Json.Str(Get("/api/estado").Data, "version") == before);
+        Test("sus botones conservan el número", () => Json.Str(Program.Items(Program.Items(Ask("GET", "/api/botones", null, him).Data, "paginas")[0], "botones")[4], "id") == two.ToString());
+        Test("no puede pulsar los de otra página", () => { string was = count(); int a = ask("POST", "/api/pulsar/" + one, ""), b = ask("POST", "/api/pulsar/" + one + "/largo", ""), c = ask("POST", "/api/contador", "{\"clave\":\"prueba01\",\"accion\":\"mas\"}"); return a == 400 && b == 400 && c == 400 && count() == was; });
+        Test("ni leer lo que muestran", () => { var d = Ask("GET", "/api/estado", null, him).Data; return Json.Obj(d, "datos").Count == 0 && Json.Str(d, "media") == ""; });
+        Test("ni el volumen, la música, YouTube o las versiones", () => ask("POST", "/api/volumen/10", "") == 400 && ask("POST", "/api/silencio", "") == 400 && ask("GET", "/api/mezcla", null) == 400 && ask("GET", "/api/media", null) == 400 && ask("GET", "/api/youtube", null) == 400 && ask("POST", "/api/version/instalar", "") == 400);
+        Test("ni ningún panel, ni una ruta desconocida", () => { foreach (string p in new[] { "obs", "atem", "control", "ventanas", "intercom", "presentador", "mensaje", "luz", "revisar", "ndi", "escaleta/x", "rotulos/x", "loquesea" }) if (ask("GET", "/api/" + p, null) != 400) return false; return ask("POST", "/api/enviar/traer", "") == 400 && ask("POST", "/api/nota", "{\"titulo\":\"x\"}") == 400 && ask("POST", "/api/chat", "{\"canal\":\"x\"}") == 400; });
+        Test("ni el ratón, el mando, la voz, la pantalla o el vídeo", () => { foreach (string p in new[] { "raton", "mando", "midi", "obs/sonido", "puesto", "voz", "ndi/vivo" }) using (var s = new Seat(Port, "/api/" + p, "{\"pin\":\"123456\",\"telefono\":\"" + Other + "\",\"pantalla\":\"1\"}", false)) if (!Until(3, () => s["error"].Contains("no tiene permiso"))) return false; return true; });
+        Test("con música permitida, sí", () => set("\"Directo\"", "Cámara 2", true) && ask("GET", "/api/media", null) == 200 && ask("GET", "/api/youtube", null) == 200 && ask("POST", "/api/pulsar/" + one, "") == 400);
+        Test("con una página van sus carpetas", () => set("\"General\"", "Cámara 2", false) && names() == "General,Mas" && ask("POST", "/api/pulsar/" + deep, "") == 200 && ask("POST", "/api/contador", "{\"clave\":\"prueba01\",\"accion\":\"ver\"}") == 200 && ask("POST", "/api/pulsar/" + two, "") == 400);
+        Test("las carpetas llevan a su sitio", () => { var l = Program.Items(Ask("GET", "/api/botones", null, him).Data, "paginas"); return Json.Str(Program.Items(l[0], "botones").Find(b => Json.Str(b, "texto") == "Mas"), "carpeta") == "1" && Json.Str(l[1], "padre") == "0" && Json.Str(l[0], "padre") == "-1"; });
+        Test("al cambiar el nombre de una página, la conserva", () => Change(c => ((dynamic)c["paginas"])[1]["nombre"] = "Plató") && set("\"Plató\"", "Cámara 2", false) && Change(c => ((dynamic)c["paginas"])[1]["nombre"] = "Directo") && names() == "Directo");
+        Test("si su página ya no existe, no ve ninguna otra", () => set("\"No existe\"", "Cámara 2", false) && names() == "Sin páginas" && ask("POST", "/api/pulsar/" + one, "") == 400);
+        Test("no se guarda sin páginas ni sin nombre", () => !set("", "Cámara 2", false) && !set("\"Directo\"", "", false));
+        Test("un teléfono no puede cambiar permisos", () => Ask("GET", "/api/editor/telefonos", null, him).Code == 403 && Ask("POST", "/api/editor/telefonos", "{\"id\":\"" + id + "\",\"todo\":true,\"nombre\":\"x\"}", him).Code == 403);
+        Test("se guardan en telefonos.json", () => { string f = File.ReadAllText(Path.Combine(Dir, "telefonos.json"), Encoding.UTF8); return f.Contains("No existe") && f.Contains("mara 2"); });
+        Test("al quitar los límites, vuelve a verlo todo", () => set(null, "Otro", false) && names() == all && !File.ReadAllText(Path.Combine(Dir, "telefonos.json")).Contains("paginas"));
+        var got = Editor("GET", "diagnostico", null).Data; Func<string, Dictionary<string, object>> row = n => Program.Items(got, "filas").Find(f => Json.Str(f, "nombre") == n);
+        Test("diagnóstico: encuentra el botón que abre algo que no está", () => Json.Str(row("Botones"), "estado") == "mal" && Json.Str(row("Botones"), "texto").Contains("«Mal»") && Json.Str(row("Botones"), "arreglo") != "");
+        Test("diagnóstico: ve los teléfonos conectados y OBS cerrado", () => Json.Str(row("Teléfonos"), "estado") == "bien" && Json.Str(row("OBS"), "estado") == "ojo");
+        Test("diagnóstico: el informe no lleva el PIN ni la contraseña", () => { string t = Json.Str(got, "informe"); return t.Contains("Diagnóstico:") && !t.Contains("123456") && !t.Contains("clave-de-prueba"); });
+    }
+
     static void WithObs()
     {
         Console.WriteLine("OBS");
@@ -470,7 +531,7 @@ class Pruebas
         Test("deslizador: no sirve para otros botones", () => Post("/api/nivel/" + IdOf("Directo", "Juego"), "{\"valor\":50}").Code == 400);
 
         Func<string, string> row = name => { foreach (var f in Program.Items(Get("/api/revisar").Data, "filas")) if (Json.Str(f, "nombre") == name) return Json.Str(f, "estado"); return ""; };
-        Test("comprobación: ve el micrófono silenciado y el espacio", () => row("Micrófono") == "mal" && row("Escena") == "bien" && row("Espacio para grabar") == "bien" && row("ATEM") == "");
+        Test("comprobación: ve el micrófono silenciado y el espacio", () => row("Micrófono") == "mal" && row("Escena") == "bien" && row("Teléfonos") == "bien" && row("Espacio para grabar") == "bien" && row("ATEM") == "");
         Test("comprobación: ve el disco lleno y la escena vacía", () => { obs.Free = 2000; obs.Empty = true; bool ok = row("Espacio para grabar") == "mal" && row("Escena") == "mal"; obs.Free = 200000; obs.Empty = false; return ok; });
 
         Test("comprobación: puede empezar el directo", () => Post("/api/revisar", "{\"que\":\"directo\"}").Code == 200 && obs.Live && Post("/api/revisar", "{\"que\":\"parar\"}").Code == 400);

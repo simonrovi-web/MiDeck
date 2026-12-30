@@ -87,6 +87,18 @@ summary { cursor: pointer; padding: 6px 0; }
 #autos button.on { border-color: #fff; }
 #autos button.off { color: var(--soft); }
 #autos span, #copies span { display: block; font-size: 13px; color: var(--soft); }
+.krow { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid #2a2e35; } .krow i { flex: none; width: 22px; height: 22px; border-radius: 11px; font: 600 13px/22px "Segoe UI", sans-serif; text-align: center; color: #0b0c0e; background: #3ecf8e; } .krow i.ojo { background: #f5b83d; } .krow i.mal { background: #ff4d5e; }
+.krow b { display: block; font-weight: 600; } .krow span { display: block; font-size: 14px; } .krow span + span { color: var(--soft); }
+.bview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 150px; margin-bottom: 16px; padding: 16px; border-radius: 12px; background: #000; color: #f2f3f5; } .bview img { max-width: 70%; max-height: 56px; } .bview span { font-size: 40px; font-weight: 300; line-height: 1; } .bview i { width: 120px; height: 6px; border-radius: 3px; margin-top: 8px; }
+#wiz { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: inherit; } #wiz::backdrop { background: rgba(0,0,0,.65); } #wiz form { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
+#wbody { padding: 24px 28px 8px; overflow-y: auto; min-height: 340px; } #wbody h2 { margin: 0 0 10px; font-size: 22px; } #wbody p { margin: 0 0 12px; line-height: 1.5; } #wbody ul { margin: 0; padding-left: 20px; line-height: 1.9; }
+.wqr { display: flex; gap: 24px; align-items: flex-start; } .wqr img { flex: none; width: 200px; border-radius: 8px; } @media (max-width: 560px) { .wqr { flex-direction: column; } }
+#wiz .wstate { margin: 14px 0 0; } .wstate i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 5px; background: #f5b83d; } .wstate.ok i { background: #3ecf8e; }
+.wuses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; } @media (max-width: 560px) { .wuses { grid-template-columns: 1fr; } } .wuses .check { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; } .wuses input { flex: none; } .wuses small { display: block; color: var(--soft); }
+.wlink { display: flex; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); min-height: 62px; } .wlink > b { width: 70px; } .wlink > div { flex: 1; } #wiz .wlink .wstate { margin: 0; }
+#wfoot { display: flex; gap: 10px; align-items: center; padding: 14px 28px 18px; } #wcount { flex: 1; color: var(--soft); font-size: 14px; } #werr { padding: 0 28px; color: var(--bad); }
+#phonebox, #diagbox { scroll-margin-top: 80px; } #phones input[type=radio] { flex: none; width: 18px; height: 18px; min-width: 0; margin: 0; padding: 0; }
+#phones details { border: 1px solid #2a2e35; border-radius: 8px; padding: 4px 12px; margin-bottom: 8px; } #phones summary small { color: var(--soft); font-size: 13px; margin-left: 8px; } #phones .f { margin: 10px 0 14px; } #phones .check + .check { margin-top: 8px; }
 .mictest { height: 8px; margin: 10px 0 6px; border-radius: 4px; background: #2a2e35; overflow: hidden; } .mictest i { display: block; width: 0; height: 8px; background: #3ecf8e; }
 </style>
 </head>
@@ -94,6 +106,7 @@ summary { cursor: pointer; padding: 6px 0; }
 <header>
   <h1>Editor de MiDeck</h1>
   <span id="status" role="status">Cargando…</span>
+  <button id="wopen" title="Conectar el teléfono y empezar">Asistente</button>
   <button id="undo" disabled title="Ctrl+Z">Deshacer</button>
   <button id="save" class="primary" disabled title="Ctrl+S">Guardar</button>
 </header>
@@ -138,6 +151,11 @@ summary { cursor: pointer; padding: 6px 0; }
       <summary>Tema de color</summary>
       <div id="themes"></div>
     </details>
+    <details id="brandbox">
+      <summary>Tu marca</summary>
+      <p class="hint" style="margin:6px 0 10px">Se ve en la pantalla de reposo y, con el teléfono tumbado, en la barra de arriba.</p>
+      <div id="brand"></div>
+    </details>
     <details>
       <summary>Modo reposo</summary>
       <div class="f" style="margin-top:6px"><label for="rest">Cuándo empieza</label>
@@ -151,6 +169,18 @@ summary { cursor: pointer; padding: 6px 0; }
       <summary>Capítulos para YouTube</summary>
       <p class="hint" style="margin:6px 0 10px">Salen de los bloques de la escaleta y de los momentos que marcas mientras OBS graba o emite.</p>
       <div id="chapters"></div>
+    </details>
+    <details id="phonebox">
+      <summary>Teléfonos y permisos</summary>
+      <p class="hint" style="margin:6px 0 10px">Elige qué puede usar cada teléfono. Se aplica al momento, sin pulsar Guardar arriba.</p>
+      <div id="phones"></div>
+    </details>
+    <details id="diagbox">
+      <summary>Diagnóstico</summary>
+      <p id="dsum" role="status" style="margin:6px 0"></p>
+      <div id="diag"></div>
+      <div class="row" style="margin-top:10px"><button id="dagain">Comprobar otra vez</button><button id="dcopy" disabled>Copiar informe</button><button id="dsave" disabled>Guardar informe</button></div>
+      <p class="hint" style="margin-top:6px">El informe sirve para pedir ayuda. No lleva el PIN ni la contraseña de OBS. Léelo antes de enviarlo.</p>
     </details>
     <details id="copybox">
       <summary>Copia de seguridad</summary>
@@ -169,6 +199,7 @@ summary { cursor: pointer; padding: 6px 0; }
   </section>
   <section id="side" aria-label="Propiedades del botón"></section>
 </main>
+<dialog id="wiz" aria-label="Asistente de bienvenida"><form method="dialog"><div id="wbody"></div><p id="werr" role="alert"></p><div id="wfoot"><span id="wcount"></span><button id="wskip" type="button">Cerrar</button><button id="wback" type="button">Atrás</button><button id="wnext" type="button" class="primary">Siguiente</button></div></form></dialog>
 <datalist id="scenes"></datalist><datalist id="items"></datalist><datalist id="atemacts"></datalist><datalist id="obsacts"></datalist><datalist id="inputs"></datalist><datalist id="exes"></datalist><datalist id="ndis"></datalist><datalist id="midis"></datalist>
 <script src="/iconos.js"></script>
 <script>
@@ -336,6 +367,129 @@ async function drawCopies() {
     } }, name(c.dia), el('span', {}, c.botones + (c.botones === 1 ? ' botón' : ' botones') + ' en ' + c.paginas + (c.paginas === 1 ? ' página' : ' páginas')))));
   } catch (e) { status(e.message, true); }
 }
+// Qué puede usar cada teléfono. Va aparte de los botones: se guarda en telefonos.json.
+async function drawPhones(d, open) {
+  if (!$('phonebox').open) return;
+  try { d = d || await api('telefonos'); } catch (e) { return status(e.message, true); }
+  if (!d.telefonos.length) return $('phones').replaceChildren(el('p', {}, 'Todavía no hay ninguno autorizado.'));
+  $('phones').replaceChildren(...d.telefonos.map(t => {
+    const id = t.id.slice(0, 8), name = el('input', { id: 'n' + id, value: t.nombre, maxLength: 32 }), mine = t.paginas.filter(p => d.paginas.includes(p));
+    const radio = (v, text) => { const i = el('input', { type: 'radio', name: 'r' + id, checked: t.todo === v, onchange: () => { box.hidden = v; } }); return [i, el('label', { className: 'check' }, i, text)]; };
+    const [all, allRow] = radio(true, 'Todo'), [, someRow] = radio(false, 'Solo algunas páginas');
+    const pages = [...new Set(d.paginas)].map(p => el('input', { type: 'checkbox', value: p, checked: mine.includes(p) })), sound = el('input', { type: 'checkbox', checked: !t.todo && t.sonido });
+    const box = el('div', { className: 'f', hidden: t.todo }, el('div', { className: 'lab' }, 'Páginas'), ...pages.map(i => el('label', { className: 'check' }, i, i.value + ((n => n > 1 ? ' (' + n + ' páginas con ese nombre)' : '')(d.paginas.filter(p => p === i.value).length)))),
+      el('p', { className: 'hint' }, 'Con cada página van sus carpetas. Si tiene el ratón táctil o la pantalla del PC, ese teléfono puede manejar el PC entero.'),
+      el('div', { className: 'lab', style: 'margin-top:14px' }, 'Además'), el('label', { className: 'check' }, sound, 'Volumen, música y YouTube'));
+    let sure = false;
+    const save = el('button', { type: 'button', className: 'primary', onclick: async () => {
+      save.disabled = true;
+      try { const n = await api('telefonos', JSON.stringify({ id: t.id, nombre: name.value, todo: all.checked, paginas: pages.filter(i => i.checked).map(i => i.value), sonido: sound.checked })); await drawPhones(n, t.id); status('Permisos guardados'); }
+      catch (e) { status(e.message, true); save.disabled = false; }
+    } }, 'Guardar permisos');
+    const out = el('button', { type: 'button', className: 'danger', onclick: async () => {
+      if (!sure) { sure = true; out.textContent = 'Pulsa otra vez para quitarlo'; setTimeout(() => { sure = false; out.textContent = 'Quitar acceso'; }, 4000); return; }
+      try { await drawPhones(await api('telefonos', JSON.stringify({ id: t.id, quitar: true }))); status('Acceso quitado'); } catch (e) { status(e.message, true); }
+    } }, 'Quitar acceso');
+    return el('details', { open: open === t.id || d.telefonos.length === 1 }, el('summary', {}, t.nombre, el('small', {}, (t.ahora ? 'Conectado ahora' : 'Último uso: ' + (t.visto ? new Date(t.visto + 'T12:00').toLocaleDateString('es') : 'nunca')) + (t.todo ? '' : mine.length ? ' · ' + mine.join(', ') : ' · Sin páginas'))),
+      el('div', { className: 'f' }, el('label', { htmlFor: 'n' + id }, 'Nombre'), name), el('div', { className: 'f' }, el('div', { className: 'lab' }, 'Puede usar'), allRow, someRow), box, el('div', { className: 'row', style: 'margin-bottom:10px' }, save, out));
+  }));
+}
+// Tu marca: nombre, logo y color del panel. Se guarda en cfg.marca. Lo usan su sección y el asistente.
+function brandForm() {
+  const m = () => cfg.marca || {}, put = (k, v, key) => { change(() => { const n = { ...m(), [k]: v }; if (!v) delete n[k]; if (Object.keys(n).length) cfg.marca = n; else delete cfg.marca; }, key); look(); };
+  const name = el('input', { value: m().nombre || '', maxLength: 30, placeholder: 'Por ejemplo, Estudio Norte', oninput: () => put('nombre', name.value, 'mnom') });
+  const file = el('input', { type: 'file', accept: 'image/*', hidden: true }), del = el('button', { type: 'button', onclick: () => put('logo', '') }, 'Quitar logo');
+  file.onchange = async () => { const f = file.files[0]; file.value = ''; if (!f) return; try { put('logo', await sendImage(f, 512)); } catch (e) { status(e.message, true); why.textContent = e.message; } };
+  const why = el('p', { className: 'hint', role: 'status' });
+  const tint = el('input', { type: 'color', oninput: () => put('color', tint.value, 'mcol') }), plain = el('button', { type: 'button', onclick: () => put('color', '') }, 'El del tema');
+  const home = el('input', { type: 'checkbox', checked: !!m().icono, onchange: () => put('icono', home.checked) });
+  const pic = el('img', { alt: '' }), title = el('b'), bar = el('i'), view = el('div', { className: 'bview' }, pic, title, el('span', {}, '14:47'), bar);
+  let shown = null;
+  function look() {
+    const l = m().logo || '', color = m().color || themeOf().detalle; tint.value = color; bar.style.background = color; title.textContent = m().nombre || ''; plain.disabled = !m().color; del.hidden = !l; pic.hidden = !l; why.textContent = '';
+    if (l !== shown) { shown = l; if (l) picture(l).then(png => { if (shown === l) pic.src = png; }); }
+  }
+  look();
+  return [view, field('Nombre', name), field('Logo', el('div', { className: 'row' }, el('button', { type: 'button', onclick: () => file.click() }, 'Elegir imagen'), del, file), 'Mejor un PNG claro con fondo transparente: la pantalla de reposo es negra.'), why,
+    field('Color', el('div', { className: 'row' }, tint, plain)),
+    el('div', { className: 'f' }, el('label', { className: 'check' }, home, 'Usar también el nombre y el logo en el icono del teléfono'), el('p', { className: 'hint' }, 'Si ya tienes el icono en la pantalla de inicio, quítalo y vuelve a añadirlo.'))];
+}
+function drawBrand() { if ($('brandbox').open) $('brand').replaceChildren(...brandForm()); }
+
+// Asistente de bienvenida. Cada paso se puede saltar, y lo que añade se puede deshacer.
+const USES = [
+  ['Control OBS', 'Grabar o emitir con OBS', 'obs'], ['Control ATEM', 'Cambiar de cámara con un ATEM', 'atem'], ['Equipo', 'Hablar con los camarógrafos y avisarles', ''], ['Gráficos', 'Poner rótulos, logo y cuenta atrás en OBS', 'obs'],
+  ['Presentador', 'Enviar avisos a quien presenta', ''], ['YouTube', 'Buscar y controlar vídeos de YouTube', ''], ['Mandos', 'Jugar con el teléfono como mando', ''], ['Zoom', 'Hacer videollamadas con Zoom', '']
+];
+let wizStep = 0, wizTimer, wizWant = new Set(), wizAdded = [];
+const wizLinks = () => ['obs', 'atem'].filter(k => USES.some(u => u[2] === k && (wizWant.has(u[0]) || hasPage(u[0]))));
+const hasPage = n => cfg.paginas.some(p => p.nombre === n);
+function openWizard() { if (!cfg) return; if (text() !== saved) return status('Guarda o deshaz tus cambios antes de abrir el asistente.', true); wizStep = 0; wizWant = new Set(); wizAdded = []; if (!$('wiz').open) $('wiz').showModal(); drawWizard(); }
+async function wizNext(d) {
+  const go = $('wnext'); go.disabled = true; $('werr').textContent = '';
+  try {
+    if (d > 0 && wizStep === 1) { wizWant.forEach(n => { if (!hasPage(n)) { addTemplate(n); wizAdded.push(n); } }); }
+    if (d > 0 && text() !== saved) { await save(); if (text() !== saved) throw new Error($('status').textContent); }
+    wizStep += d;
+    if (wizStep === 2 && !wizLinks().length) wizStep += d; // nada que conectar
+    if (wizStep > 4) { seen(); return $('wiz').close(); }
+    drawWizard();
+  } catch (e) { $('werr').textContent = e.message; }
+  go.disabled = false;
+}
+const seen = () => { try { localStorage.setItem('asistente', 'visto'); } catch { } };
+function drawWizard() {
+  clearTimeout(wizTimer);
+  const p = t => el('p', {}, t), box = $('wbody'), state = (ok, t) => el('p', { className: 'wstate' + (ok ? ' ok' : '') }, el('i'), t);
+  $('wback').hidden = !wizStep; $('wnext').textContent = wizStep === 4 ? 'Terminar' : 'Siguiente'; $('wskip').hidden = wizStep === 4; $('wcount').textContent = 'Paso ' + (wizStep + 1) + ' de 5';
+  if (wizStep === 0) {
+    const qr = el('img', { alt: 'Código QR para abrir MiDeck en el teléfono', hidden: true }), where = el('b'), pin = el('b'), now = el('div', { role: 'status' });
+    box.replaceChildren(el('h2', {}, 'Conecta el teléfono'), el('div', { className: 'wqr' }, qr, el('div', {}, p('Con el teléfono en la misma wifi que este PC, escanea el código con la cámara.'), el('p', {}, 'O abre ', where, ' en su navegador y escribe el PIN ', pin, '.'), p('La primera vez, este PC pregunta si lo autorizas. Comprueba que los dos muestran el mismo número.'))), now);
+    watch(d => {
+      qr.hidden = !d.qr; if (d.qr && qr.src !== d.qr) qr.src = d.qr; where.textContent = d.direccion; pin.textContent = d.pin;
+      now.replaceChildren(!d.qr ? state(false, 'Este PC no está conectado a ninguna red.') : d.conectados.length ? state(true, 'Conectado: ' + d.conectados.join(', ')) : state(false, 'Esperando al teléfono…'));
+    });
+  } else if (wizStep === 1) {
+    box.replaceChildren(el('h2', {}, '¿Para qué lo vas a usar?'), p('Se añade una página con botones para cada cosa que marques. Tus páginas de ahora no cambian.'), el('div', { className: 'wuses' }, ...USES.map(([n, t]) => {
+      const had = hasPage(n), i = el('input', { type: 'checkbox', checked: had || wizWant.has(n), disabled: had, onchange: () => { i.checked ? wizWant.add(n) : wizWant.delete(n); } });
+      return el('label', { className: 'check' }, i, el('span', {}, t, had ? el('small', {}, 'Ya tienes la página «' + n + '»') : null));
+    })), p('Hay más páginas para otros programas en «Página», «Plantillas».'));
+  } else if (wizStep === 2) {
+    const names = { obs: 'OBS', atem: 'ATEM' }, rows = wizLinks().map(k => ({ k, s: el('div', { role: 'status' }), b: el('button', { type: 'button', onclick: () => api('bienvenida', k).catch(e => { $('werr').textContent = e.message; }) }, 'Conectar ' + names[k]) }));
+    box.replaceChildren(el('h2', {}, 'Conecta tus equipos'), p('Cada botón abre una ventana pequeña que te guía. Puedes dejarlo para más tarde: también están en la ventana de MiDeck.'), ...rows.map(r => el('div', { className: 'wlink' }, el('b', {}, names[r.k]), r.s, r.b)));
+    watch(d => rows.forEach(r => { r.s.replaceChildren(state(d[r.k], d[r.k] ? 'Conectado' : 'Sin conexión')); r.b.hidden = d[r.k]; }));
+  } else if (wizStep === 3) box.replaceChildren(el('h2', {}, 'Ponle tu marca'), p('Es opcional. Se ve en la pantalla de reposo y, si el teléfono está tumbado, arriba.'), ...brandForm());
+  else box.replaceChildren(el('h2', {}, 'Todo listo'), p(wizAdded.length ? 'Páginas añadidas: ' + wizAdded.join(', ') + '.' : 'No se ha añadido ninguna página.'), el('ul', {},
+    el('li', {}, 'Desliza el dedo en el teléfono para cambiar de página.'), el('li', {}, 'Para cambiar un botón, elígelo aquí, en el editor, y pulsa Guardar.'), el('li', {}, 'Si algo no funciona, abre «Diagnóstico»: dice qué falla y cómo arreglarlo.'), el('li', {}, 'En «Teléfonos y permisos» eliges qué puede usar cada teléfono.')));
+  box.scrollTop = 0;
+}
+// Pregunta al PC mientras se ve el paso. Si OBS o el ATEM guardan su conexión, el editor la carga también.
+function watch(show) {
+  const mine = wizStep, ask = async () => {
+    if (!$('wiz').open || wizStep !== mine) return;
+    try {
+      const d = await api('bienvenida'); if (wizStep !== mine) return; show(d);
+      if (d.version !== version && text() === saved) { const c = await api('config'); if (text() === saved) { cfg = c.config; version = c.version; normal(cfg); saved = text(); page = Math.min(page, cfg.paginas.length - 1); drawAll(); marks(); } }
+      $('werr').textContent = '';
+    } catch (e) { $('werr').textContent = e.message; }
+    wizTimer = setTimeout(ask, 1500);
+  };
+  ask();
+}
+
+let report = '';
+async function drawHealth() {
+  if (!$('diagbox').open) return;
+  $('dsum').textContent = 'Comprobando…'; $('dagain').disabled = true;
+  try {
+    const d = await api('diagnostico'), bad = d.filas.filter(f => f.estado === 'mal').length, look = d.filas.filter(f => f.estado === 'ojo').length, order = { mal: 0, ojo: 1, bien: 2 };
+    report = d.informe; $('dcopy').disabled = $('dsave').disabled = false;
+    $('dsum').textContent = bad ? (bad === 1 ? 'Hay 1 problema' : 'Hay ' + bad + ' problemas') + (look ? ' y ' + look + (look === 1 ? ' aviso' : ' avisos') : '') : look ? (look === 1 ? 'Sin problemas, con 1 aviso' : 'Sin problemas, con ' + look + ' avisos') : 'Todo está bien';
+    $('diag').replaceChildren(...d.filas.sort((a, b) => order[a.estado] - order[b.estado]).map(f => el('div', { className: 'krow' }, el('i', { className: f.estado, role: 'img', 'aria-label': f.estado === 'bien' ? 'Bien' : f.estado === 'ojo' ? 'Aviso' : 'Problema' }, f.estado === 'bien' ? '✓' : f.estado === 'ojo' ? '!' : '✕'), el('div', {}, el('b', {}, f.nombre), el('span', {}, f.texto), f.arreglo ? el('span', {}, f.arreglo) : null))));
+  } catch (e) { $('dsum').textContent = e.message; }
+  $('dagain').disabled = false;
+}
+async function goTo() { if (location.hash === '#asistente') return openWizard(); const b = { '#telefonos': 'phonebox', '#diagnostico': 'diagbox' }[location.hash]; if (b) { $(b).open = true; await (b === 'diagbox' ? drawHealth() : drawPhones()); $(b).scrollIntoView(); } }
 function drawAuto(side) {
   const a = autos()[auto], k = 'auto' + a.id, redo = fn => { change(fn); drawSide(); };
   const on = el('input', { type: 'checkbox', checked: !!a.activa, onchange: () => change(() => a.activa = on.checked) });
@@ -454,7 +608,7 @@ function drawTheme() {
     return e;
   }));
 }
-function drawAll() { drawTheme(); drawPhone(); drawSide(); $('oaddr').value = cfg.obs.direccion || ''; $('okey').value = cfg.obs.clave || ''; $('rest').value = String(cfg.reposo ?? 5); $('favs').value = cfg.favoritos || ''; drawRest(); drawLink(); }
+function drawAll() { drawTheme(); drawBrand(); drawPhone(); drawSide(); $('oaddr').value = cfg.obs.direccion || ''; $('okey').value = cfg.obs.clave || ''; $('rest').value = String(cfg.reposo ?? 5); $('favs').value = cfg.favoritos || ''; drawRest(); drawLink(); }
 function drawRest() {
   const on = typeof cfg.reposoVisor === 'string';
   $('restshow').value = on ? 'ndi' : 'reloj'; $('restndibox').hidden = !on; $('restndi').value = cfg.reposoVisor || '';
@@ -1111,8 +1265,9 @@ $('add').onclick = () => { change(() => { buttons().push({ texto: 'Nuevo', icono
 $('aadd').onclick = () => { change(() => { cfg.automaticas = [...autos(), { id: 'a' + Math.random().toString(36).slice(2, 10), activa: true, cuando: 'abre', programa: '', tipo: 'escena', valor: '' }]; sel = -1; auto = cfg.automaticas.length - 1; }); drawSide(); };
 $('padd').onclick = () => { change(() => { page = normalPages(); cfg.paginas.splice(page, 0, { nombre: 'Nueva', botones: [] }); sel = -1; }); drawSide(); $('pname').focus(); $('pname').select(); };
 $('ptpl').append(...Object.keys(TEMPLATES).map(k => el('option', { value: k }, k)));
-$('ptadd').onclick = () => {
-  const name = $('ptpl').value, [exes, list] = TEMPLATES[name];
+$('ptadd').onclick = () => addTemplate($('ptpl').value);
+function addTemplate(name) {
+  const [exes, list] = TEMPLATES[name];
   // Un programa solo puede abrir una página: se respeta la que ya lo tenga.
   const used = new Set(cfg.paginas.flatMap(p => p.programas || []).map(x => x.toLowerCase())), free = exes.filter(x => !used.has(x.toLowerCase()));
   change(() => {
@@ -1122,7 +1277,7 @@ $('ptadd').onclick = () => {
   });
   drawSide();
   status(`Página «${name}» añadida.` + (free.length < exes.length ? ' No se abrirá sola con los programas que ya usa otra página.' : '') + ' Pulsa Guardar para usarla, o Deshacer.');
-};
+}
 $('pdel').onclick = () => {
   const id = cfg.paginas[page].carpeta;
   if (id) {
@@ -1155,7 +1310,13 @@ const shift = d => { change(() => { cfg.paginas.splice(page + d, 0, cfg.paginas.
 $('pleft').onclick = () => shift(-1); $('pright').onclick = () => shift(1);
 $('oaddr').oninput = () => change(() => cfg.obs.direccion = $('oaddr').value.trim(), 'oaddr');
 $('favs').onchange = () => change(() => { if ($('favs').value) cfg.favoritos = $('favs').value; else delete cfg.favoritos; });
-$('linkbox').ontoggle = drawLink; $('copybox').ontoggle = drawCopies;
+$('linkbox').ontoggle = drawLink; $('copybox').ontoggle = drawCopies; $('phonebox').ontoggle = () => drawPhones(); $('brandbox').ontoggle = drawBrand;
+$('wopen').onclick = openWizard; $('wnext').onclick = () => wizNext(1); $('wback').onclick = () => wizNext(-1); $('wskip').onclick = () => { seen(); $('wiz').close(); };
+$('wiz').querySelector('form').onsubmit = e => e.preventDefault();
+$('wiz').onclose = () => { clearTimeout(wizTimer); drawBrand(); if (location.hash === '#asistente') window.history.replaceState(null, '', location.pathname); }; $('diagbox').ontoggle = drawHealth; $('dagain').onclick = drawHealth;
+$('dcopy').onclick = async () => { try { await navigator.clipboard.writeText(report); status('Informe copiado'); } catch { status('No se pudo copiar. Usa Guardar informe.', true); } };
+$('dsave').onclick = () => { const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + report], { type: 'text/plain' })), download: 'Informe de MiDeck.txt' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+window.addEventListener('hashchange', goTo);
 $('rest').onchange = () => change(() => cfg.reposo = +$('rest').value);
 $('restshow').onchange = () => { change(() => { if ($('restshow').value === 'ndi') cfg.reposoVisor = ''; else delete cfg.reposoVisor; }); drawRest(); };
 $('restndi').onfocus = () => loadNdi().catch(() => {});
@@ -1176,6 +1337,7 @@ async function pack(c) {
   const take = async n => { const png = await picture(n); if (png) (c.imagenes = c.imagenes || {})[n] = png; };
   for (const b of c.paginas.flatMap(p => p.botones)) if ((b.icono || '').startsWith('img:')) await take(b.icono.slice(4));
   if (c.graficos && c.graficos.logo) await take(c.graficos.logo);
+  if (c.marca && c.marca.logo) await take(c.marca.logo);
   for (const o of withSounds([...c.paginas.flatMap(p => p.botones.flatMap(b => b.largo ? [b, b.largo] : [b])), ...(c.automaticas || [])])) if (o.tipo === 'audio' && o.valor && o.valor !== 'parar') { const n = o.valor.split(':')[0]; if (!(c.sonidos && c.sonidos[n])) try { (c.sonidos = c.sonidos || {})[n] = (await api('sonido/' + n)).datos; } catch {} }
 }
 async function unpack(c) {
@@ -1274,7 +1436,8 @@ window.addEventListener('beforeunload', e => { if (cfg && text() !== saved) e.pr
   try {
     const d = await api('config'); cfg = d.config; version = d.version;
     normal(cfg);
-    saved = text(); drawAll(); marks();
+    saved = text(); drawAll(); marks(); goTo();
+    if (!location.hash) { let old = ''; try { old = localStorage.getItem('asistente'); } catch { } if (!old && !(await api('telefonos')).telefonos.length) openWizard(); }
   } catch (e) { status(e.message, true); }
 })();
 </script>

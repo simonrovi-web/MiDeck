@@ -13,12 +13,12 @@ using WF = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Instalador de MiDeck")]
 [assembly: AssemblyProduct("MiDeck")]
-[assembly: AssemblyVersion("7.4.0.0")]
-[assembly: AssemblyFileVersion("7.4.0.0")]
+[assembly: AssemblyVersion("7.6.0.0")]
+[assembly: AssemblyFileVersion("7.6.0.0")]
 
 static class Setup
 {
-    public const string Version = "7.4.0";
+    public const string Version = "7.6.0";
 #if PRUEBA
     const string Id = "MiDeck prueba"; // para probar sin tocar una instalación real
 #else
@@ -204,7 +204,7 @@ static class Setup
         // rmdir sin /s solo quita la carpeta si ha quedado vacía.
         string un = Path.Combine(Dir, Uninstaller);
         if (File.Exists(un))
-            Process.Start(new ProcessStartInfo("cmd.exe", "/d /c \"ping -n 4 127.4.0.1 >nul & del \"" + un + "\" & rmdir \"" + Dir + "\"\"")
+            Process.Start(new ProcessStartInfo("cmd.exe", "/d /c \"ping -n 4 127.6.0.1 >nul & del \"" + un + "\" & rmdir \"" + Dir + "\"\"")
             { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
     }
 

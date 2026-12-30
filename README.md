@@ -40,7 +40,11 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Muestra notas en el teléfono: un guion que avanza solo o una lista de tareas para marcar.
 - Ejecuta acciones automáticas al abrir o cerrar un programa, a una hora, o cuando OBS empieza a grabar, termina el directo o cambia de escena, o al poner una cámara al aire en el ATEM.
 - Prepara una escena de OBS con un toque y la emite con otro.
-- Comprueba antes de emitir el micrófono, la escena, el espacio libre y el ATEM.
+- Comprueba antes de emitir el micrófono, la escena, el espacio libre, internet, los teléfonos conectados y el ATEM.
+- Elige qué páginas puede usar cada teléfono, por ejemplo solo el intercom para un camarógrafo.
+- Diagnóstico: dice qué falla (red, firewall, OBS, ATEM, botones) y cómo arreglarlo.
+- Asistente de bienvenida: conecta el teléfono, OBS y el ATEM paso a paso y añade las páginas que necesites.
+- Pon tu marca: nombre, logo y color en el panel, la pantalla de reposo y, si quieres, el icono del teléfono.
 - Pone en el ATEM la cámara que elijas para cada escena de OBS.
 - Convierte un teléfono en la luz de una cámara (tally): muestra lo que sale de OBS, con el borde rojo al aire y verde en previo.
 - Intercom para todo el equipo: cada persona habla y oye a los demás desde su teléfono. Los camarógrafos ven además la imagen final de OBS, su luz de cámara, los avisos y la cuenta atrás.
@@ -121,7 +125,7 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 
 - El código QR incluye el PIN: no lo compartas ni lo muestres en un stream.
 - El panel pide un PIN de 6 cifras y se bloquea un minuto tras 5 intentos fallidos.
-- Cada teléfono nuevo se autoriza una vez en el PC, comparando un número. Puedes quitarle el acceso desde **Teléfonos**.
+- Cada teléfono nuevo se autoriza una vez en el PC, comparando un número. Desde **Teléfonos** puedes quitarle el acceso o limitarlo a algunas páginas: el PC rechaza todo lo demás.
 - Solo atiende direcciones de red privada.
 - El teléfono solo puede pulsar botones ya configurados, salvo que añadas el ratón táctil o la pantalla del PC: con ellos puede manejar el PC entero. El botón de ventanas abiertas enseña sus títulos y permite cerrarlas. El de pasar textos y fotos permite leer el texto copiado en el PC, salvo lo que un gestor de contraseñas marque como privado; guardar fotos necesita además tu permiso en el PC. El de control del PC permite forzar el cierre de programas. El editor únicamente responde desde el propio PC.
 - La grabación de macros solo se inicia desde el editor, muestra un aviso mientras dura, se detiene al minuto y no guarda nada hasta que pulsas **Guardar**. No escribas contraseñas mientras grabas.

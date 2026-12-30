@@ -445,6 +445,8 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .dim #restin { opacity: .7; }
 #rest .half { width: 100%; padding: 0 28px; -webkit-flex: none; flex: none; }
 #rtime { font-size: 15vh; line-height: 1; font-weight: 300; letter-spacing: -2px; }
+#rbrand { margin-bottom: 18px; color: #f2f3f5; font-size: 20px; font-weight: 600; } #rbrand img { display: block; margin: 0 auto; max-width: 70%; max-height: 72px; } #rbrand img + span { display: block; margin-top: 8px; } #rbrand span:empty { display: none; }
+#bname { display: none; position: absolute; left: 34%; right: 34%; top: 0; margin: 0 !important; text-align: center; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } @media (min-width: 560px) { #bname { display: block; } }
 #rdate { font-size: 18px; color: #a3a8b0; margin-top: 6px; }
 #rstats { font-size: 14px; color: #7d838d; margin-top: 10px; }
 #rinfo { font-size: 17px; line-height: 25px; color: #a3a8b0; margin-top: 10px; }
@@ -452,6 +454,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 .media #rmedia { display: block; }
 #rmedia .cover { width: 28vh; height: 28vh; margin: 0 auto 14px; border-radius: 12px; transition: opacity .6s; }
 #rmedia .cover.pic { background-color: #000; }
+@media (orientation: portrait) { .media .branded #rmedia .cover { width: 20vh; height: 20vh; } .media #rbrand { margin-bottom: 6px; } .media #rbrand img { max-height: 44px; } .media #rbrand img + span { display: none; } }
 #rmedia.paused .cover { opacity: .35; }
 #rtitle { font-size: 20px; font-weight: 600; max-height: 54px; line-height: 27px; overflow: hidden; }
 #rartist { font-size: 16px; color: #a3a8b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
@@ -550,7 +553,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 </style>
 </head>
 <body>
-<div id="bar" style="display:none"><span id="pc"><i></i>PC</span><span id="obs"><i></i>OBS</span><span id="atem" style="display:none"><i></i>ATEM</span><div id="stats"></div><button id="clock" type="button" aria-label="Modo reposo"></button><button id="gear" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="7"/></svg></button></div>
+<div id="bar" style="display:none"><span id="pc"><i></i>PC</span><span id="obs"><i></i>OBS</span><span id="atem" style="display:none"><i></i>ATEM</span><span id="bname"></span><div id="stats"></div><button id="clock" type="button" aria-label="Modo reposo"></button><button id="gear" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="7"/></svg></button></div>
 <div id="inst"><button id="igo" type="button">Instalar en el teléfono</button><button id="ino" type="button" aria-label="Ocultar este aviso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
 <div id="deck"></div>
 <div id="mix"></div>
@@ -564,7 +567,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: #f2f3f5;
 </div>
 <div id="tabs" style="display:none"></div>
 <div id="rest"><div id="rvid"><canvas id="rimg"></canvas><span></span></div><div id="restin">
-  <div class="half"><div id="rtime"></div><div id="rdate"></div><div id="rstats"></div><div id="rinfo"></div></div>
+  <div class="half"><div id="rbrand"></div><div id="rtime"></div><div id="rdate"></div><div id="rstats"></div><div id="rinfo"></div></div>
   <div class="half" id="rmedia"><div class="cover"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
     <div id="rtitle"></div><div id="rartist"></div><div id="rline"><div></div></div><div id="rpos"></div>
     <div id="rctl"><button class="ctl" data-do="anterior" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24"><path class="fillin" d="M19 5v14L8 12zM5 5v14"/></svg></button><button class="ctl" data-do="alternar" type="button"></button><button class="ctl" data-do="siguiente" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path class="fillin" d="M5 5v14l11-7zM19 5v14"/></svg></button></div></div>
@@ -709,7 +712,14 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     } catch (e) {}
     return v || '';
   }
-  function apply() { layout(); theme(pref('tema') || base.tema); restAfter = pref('reposo') === '' ? base.reposo : parseInt(pref('reposo'), 10) || 0; }
+  // Nombre, logo y color elegidos en el editor.
+  function brand(m) {
+    var box = $('rbrand'), n = document.createElement('span'), i; box.innerHTML = '';
+    $('bname').textContent = n.textContent = m ? m.nombre : ''; $('restin').className = m && (m.nombre || m.logo) ? 'branded' : ''; box.style.display = m && (m.nombre || m.logo) ? '' : 'none';
+    if (m && m.logo) { i = document.createElement('img'); i.alt = ''; i.src = m.logo; box.appendChild(i); }
+    box.appendChild(n);
+  }
+  function apply() { brand(base.marca); layout(); theme(pref('tema') || base.tema); restAfter = pref('reposo') === '' ? base.reposo : parseInt(pref('reposo'), 10) || 0; }
   function chips(box, key, list) {
     box.innerHTML = '';
     list.forEach(function (o) {
@@ -771,9 +781,11 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
     $('shome').textContent = home ? 'Ya estás usando MiDeck desde su icono.' : kind ? 'Añade el icono de MiDeck a la pantalla de inicio.' : 'Abre MiDeck en el teléfono para añadir su icono a la pantalla de inicio.';
     $('sinst').style.display = kind && !home ? '' : 'none';
   }
+  var muteCss = document.createElement('style'); document.head.appendChild(muteCss); // sin permiso para el volumen
+  var limited = false; // este teléfono solo puede usar algunas páginas
   function drawVersion(d) {
     $('sver').textContent = 'MiDeck ' + d.version + '. ' + (d.estado || (d.nueva ? 'Hay una versión nueva: ' + d.nueva + '.' : ''));
-    $('sgo').style.display = d.nueva ? '' : 'none'; $('sgo').textContent = 'Instalar ' + d.nueva + ' en el PC';
+    $('sgo').style.display = d.nueva && !limited ? '' : 'none'; $('sgo').textContent = 'Instalar ' + d.nueva + ' en el PC';
     $('sgo').disabled = $('slook').disabled = d.ocupado;
   }
   function askVersion(method, path) {
@@ -811,13 +823,13 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
   function theme(name) {
     var t = THEMES.hasOwnProperty(name) ? THEMES[name] : THEMES.clasico, s = $('theme');
     if (!s) { s = document.createElement('style'); s.id = 'theme'; document.head.appendChild(s); }
-    mono = t.mono || '';
+    mono = t.mono || ''; var accent = !mono && base.marca && base.marca.color || t.detalle;
     s.textContent = 'html, body, #mix { background: ' + t.fondo + '; } body, #clock, #open, #now .ctl { color: ' + t.texto + '; }' +
       '.cell button { background: ' + t.boton + '; border-color: ' + t.borde + '; color: ' + t.texto + '; } .cell button.down { background: ' + t.borde + '; }' +
-      '.track, #open .cover { background-color: ' + t.borde + '; } .fill { background: ' + t.detalle + '; } #mute { color: ' + t.detalle + '; }' +
+      '.track, #open .cover { background-color: ' + t.borde + '; } .fill { background: ' + accent + '; } #mute { color: ' + accent + '; }' +
       '.app { border-color: ' + t.borde + '; } #bar, #mixer, #mix p, .app button, #open span { color: ' + t.suave + '; } .cell .more i { background: ' + t.suave + '; }' +
       '#mixer.on { background: ' + t.borde + '; color: ' + t.texto + '; }' +
-      '#tabs button { border-top-color: ' + t.borde + '; color: ' + t.suave + '; } #tabs button.on { border-top-color: ' + t.texto + '; color: ' + t.texto + '; }' +
+      '#tabs button { border-top-color: ' + t.borde + '; color: ' + t.suave + '; } #tabs button.on { border-top-color: ' + (accent === t.detalle ? t.texto : accent) + '; color: ' + t.texto + '; }' +
       (mono ? '#bar .on i { background: ' + mono + '; }' : '');
   }
 
@@ -3251,7 +3263,7 @@ window.onerror = function (m, u, l) { var e = document.getElementById('msg'); e.
       if (s === 200 && !d.paginas) { $('login').style.display = 'block'; $('loginErr').textContent = 'Cierra MiDeck en el PC y ábrelo otra vez.'; }
       else if (s === 200) {
         try { localStorage.setItem('pin', pin); } catch (e) {}
-        clearTimeout(waitTimer); $('login').style.display = 'none'; $('login').className = ''; $('bar').style.display = $('vol').style.display = 'block'; $('tabs').style.display = ''; version = d.version; base = d; var sig = typeof d.reposoVisor === 'string' ? d.reposoVisor : null, moved = sig !== restSignal; restSignal = sig; if (moved && resting) rest(true); last = null; apply(); setup(d.paginas); settle(); offer(true); wake();
+        clearTimeout(waitTimer); $('login').style.display = 'none'; $('login').className = ''; $('bar').style.display = $('vol').style.display = 'block'; muteCss.textContent = d.sonido === false ? '#vol { display: none !important; } @media (orientation: portrait) { #deck { bottom: 52px !important; } }' : ''; if (d.sonido === false) closeMix(); $('slook').style.display = d.limitado ? 'none' : ''; limited = !!d.limitado; $('tabs').style.display = ''; version = d.version; base = d; var sig = typeof d.reposoVisor === 'string' ? d.reposoVisor : null, moved = sig !== restSignal; restSignal = sig; if (moved && resting) rest(true); last = null; apply(); setup(d.paginas); settle(); offer(true); wake();
         if (!polling) { polling = true; poll(); }
       } else if (s === 401 || s === 429) askPin(pin ? d && d.error : '');
       else { say(d && d.error ? d.error : 'Sin conexión con el PC'); setTimeout(start, 3000); }
