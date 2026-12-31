@@ -24,6 +24,7 @@ using WM = Windows.Media.Control;
 using WS = Windows.Storage.Streams;
 using WFn = Windows.Foundation;
 using WF = System.Windows.Forms;
+using RX = System.Text.RegularExpressions;
 
 [assembly: System.Reflection.AssemblyVersion(Updates.Version + ".0")]
 [assembly: System.Reflection.AssemblyFileVersion(Updates.Version + ".0")]
@@ -1422,7 +1423,8 @@ static class Graphic
     {
         Interlocked.Exchange(ref looked, DateTime.UtcNow.Ticks);
         string all = Pick("color", "#e0182d"); var game = Score.Shown();
-        lock (gate) return new Dictionary<string, object> { { "n", number }, { "on", Up }, { "nombre", name }, { "cargo", role }, { "color", color == "" ? all : color }, { "lado", side }, { "cuenta", count == "" ? -1 : Math.Max(0, (int)(ends - DateTime.UtcNow).TotalMilliseconds) }, { "texto", words },
+        var more = new Dictionary<string, object>(); Tool.Paint(more);
+        lock (gate) return new Dictionary<string, object> { { "mas", more }, { "n", number }, { "on", Up }, { "nombre", name }, { "cargo", role }, { "color", color == "" ? all : color }, { "lado", side }, { "cuenta", count == "" ? -1 : Math.Max(0, (int)(ends - DateTime.UtcNow).TotalMilliseconds) }, { "texto", words },
             { "diseno", Pick("diseno", "caja") }, { "general", all }, { "propio", Pick("color", "") != "" }, { "logo", LogoOn ? Logo : "" }, { "logoen", Pick("logoen", "ad") }, { "logotam", Number(Style, "logotam", 12, 4, 40) },
             { "marcador", game }, { "chat", TalkUp ? talks : 0 }, { "quien", TalkUp ? talker : "" }, { "dice", TalkUp ? said : "" }, { "tinte", tint } };
     }
@@ -1443,7 +1445,7 @@ static class Graphic
     }
     public static string Url { get { return "/grafico/" + Secret; } }
     // Desde otro equipo, la dirección lleva una clave que solo sirve para ver esto.
-    public static bool Mine(string path, bool local) { if (local && path.StartsWith("/grafico") && !path.StartsWith(Url)) path = Url + path.Substring(8); return path == Url || path == Url + "/estado" || path == Url + "/logo"; }
+    public static bool Mine(string path, bool local) { if (local && path.StartsWith("/grafico") && !path.StartsWith(Url)) path = Url + path.Substring(8); return path == Url || path == Url + "/estado" || path == Url + "/logo" || path.StartsWith(Url + "/logo/") && Sponsors.Has(path.Substring(Url.Length + 6)); }
 
     public const string Page = @"<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><title>MiDeck gráficos</title><style>
 html,body{margin:0;height:100%;overflow:hidden;background:transparent;font-family:'Segoe UI',Arial,sans-serif}
@@ -1467,8 +1469,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent;font-famil
 #s div{padding:0 1.6vh}#s i{width:1.1vh}#s .t{max-width:24vw;overflow:hidden;text-overflow:ellipsis}#s .p{min-width:4vh;text-align:center;font-size:4.4vh;background:rgba(255,255,255,.14)}#s .p+.p{border-left:.3vh solid rgba(255,255,255,.35)}#s .hit{animation:hit 1.6s}@keyframes hit{0%,60%{background:#fff;color:#000}}
 #sk{min-width:11vh;text-align:center;font-weight:600}#sr{padding-left:0!important;font-weight:600;opacity:.8}#sk:empty,#sr:empty{display:none}#sk:empty+#sr{padding-left:1.6vh!important}
 .suave #s{border-radius:1.6vh}.claro #s{background:#fff;color:#15171c}.claro #s .p{background:rgba(0,0,0,.08)}.claro #s .p+.p{border-color:rgba(0,0,0,.2)}
-#l{position:absolute;display:none;max-width:40vw}#l.on{display:block}
-</style></head><body><img id='l' alt=''><div id='s'><i id='sca'></i><div class='t' id='sa'></div><div class='p' id='spa'></div><div class='p' id='spb'></div><div class='t' id='sb'></div><i id='scb'></i><div id='sk'></div><div id='sr'></div></div><div id='m'><div id='w'></div><div id='x'><span id='xt'></span></div></div><div id='r'><div id='n'></div><div id='c'></div></div><div id='q'><div id='t'></div><div id='k'></div></div><script>
+#l,#pz{position:absolute;display:none;max-width:40vw}#l.on,#pz.on{display:block}#pz{animation:ver .6s}@keyframes ver{from{opacity:0}}
+#z{position:absolute;left:0;right:0;bottom:0;height:6.4vh;line-height:6.2vh;overflow:hidden;background:rgba(12,14,18,.94);border-top:.4vh solid var(--c);color:#fff;font-size:3.6vh;font-weight:600;white-space:nowrap;transform:translateY(7vh);transition:transform .45s}#z.on{transform:none}#z span{position:absolute;left:0;top:0;padding-left:100vw;will-change:transform}
+.claro #z{background:#fff;color:#15171c}
+#o{position:absolute;right:4vw;top:50%;width:32vw;transform:translateY(-50%)}#o>div{display:none;margin:2vh 0;padding:2vh 1.6vw;border-top:.9vh solid var(--c);background:rgba(12,14,18,.92);color:#fff;animation:ver .5s}#o>div.on{display:block}.suave #o>div{border-radius:1.6vh}.claro #o>div{background:#fff;color:#15171c}
+#vq{font-size:3.6vh;line-height:4.6vh;font-weight:700;overflow-wrap:anywhere}.vo{margin-top:1.4vh;font-size:3vh;line-height:4vh}.vo b{float:right;margin-left:1vw;font-variant-numeric:tabular-nums}.vo i{display:block;clear:both;height:1.6vh;background:rgba(128,128,128,.35)}.vo i u{display:block;height:100%;width:0;background:var(--c);transition:width .5s}.vo.top{font-weight:700}#vn{margin-top:1.4vh;font-size:2.4vh;opacity:.8}
+#g{text-align:center}#gt{font-size:3.2vh;line-height:4.2vh;font-weight:600}#gn{font-size:7vh;line-height:9vh;font-weight:700;overflow-wrap:anywhere}#gn.hit{animation:sale .7s cubic-bezier(.2,1.4,.4,1)}@keyframes sale{from{transform:scale(.3);opacity:0}}#gs{font-size:2.6vh;opacity:.85}
+#u{text-align:center}#u img{width:24vh;height:24vh;image-rendering:pixelated;background:#fff}#ut{margin-top:1vh;font-size:3vh;line-height:4vh;font-weight:600}
+.conz #r,.conz #m{bottom:11vh}.conz #m.up{bottom:32vh}.conz #s.bi,.conz #s.bd,.conz #s.bc{bottom:9vh}
+</style></head><body><img id='l' alt=''><img id='pz' alt=''><div id='o'><div id='v'><div id='vq'></div><div id='vo'></div><div id='vn'></div></div><div id='g'><div id='gt'></div><div id='gn'></div><div id='gs'></div></div><div id='u'><img id='ui' alt=''><div id='ut'></div></div></div><div id='z'><span></span></div><div id='s'><i id='sca'></i><div class='t' id='sa'></div><div class='p' id='spa'></div><div class='p' id='spb'></div><div class='t' id='sb'></div><i id='scb'></i><div id='sk'></div><div id='sr'></div></div><div id='m'><div id='w'></div><div id='x'><span id='xt'></span></div></div><div id='r'><div id='n'></div><div id='c'></div></div><div id='q'><div id='t'></div><div id='k'></div></div><script>
 const $=i=>document.getElementById(i),base=location.pathname.replace(/\/$/,'');let end=0,shown=-1,hide=0,bad=0,talk=0,wait=0,logo='';
 function ink(c){const v=[1,3,5].map(i=>parseInt(c.substr(i,2),16));return v[0]*.299+v[1]*.587+v[2]*.114>165?'#000':'#fff'}
 function tone(e,c){e.style.setProperty('--c',c);e.style.setProperty('--i',ink(c))}
@@ -1476,16 +1485,35 @@ function put(d){$('n').textContent=d.nombre;$('c').textContent=d.cargo;tone($('r
 function speak(d){$('w').textContent=d.quien;$('xt').textContent=d.dice;tone($('m'),d.general);void $('m').offsetWidth;$('m').classList.add('on')}
 async function mark(n){logo=n;if(!n){$('l').className='';return}try{const p=(await(await fetch(base+'/logo',{cache:'no-store'})).json()).png;if(logo!==n)return;if(p){$('l').src=p;$('l').className='on'}else $('l').className=''}catch(e){if(logo===n)logo=''}}
 function draw(d){
- board(d.marcador);document.body.className=(d.diseno||'')+(d.propio?' propio':'');if(d.general)tone($('q'),d.general);
+ const x=d.mas||{};board(d.marcador);document.body.className=(d.diseno||'')+(d.propio?' propio':'')+(x.cinta?' conz':'');extra(x,d);if(d.general)tone($('q'),d.general);
  if(!d.on){if(shown!==-1)clearTimeout(hide);$('r').classList.remove('on');shown=-1}
  else if(d.n!==shown){const was=$('r').classList.contains('on');shown=d.n;$('r').classList.remove('on');clearTimeout(hide);hide=setTimeout(()=>put(d),was?380:0)}
  $('m').classList.toggle('up',!!d.on&&d.lado!=='der');
  if(!d.chat){if(talk)clearTimeout(wait);$('m').classList.remove('on');talk=0}
  else if(d.chat!==talk){const was=$('m').classList.contains('on');talk=d.chat;$('m').classList.remove('on');clearTimeout(wait);wait=setTimeout(()=>speak(d),was?380:0)}
  if((d.logo||'')!==logo)mark(d.logo||'');
- if(logo){const s=$('l').style,a=d.logoen||'ad';s.height=d.logotam+'vh';s.top=a[0]==='a'?'5vh':'auto';s.bottom=a[0]==='b'?'5vh':'auto';s.left=a[1]==='i'?'4vw':'auto';s.right=a[1]==='d'?'4vw':'auto'}
+ if(logo){const s=$('l').style,a=d.logoen||'ad';s.height=d.logotam+'vh';s.top=a[0]==='a'?'5vh':'auto';s.bottom=a[0]==='b'?(x.cinta?'9vh':'5vh'):'auto';s.left=a[1]==='i'?'4vw':'auto';s.right=a[1]==='d'?'4vw':'auto'}
  if(d.cuenta<0){$('q').classList.remove('on');end=0}else{end=performance.now()+d.cuenta;$('t').textContent=d.texto;$('q').classList.add('on')}
 }
+let zn=-1,pn='',gv=-1;
+const say=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t};
+function roll(c){
+ const z=$('z'),e=z.firstChild;if(!c){z.classList.remove('on');zn=-1;return}
+ z.classList.add('on');if(c.n+'.'+c.v===zn)return;zn=c.n+'.'+c.v;e.textContent=c.t.join('     •     ');e.getAnimations().forEach(a=>a.cancel());
+ const w=e.offsetWidth;e.animate([{transform:'translateX(0)'},{transform:'translateX('+-w+'px)'}],{duration:w/(innerWidth*[.05,.09,.14][c.v-1])*1000,iterations:Infinity})}
+async function sponsor(p,d,c){
+ const e=$('pz');if(!p){e.className='';pn='';return}
+ const s=e.style,a=p.en,same=logo&&a===(d.logoen||'ad')?d.logotam+2:0;s.height=p.tam+'vh';s.top=a[0]==='a'?5+same+'vh':'auto';s.bottom=a[0]==='b'?(c?9:5)+same+'vh':'auto';s.left=a[1]==='i'?'4vw':'auto';s.right=a[1]==='d'?'4vw':'auto';
+ if(p.id===pn)return;pn=p.id;try{const g=(await(await fetch(base+'/logo/'+p.id,{cache:'force-cache'})).json()).png;if(pn!==p.id)return;e.className='';void e.offsetWidth;e.src=g;e.className=g?'on':''}catch(x){if(pn===p.id)pn=''}}
+function extra(x,d){
+ for(const i of ['o','z'])if(d.general)tone($(i),d.general);roll(x.cinta);sponsor(x.patro,d,x.cinta);
+ const left=x.patro&&x.patro.en[1]==='d'||logo&&(d.logoen||'ad')==='ad',box=$('o').style;box.left=left?'4vw':'auto';box.right=left?'auto':'4vw'; // enfrente de los logos, para no taparlos
+ const v=x.voto,g=x.sorteo,q=x.qr;$('v').className=v?'on':'';$('g').className=g?'on':'';$('u').className=q?'on':'';
+ if(v){say('vq',v.q);say('vn',(v.abierta?'Vota en el chat con el número. ':'Votación cerrada. ')+v.n+(v.n===1?' voto':' votos'));const b=$('vo');while(b.children.length>v.ops.length)b.lastChild.remove();
+  while(b.children.length<v.ops.length){const r=document.createElement('div');r.innerHTML='<span></span><b></b><i><u></u></i>';b.append(r)}
+  const top=Math.max(...v.ops.map(o=>o[1]));v.ops.forEach((o,i)=>{const r=b.children[i],t=i+1+'. '+o[0];r.className=!v.abierta&&v.n&&o[1]===top?'vo top':'vo';if(r.children[0].textContent!==t)r.children[0].textContent=t;r.children[1].textContent=o[1]+' %';r.querySelector('u').style.width=o[1]+'%'})}
+ if(g){say('gt',g.gana?'Ha salido':'Sorteo');say('gn',g.gana||g.palabra);say('gs',g.gana?'':g.abierto?'Escríbelo en el chat para participar. '+g.n+(g.n===1?' persona':' personas'):g.n+(g.n===1?' persona':' personas'));if(g.vez!==gv){gv=g.vez;$('gn').className='';if(g.gana){void $('gn').offsetWidth;$('gn').className='hit'}}}
+ if(q){if($('ui').src!==q.png)$('ui').src=q.png;say('ut',q.texto)}}
 let sm=null,sat=0;
 function hit(e,v){v=String(v);if(e.textContent===v)return;const up=e.textContent!==''&&+v>+e.textContent;e.textContent=v;e.classList.remove('hit');if(up){void e.offsetWidth;e.classList.add('hit')}}
 function board(m){
@@ -2218,8 +2246,8 @@ class Obs
         var on = new HashSet<string>(); var seen = new HashSet<string>();
         foreach (var b in Program.Buttons())
         {
-            string v = Json.Str(b, "valor");
-            if (Json.Str(b, "tipo") != "obs" || !seen.Add(v)) continue;
+            string v = Json.Str(b, "valor"), kind = Json.Str(b, "tipo"); if (kind == "bajamusica") { v = Duck.Filter(v); kind = "obs"; }
+            if (kind != "obs" || !seen.Add(v)) continue;
             bool yes = v == "pausa" ? Json.Str(Request("GetRecordStatus", null, true), "outputPaused") == "True"
                 : v == "repeticion" ? Json.Str(Request("GetReplayBufferStatus", null, true), "outputActive") == "True"
                 : v == "camara" ? Json.Str(Request("GetVirtualCamStatus", null, true), "outputActive") == "True"
@@ -2778,6 +2806,15 @@ class Obs
             catch (Exception) { Drop(); throw new DeckException("Se perdió la conexión con OBS"); }
         }
     }
+
+    // Una petición suelta. Con "quiet", null si OBS la rechaza.
+    public Dictionary<string, object> Call(string type, bool quiet, params object[] kv)
+    {
+        Dictionary<string, object> d = kv.Length == 0 ? null : new Dictionary<string, object>(), r = null;
+        for (int i = 0; i + 1 < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1];
+        Act(delegate { r = Request(type, d, quiet); }); return r;
+    }
+    public List<string> Sounds() { return audible; }
 
     public void Do(string v)
     {
@@ -4246,7 +4283,7 @@ static class Sounds
             if (!Directory.Exists(Dir)) return;
             string used = "", app = AppDomain.CurrentDomain.BaseDirectory;
             foreach (string f in new[] { "config.json", "config.respaldo.json" }) if (File.Exists(Path.Combine(app, f))) used += File.ReadAllText(Path.Combine(app, f), Encoding.UTF8);
-            used += Copies.All();
+            used += Copies.All(); foreach (string t in Profiles.Texts()) used += t;
             foreach (string f in Directory.GetFiles(Dir))
                 if (Good(Path.GetFileName(f)) && !used.Contains(Path.GetFileName(f)) && DateTime.UtcNow - File.GetCreationTimeUtc(f) > TimeSpan.FromDays(1)) File.Delete(f);
         }
@@ -4877,14 +4914,7 @@ static class Chat
         if (!Used(name)) throw new DeckException("Ese chat ya no existe");
         lock (rooms)
         {
-            Room r;
-            if (!rooms.TryGetValue(name, out r))
-            {
-                rooms[name] = r = new Room { Name = name, Asked = DateTime.UtcNow };
-                var mine = r;
-                new Thread(delegate() { Loop(mine); }) { IsBackground = true }.Start();
-            }
-            r.Asked = DateTime.UtcNow;
+            Room r = Enter(name);
             bool all = stamp != r.Stamp || from >= r.Next;
             var res = new List<object>();
             foreach (var m in r.List)
@@ -4892,6 +4922,21 @@ static class Chat
             return new Dictionary<string, object> { { "estado", r.State }, { "n", r.Next - 1 }, { "marca", r.Stamp }, { "todo", all }, { "mensajes", res }, { "pantalla", Graphic.Commenting(name) }, { "visto", Graphic.Seen } };
         }
     }
+
+    static Room Enter(string name)
+    {
+        Room r;
+        if (!rooms.TryGetValue(name, out r))
+        {
+            rooms[name] = r = new Room { Name = name, Asked = DateTime.UtcNow };
+            var mine = r;
+            new Thread(delegate() { Loop(mine); }) { IsBackground = true }.Start();
+        }
+        r.Asked = DateTime.UtcNow; return r;
+    }
+    // Para votaciones y sorteos.
+    public static void Join(string name) { lock (rooms) Enter(name); }
+    public static string Status(string name) { lock (rooms) { Room r; return rooms.TryGetValue(name, out r) ? r.State : ""; } }
 
     // Un mensaje a la pantalla del público, por su número.
     public static string Show(string name, int n)
@@ -4906,7 +4951,7 @@ static class Chat
     }
 
     // Con un comentario en pantalla se sigue escuchando, para quitarlo si lo borran en Twitch.
-    static bool Idle(Room r) { lock (rooms) return (DateTime.UtcNow - r.Asked).TotalMinutes > 3 && Graphic.Commenting(r.Name) == 0; }
+    static bool Idle(Room r) { lock (rooms) return (DateTime.UtcNow - r.Asked).TotalMinutes > 3 && Graphic.Commenting(r.Name) == 0 && !Poll.Wants(r.Name) && !Raffle.Wants(r.Name); }
 
     static void Loop(Room r)
     {
@@ -4931,7 +4976,7 @@ static class Chat
         using (var c = new TcpClient())
         {
 #if PRUEBA
-            string host = "127.0.0.1"; int port = 6667;
+            string host = "127.0.0.1"; int port; if (!int.TryParse(Json.Str(Program.Config, "chatPrueba"), out port)) port = 6667;
 #else
             string host = "irc.chat.twitch.tv"; int port = 6697;
 #endif
@@ -4997,6 +5042,7 @@ static class Chat
                 if (badges.Contains("broadcaster/")) kind = "canal"; else if (badges.Contains("moderator/")) kind = "mod";
                 if (text.IndexOf("@" + r.Name, StringComparison.OrdinalIgnoreCase) >= 0) kind += " mio";
                 string who = Tag(tags, "display-name");
+                Poll.Hear(r.Name, login, text); Raffle.Hear(r.Name, login, Clean(who == "" ? login : who, 40), text);
                 Put(r, new Msg { Id = Tag(tags, "id"), Login = login, Who = Clean(who == "" ? login : who, 40), Color = Bright(Tag(tags, "color"), login), Text = Clean(text, 500), Kind = kind.Trim() });
             }
             else if (order == "USERNOTICE")
@@ -5242,7 +5288,7 @@ static class Notes
         foreach (var b in Program.Buttons())
             foreach (bool h in new[] { false, true })
                 if (Act(b, h) != null) foreach (var l in Lines(Title(b, h), Json.Str(Act(b, h), "valor"))) now.Add(Json.Str(l, "clave"));
-        done.IntersectWith(now);
+        if (Profiles.List().Count < 2) done.IntersectWith(now);
         try { File.WriteAllText(FileName, Json.Write(new Dictionary<string, object> { { "hechas", new List<string>(done) } }), new UTF8Encoding(false)); }
         catch (Exception e) { Program.Log("No se pudo guardar notas.json: " + e.Message); }
     }
@@ -5251,16 +5297,20 @@ static class Notes
 // Para qué se usa un teléfono. Cada función trae sus herramientas, sin tener que preparar páginas, y puede abrir directamente una pantalla.
 class Role
 {
-    public string Id, Name, What, Opens; public string[] Tools; // "Texto|icono|tipo"
+    public string Id, Name, What, Opens, Also = ""; public string[] Tools; // "Texto|icono|tipo". Also: tipos que además coge de tus páginas.
     public static readonly Role[] All = {
-        new Role { Id = "camara", Name = "Camarógrafo", What = "Abre su puesto de cámara: imagen final, luz de aire, avisos y voz con el equipo.", Opens = "puesto", Tools = new[] { "Mi cámara|foto|puesto", "Luz de cámara|vivo|luz" } },
-        new Role { Id = "equipo", Name = "Sonido o producción", What = "Abre la voz con el equipo, los avisos y la imagen final. No lleva cámara.", Opens = "equipo", Tools = new[] { "Mi puesto|voz|puesto" } },
-        new Role { Id = "direccion", Name = "Dirección", What = "Intercom, control de OBS y del ATEM, mensajes al presentador y comprobación.", Opens = "", Tools = new[] { "Intercom|voz|intercom", "OBS|vivo|panelobs", "ATEM|foto|panelatem", "Mensaje|chat|mensaje", "Comprobar|lista|revisar" } },
+        new Role { Id = "camara", Name = "Camarógrafo", What = "Abre su puesto de cámara: imagen final, luz de aire, avisos y voz con el equipo.", Opens = "puesto", Tools = new[] { "Mi cámara|foto|puesto", "Luz de cámara|vivo|luz", "Mensajes|chat|mensajes" }, Also = "listaequipo" },
+        new Role { Id = "equipo", Name = "Sonido o producción", What = "Abre la voz con el equipo, los avisos y la imagen final. No lleva cámara.", Opens = "equipo", Tools = new[] { "Mi puesto|voz|puesto", "Mensajes|chat|mensajes" }, Also = "listaequipo" },
+        new Role { Id = "direccion", Name = "Dirección", What = "Intercom, control de OBS y del ATEM, mensajes al presentador y comprobación.", Opens = "", Tools = new[] { "Intercom|voz|intercom", "OBS|vivo|panelobs", "ATEM|foto|panelatem", "Mensaje|chat|mensaje", "Comprobar|lista|revisar", "Mensajes|chat|mensajes" }, Also = "listaequipo planos repite votacion sorteo preguntas cinta patrocinadores ajustecamara croma fotosatem ptz grabaintercom retardo bajamusica" },
         new Role { Id = "presentador", Name = "Presentador", What = "Abre la pantalla con los mensajes, el tiempo y el guion.", Opens = "presentador", Tools = new[] { "Mi pantalla|escritorio|presentador" } } };
     public static Role Find(string id) { return Array.Find(All, r => r.Id == id); }
     public Dictionary<string, object> Page()
     {
-        return new Dictionary<string, object> { { "nombre", Name }, { "botones", Array.ConvertAll(Tools, t => { var p = t.Split('|'); return (object)new Dictionary<string, object> { { "texto", p[0] }, { "icono", p[1] }, { "color", "" }, { "tipo", p[2] }, { "valor", "" } }; }) } };
+        var all = new List<object>(Array.ConvertAll(Tools, t => { var p = t.Split('|'); return (object)new Dictionary<string, object> { { "texto", p[0] }, { "icono", p[1] }, { "color", "" }, { "tipo", p[2] }, { "valor", "" } }; }));
+        var had = new HashSet<string>(); var also = new HashSet<string>(Also.Split(' '));
+        foreach (var p in Program.Items(Program.Config, "paginas")) foreach (var b in Program.Items(p, "botones")) foreach (var x in new[] { b, Program.Hold(b) })
+            if (x != null && also.Contains(Json.Str(x, "tipo")) && had.Add(Json.Str(x, "tipo") + "\n" + Json.Str(x, "valor"))) { var c = new Dictionary<string, object>(x); c.Remove("largo"); if (!c.ContainsKey("icono")) c["icono"] = "app"; all.Add(c); }
+        return new Dictionary<string, object> { { "nombre", Name }, { "botones", all } };
     }
 }
 
@@ -5334,7 +5384,7 @@ static class Phones
     }
 
     // Devuelve la huella del teléfono si está autorizado. Si no, lo pregunta en el PC.
-    public static string Check(string token, string ip, string agent)
+    public static string Check(string token, string ip, string agent, string role)
     {
         if (!System.Text.RegularExpressions.Regex.IsMatch(token, "^[0-9a-f]{32}\\z")) throw new DeckException("Recarga la página en el teléfono");
         string id;
@@ -5353,7 +5403,7 @@ static class Phones
             if (denied.TryGetValue(ip, out until) && until > DateTime.UtcNow) throw new DeckException("El PC no ha autorizado este teléfono. Espera un minuto para volver a pedirlo.");
             // Se pregunta por uno cada vez. Si deja de insistir, su aviso caduca y le toca al siguiente.
             bool free = asking == "" || DateTime.UtcNow - askedAt > TimeSpan.FromSeconds(12);
-            if (free) { asking = id; Window.Ask(id, NameOf(agent), ip, code); }
+            if (free) { asking = id; Window.Ask(id, NameOf(agent), ip, code, role); }
             if (asking == id) askedAt = DateTime.UtcNow;
         }
         throw new WaitException(code);
@@ -5378,6 +5428,8 @@ static class Phones
     public static string NameFor(string id) { lock (gate) { var p = list.Find(x => x.Id == id); return p == null ? "" : p.Name; } }
 
     public static bool Limited(string id, out List<string> pages, out bool sound) { lock (gate) { var p = list.Find(x => x.Id == id); pages = p == null ? null : p.Only; sound = p == null || p.Only == null || p.Sound; return pages != null; } }
+    // Quien recibe los mensajes para dirección: esa función, o un teléfono sin límites.
+    public static bool Leads(string id) { lock (gate) { var p = list.Find(x => x.Id == id); return p == null || p.Only == null || p.Role == "direccion"; } }
     public static Role RoleOf(string id) { lock (gate) { var p = list.Find(x => x.Id == id); return p == null ? null : Role.Find(p.Role); } }
     // "" es todo. Quien tenía páginas elegidas las pierde al darle una función.
     static void Give(Phone p, string role)
@@ -5503,9 +5555,9 @@ class AskForm : CornerForm
     readonly string id;
     string role = "";
     bool answered;
-    public AskForm(string id, string name, string ip, string code) : base("MiDeck: teléfono nuevo")
+    public AskForm(string id, string name, string ip, string code, string want) : base("MiDeck: teléfono nuevo")
     {
-        this.id = id;
+        this.id = id; if (Role.Find(want) != null) role = want;
         var box = Box;
         box.Controls.Add(new WF.Label { Text = "¿Autorizar este teléfono?", AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 13f), Margin = new WF.Padding(0, 0, 0, 6) });
         box.Controls.Add(new WF.Label { Text = name + "  (" + ip + ")", UseMnemonic = false, AutoSize = true, Margin = new WF.Padding(0, 0, 0, 10) });
@@ -5513,7 +5565,7 @@ class AskForm : CornerForm
         box.Controls.Add(new WF.Label { Text = code, AutoSize = true, Font = new Dr.Font("Segoe UI Semibold", 24f), Margin = new WF.Padding(0, 0, 0, 10) });
         box.Controls.Add(Window.Text1("¿Para qué lo vas a usar? Podrás cambiarlo después.", Window.Soft));
         var pick = new WF.FlowLayoutPanel { FlowDirection = WF.FlowDirection.TopDown, WrapContents = false, AutoSize = true, Margin = new WF.Padding(0, 4, 0, 12) };
-        Action<string, string> add = (r, text) => { var o = new WF.RadioButton { Text = text, AutoSize = true, Checked = r == "", Margin = new WF.Padding(0, 2, 0, 2) }; o.CheckedChanged += delegate { if (o.Checked) role = r; }; pick.Controls.Add(o); };
+        Action<string, string> add = (r, text) => { var o = new WF.RadioButton { Text = text, AutoSize = true, Checked = r == role, Margin = new WF.Padding(0, 2, 0, 2) }; o.CheckedChanged += delegate { if (o.Checked) role = r; }; pick.Controls.Add(o); };
         add("", "Todo MiDeck"); foreach (var r in Role.All) add(r.Id, r.Name);
         box.Controls.Add(pick);
         var row = new WF.FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new WF.Padding(0) };
@@ -5638,7 +5690,7 @@ class ObsForm : CornerForm
 
 // Mezclador de vídeo ATEM de Blackmagic, por la red (UDP 9910), igual que ATEM Software Control.
 // Los dos pueden estar conectados a la vez. Solo se maneja el primer M/E.
-static class Atem
+static partial class Atem
 {
     const int Port = 9910;
     class Packet { public int Id, Tries; public byte[] Data; public DateTime Sent; public readonly ManualResetEvent Done = new ManualResetEvent(false); }
@@ -5826,7 +5878,7 @@ static class Atem
         else if (name == "FAMP" && n >= 16) { fair = true; general = I32(b, d + 12) / 100.0; }
         else if (name == "KeBP" && n >= 10 && b[d] == 0) { keyKind[b[d + 1] + 1] = b[d + 2]; keyFill[b[d + 1] + 1] = U16(b, d + 6); }
         else if (name == "KeDV" && n >= 20 && b[d] == 0) keyAt[b[d + 1] + 1] = new[] { I32(b, d + 4), I32(b, d + 8), I32(b, d + 12), I32(b, d + 16) };
-        else return false;
+        else return ReadTools(name, b, d, n);
         return true;
     }
     static void Part(int id, string key, byte[] raw, int mode, int can, double db)
@@ -5835,7 +5887,7 @@ static class Atem
         if (!sound.TryGetValue(id, out parts)) sound[id] = parts = new SortedDictionary<string, Strip>(StringComparer.Ordinal);
         parts[key] = new Strip { Key = raw, Mode = mode, Can = can, Db = db };
     }
-    static void ClearMore() { sound.Clear(); soundWas.Clear(); fair = false; general = double.NaN; dves = 0; keyKind.Clear(); keyFill.Clear(); keyAt.Clear(); }
+    static void ClearMore() { ClearTools(); sound.Clear(); soundWas.Clear(); fair = false; general = double.NaN; dves = 0; keyKind.Clear(); keyFill.Clear(); keyAt.Clear(); }
 
     static string SoundName(int id)
     {
@@ -6876,7 +6928,7 @@ static class Auto
         else if (when != "abre" && when != "cierra") throw new DeckException("elige cuándo se ejecuta");
         else if (!exe.EndsWith(".exe") || exe.Length < 5 || exe.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) throw new DeckException("elige el programa, por ejemplo obs64.exe");
         a.TryGetValue("valor", out v);
-        if (what == "abrir" || what == "macro" || what == "audio" || what == "atem") { Program.CheckAction(what, v); return; }
+        if (what == "abrir" || what == "macro" || what == "audio" || what == "atem" || what == "repite" || what == "bajamusica" || what == "perfil") { Program.CheckAction(what, v); return; }
         if (what == "escena") { if (Json.Str(a, "valor").Trim() == "") throw new DeckException("falta el nombre de la escena"); return; }
         if (what == "volumen") { if (!int.TryParse(Json.Str(a, "valor"), out n) || n < 0 || n > 100) throw new DeckException("el volumen va de 0 a 100"); return; }
         if (Array.IndexOf(Plain, what) < 0) throw new DeckException("elige qué hacer");
@@ -7749,7 +7801,7 @@ class MidiPort : IDisposable
 // Avisa cuando hay una versión nueva en GitHub y la instala si el usuario lo pide.
 static class Updates
 {
-    public const string Version = "8.0.0";
+    public const string Version = "9.0.0";
 #if PRUEBA
     const string Feed = "http://127.0.0.1:8797/latest", Files = "http://127.0.0.1:8797/";
 #else
@@ -8008,7 +8060,7 @@ static class Crew
         {
             var p = l.At; var mine = Find(seen, p.Cam);
             d["camara"] = p.Cam; d["luz"] = Json.Str(mine, "luz"); d["nombre"] = Json.Str(mine, "nombre");
-            d["mensaje"] = p.Seen ? "" : p.Text; d["n"] = p.Number; d["respuesta"] = p.Reply; d["habla"] = talk && Hears(l, to); d["jefes"] = Bosses(l); d["llama"] = p.Calls; d["calla"] = p.Shuts; d["voz"] = Voices(seen, l); d["cuenta"] = Remaining(p); d["escaleta"] = Rundown.Team();
+            d["mensaje"] = p.Seen ? "" : p.Text; d["n"] = p.Number; d["respuesta"] = p.Reply; d["habla"] = talk && Hears(l, to); d["jefes"] = Bosses(l); d["llama"] = p.Calls; d["calla"] = p.Shuts; d["voz"] = Voices(seen, l); d["cuenta"] = Remaining(p); d["escaleta"] = Rundown.Team(); d["planos"] = Shots.For(p.Cam, Json.Str(mine, "nombre")); d["correo"] = TeamChat.Last(p.Key); d["graba"] = Tape.Now;
         }
         return all.Substring(0, all.Length - 1) + "," + Json.Write(d).Substring(1);
     }
@@ -8057,7 +8109,7 @@ static class Crew
     // Se comprime una vez para todos; sin comprimir solo va a quien no haya pedido la voz comprimida.
     public static void Say(byte[] b, byte[] small, int to, Line from, string skip)
     {
-        int id = from == null ? 0 : from.Id; byte[] full = null, tight = null;
+        int id = from == null ? 0 : from.Id; byte[] full = null, tight = null; if (to != -1) Tape.Feed(id, b);
         List<Line> who;
         lock (gate) who = lines.FindAll(l => l != from && Hears(l, to) && (l.At != null || l.Key != skip));
         foreach (var l in who) if (l.Small) { if (tight == null) tight = Tag(id, small ?? Adpcm.Encode(b)); } else if (full == null) full = Tag(id, b);
@@ -8104,7 +8156,20 @@ static class Crew
     // Quien dirige también oye y puede hablar desde su teléfono, sin ocupar un puesto.
     public static Line Direct(string key) { lock (gate) { var l = new Line { Id = NextLine(), Key = key }; lines.Add(l); return l; } }
     static int NextLine() { do lastLine = lastLine % 32000 + 1; while (lines.Exists(l => l.Id == lastLine)); return lastLine; }
-    public static string Listen(Line l) { string all; var d = Lights(out all); lock (gate) return Json.Write(new Dictionary<string, object> { { "voz", Voices(d, l) }, { "jefes", Bosses(l) } }); }
+    public static string Listen(Line l, string who) { string all; var d = Lights(out all); lock (gate) return Json.Write(new Dictionary<string, object> { { "voz", Voices(d, l) }, { "jefes", Bosses(l) }, { "correo", TeamChat.Last(who) }, { "graba", Tape.Now } }); }
+
+    // Para los mensajes escritos: quién está, sin decir la clave de su teléfono.
+    public static List<KeyValuePair<string, string>> People(string but)
+    {
+        string all; var seen = Lights(out all);
+        lock (gate) return posts.FindAll(p => Here(p) && p.Key != but).ConvertAll(p => new KeyValuePair<string, string>(p.Id.ToString(), Title(seen, p) == "Un puesto" ? "Puesto " + p.Id : Title(seen, p)));
+    }
+    public static string KeyOf(string id) { lock (gate) { var p = posts.Find(x => x.Id.ToString() == id); return p == null ? "?" : p.Key; } }
+    public static string Called(string who)
+    {
+        string all, s; var seen = Lights(out all); lock (gate) { var p = posts.Find(x => x.Key == who); s = p == null ? "" : Title(seen, p); }
+        if (s == "" || s == "Un puesto") s = Phones.NameFor(who); return s == "" ? "PC" : s;
+    }
 }
 
 // Conexión cifrada, en el mismo puerto que la normal. Los navegadores solo dejan usar el micrófono del teléfono con ella.
@@ -8480,11 +8545,11 @@ class Window : WF.Form
         return box;
     }
 
-    public static void Ask(string id, string name, string ip, string code)
+    public static void Ask(string id, string name, string ip, string code, string role)
     {
         var w = current;
         if (w == null) return;
-        try { w.BeginInvoke((Action)delegate { System.Media.SystemSounds.Exclamation.Play(); new AskForm(id, name, ip, code).Show(); }); }
+        try { w.BeginInvoke((Action)delegate { System.Media.SystemSounds.Exclamation.Play(); new AskForm(id, name, ip, code, role).Show(); }); }
         catch (InvalidOperationException) { }
     }
 
@@ -8809,7 +8874,7 @@ static class Apps
 
 static class Program
 {
-    class Req { public string Method, Path, Pin = "", Phone = "", Agent = "", Host = "", Version = "", Editor = "", Range = "", Body = "", Ip; public bool Local, Secure; public Stream Input; public int Left; }
+    class Req { public string Method, Path, Pin = "", Phone = "", Agent = "", Host = "", Version = "", Editor = "", Range = "", Role = "", Body = "", Ip; public bool Local, Secure, English; public Stream Input; public int Left; }
     static int port;
     static volatile string version = "";
     static readonly object saveGate = new object();
@@ -8850,6 +8915,7 @@ static class Program
         if (t == "microfono" || t == "bloquear" || t == "visor" || t == "raton" || t == "pantalla" || t == "midi" || t == "panelobs" || t == "panelatem" || t == "luz" || t == "presentador" || t == "puesto" || t == "ventanas" || t == "control" || t == "enviar" || t == "carpeta" || t == "revisar") return;
         if (t == "intercom") { Crew.Check(v); return; }
         if (t == "escaleta") { Rundown.Check(value); return; }
+        var tool = Tool.Find(t); if (tool != null) { tool.Check(v); return; }
         if (t == "rotulos") { Graphic.Check(value); return; }
         if (t == "marcador") { Score.Check(v); return; }
         if (t == "rotulo") { Graphic.CheckStep(v); return; }
@@ -8886,7 +8952,7 @@ static class Program
                 string kind, arg; Macros.Split(s, out kind, out arg);
                 if (kind == "esperarobs") continue;
                 if (kind == "macro") throw new DeckException("una macro no puede contener otra");
-                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "luz" || kind == "presentador" || kind == "puesto" || kind == "intercom" || kind == "escaleta" || kind == "rotulos" || kind == "marcador" || kind == "inicio" || kind == "realizacion" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "video" || kind == "mando" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo") throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
+                if (kind == "visor" || kind == "raton" || kind == "pantalla" || kind == "midi" || kind == "panelobs" || kind == "panelatem" || kind == "luz" || kind == "presentador" || kind == "puesto" || kind == "intercom" || kind == "escaleta" || kind == "rotulos" || kind == "marcador" || kind == "inicio" || kind == "realizacion" || kind == "ventanas" || kind == "control" || kind == "enviar" || kind == "nota" || kind == "video" || kind == "mando" || kind == "chat" || kind == "nivel" || kind == "revisar" || kind == "carpeta" || kind == "energia" || kind == "info" || kind == "tiempo" || Tool.Find(kind) != null && !Tool.Find(kind).Quick) throw new DeckException("una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía");
                 if (kind != "esperar") { CheckAction(kind, arg); continue; }
                 if (!int.TryParse(arg, out ms) || ms < 0 || ms > Macros.MostWait || (wait += ms) > Macros.MostWait) throw new DeckException("las esperas deben sumar como mucho 60 segundos");
             }
@@ -8983,11 +9049,11 @@ static class Program
                 throw new DeckException("config.json cambió fuera de esta ventana. Recarga el editor para ver la versión actual.");
             File.WriteAllText(tmp, text, new UTF8Encoding(false));
             File.Replace(tmp, file, Path.Combine(Dir, "config.respaldo.json"));
-            var was = Items(Config, "paginas");
+            var old1 = Config; var was = Items(Config, "paginas");
             LoadConfig();
             Copies.Keep(text);
             var now = Items(Config, "paginas");
-            if (was.Count == now.Count) for (int i = 0; i < was.Count; i++)
+            if (was.Count == now.Count && Json.Str(old1, "perfil") == Json.Str(Config, "perfil")) for (int i = 0; i < was.Count; i++)
             {
                 string old = Json.Str(was[i], "nombre"), name = Json.Str(now[i], "nombre");
                 if (old != name && !now.Exists(p => Json.Str(p, "nombre") == old) && !was.Exists(p => Json.Str(p, "nombre") == name)) Phones.Renamed(old, name);
@@ -9008,6 +9074,14 @@ static class Program
             if (a == null) c["atem"] = a = new Dictionary<string, object>();
             a[key] = value;
             Save(Json.Write(c), from);
+        }
+    }
+
+    public static void Change(Action<Dictionary<string, object>> act)
+    {
+        lock (saveGate)
+        {
+            LoadConfig(); string from = version; var c = Json.Parse(Json.Write(Config)); act(c); Save(Json.Write(c), from); Counters.Sync();
         }
     }
 
@@ -9125,6 +9199,22 @@ static class Program
             if (at.StartsWith("http")) using (var img = Qr.Draw(at + "/#" + pin, 6)) using (var ms = new MemoryStream()) { img.Save(ms, Dr.Imaging.ImageFormat.Png); qr = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()); }
             return Json.Write(new Dictionary<string, object> { { "direccion", at }, { "pin", pin }, { "qr", qr }, { "conectados", Phones.Live() }, { "autorizados", Phones.All().Count }, { "obs", Obs.Connected }, { "atem", Atem.Connected }, { "version", version } });
         }
+        if (r.Path == "/api/editor/perfiles")
+        {
+            if (r.Method == "POST")
+            {
+                Dictionary<string, object> q; try { q = Json.Parse(r.Body); } catch (Exception) { q = null; } string name = Json.Str(q, "nombre"), what = Json.Str(q, "que");
+                if (what == "nuevo") Profiles.New(name, Json.Str(q, "copia") == "True"); else if (what == "usar") { LoadConfig(); if (r.Version != version) throw new DeckException("Guarda antes los cambios"); Profiles.Use(name); } else if (what == "borrar") Profiles.Remove(name); else throw new DeckException("Orden desconocida");
+            }
+            return Json.Write(new Dictionary<string, object> { { "lista", Profiles.List() }, { "actual", Profiles.Current } });
+        }
+        // Código QR que ya dice la función, y la cámara si es del ATEM. El permiso se da igual en este PC.
+        if (r.Method == "GET" && r.Path.StartsWith("/api/editor/entrada/"))
+        {
+            var p = r.Path.Substring(20).Split('-'); int cam = 0; var role = Role.Find(p[0]); if (role == null || p.Length > 1 && (!int.TryParse(p[1], out cam) || cam < 1 || cam > 65535)) throw new DeckException("Esa función no existe");
+            string at = Window.Address; if (!at.StartsWith("http")) throw new DeckException("Este PC no está conectado a ninguna red");
+            using (var img = Qr.Draw(at + "/#" + pin + role.Id[0] + (cam > 0 ? cam.ToString() : ""), 6)) using (var ms = new MemoryStream()) { img.Save(ms, Dr.Imaging.ImageFormat.Png); return Json.Write(new Dictionary<string, object> { { "qr", "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()) } }); }
+        }
         if (r.Method == "GET" && r.Path == "/api/editor/diagnostico") return Json.Write(Health.Get());
         if (r.Path == "/api/editor/telefonos")
         {
@@ -9223,6 +9313,7 @@ static class Program
         if (t == "teclas") Keys.Press(v);
         else if (t == "texto") Keys.Type(v);
         else if (t == "obs") Obs.Do(v);
+        else if (Tool.Find(t) != null) { if (Tool.Find(t).Press(v) == null) throw new DeckException("Esta función se abre desde el teléfono"); }
         else if (t == "microfono") { if (v == "" || Audio.Muted(true) != (v == "no")) Audio.ToggleMute(true); }
         else if (t == "volumen") Audio.SetVolume(int.Parse(v));
         else if (t == "bloquear") Sys.LockWorkStation();
@@ -9345,6 +9436,7 @@ static class Program
             }
         }) { IsBackground = true }.Start();
         WF.Application.Run(window);
+        Tape.Finish();
         Favs.Save(true);
         Log("MiDeck cerrado.");
         GC.KeepAlive(show);
@@ -9389,18 +9481,30 @@ static class Program
     class Packed { public DateTime When; public long Size; public byte[] Data; public string Tag; }
     static readonly Dictionary<string, Packed> Kept = new Dictionary<string, Packed>();
 
-    static Packed Keep(string name)
+    static Packed Keep(string name, bool english)
     {
+        string id = name + (english ? " en" : "");
         var f = new FileInfo(Path.Combine(Dir, name)); Packed p;
         lock (Kept)
         {
-            if (Kept.TryGetValue(name, out p) && p.When == f.LastWriteTimeUtc && p.Size == f.Length) return p;
+            if (Kept.TryGetValue(id, out p) && p.When == f.LastWriteTimeUtc && p.Size == f.Length) return p;
             p = new Packed { When = f.LastWriteTimeUtc, Size = f.Length };
-            var raw = File.ReadAllBytes(f.FullName); p.Data = Squeeze(raw);
+            var raw = File.ReadAllBytes(f.FullName); if (english) { string t = Encoding.UTF8.GetString(raw); raw = Encoding.UTF8.GetBytes(name.EndsWith(".js") ? Lang.Script(t) : Lang.Page(t)); } p.Data = Squeeze(raw);
             using (var sha = SHA1.Create()) p.Tag = "\"" + Convert.ToBase64String(sha.ComputeHash(raw)).Substring(0, 20) + "\"";
-            return Kept[name] = p;
+            return Kept[id] = p;
         }
     }
+
+    // Lo que ve el público va en el idioma del editor; lo demás, en el de cada navegador.
+    static string Translate(Req r, string type, string body)
+    {
+        bool open = r.Path.StartsWith("/p/") || r.Path.StartsWith("/grafico");
+        if (r.Path == "/editor" && r.Local) Lang.Choose(r.English);
+        if (body == null || !(open ? Lang.Pc : r.English)) return body;
+        try { return type == "text/html" ? Lang.Page(body) : type == "application/javascript" ? Lang.Script(body) : open && r.Path.StartsWith("/grafico") ? body : Lang.Answer(r.Path, body); }
+        catch (Exception e) { Log("Traducción: " + e.Message); return body; }
+    }
+    static readonly ConditionalWeakTable<Stream, object> EnglishLive = new ConditionalWeakTable<Stream, object>();
 
     static byte[] Squeeze(byte[] b)
     {
@@ -9454,6 +9558,8 @@ static class Program
                     string name = h.Substring(0, k).Trim().ToLowerInvariant(), val = h.Substring(k + 1).Trim();
                     if (name == "x-pin") r.Pin = val;
                     if (name == "x-telefono") r.Phone = val;
+                    if (name == "x-funcion") r.Role = val;
+                    if (name == "cookie") r.English = val.Contains("idioma=en");
                     if (name == "user-agent") r.Agent = val;
                     if (name == "sec-websocket-key") key = val;
                     if (name == "origin") origin = val.ToLowerInvariant();
@@ -9483,7 +9589,7 @@ static class Program
                 int code = 200;
                 string body = null;
                 var picture = r.Method == "GET" ? HomeIcon.Get(r.Path) ?? Still.Get(r.Path) : null;
-                var page = !gzip || r.Method != "GET" ? null : r.Path == "/" ? Keep("index.html") : r.Path == "/iconos.js" ? Keep("iconos.js") : null;
+                var page = !gzip || r.Method != "GET" ? null : r.Path == "/" ? Keep("index.html", r.English) : r.Path == "/iconos.js" ? Keep("iconos.js", r.English) : null;
                 try { if (picture == null && page == null) try { if (r.Method != "GET") Interlocked.Increment(ref moves); body = Route(r, ref type, ref code); } finally { if (r.Method != "GET") Interlocked.Increment(ref moves); } }
                 catch (DeckException e)
                 {
@@ -9500,7 +9606,7 @@ static class Program
                     }
                 }
                 if (page != null) type = r.Path == "/" ? "text/html" : "application/javascript";
-                var data = page != null ? page.Data : picture ?? Encoding.UTF8.GetBytes(body);
+                var data = page != null ? page.Data : picture ?? Encoding.UTF8.GetBytes(Translate(r, type, body));
                 string part = "", extra = page != null ? "\r\nContent-Encoding: gzip\r\nVary: Accept-Encoding\r\nETag: " + page.Tag : "";
                 if (page != null && had.Contains(page.Tag)) { code = 304; data = new byte[0]; }
                 else if (page == null && picture == null && gzip && data.Length > 4000) { data = Squeeze(data); extra = "\r\nContent-Encoding: gzip"; }
@@ -9560,7 +9666,7 @@ static class Program
             if (t == "nivel") levels[act.Count.ToString()] = Level.State(Json.Str(b, "valor"), ref apps);
             if (t == "obs" && Obs.IsNext(Json.Str(b, "valor"))) next.Add(act.Count);
             object raw; b.TryGetValue("valor", out raw);
-            act.Add(t == "microfono" ? mic : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "mensaje" ? Stage.On(Json.Str(b, "valor")) : t == "intercom" ? Crew.Calling : t == "escaleta" ? Rundown.On(b) : t == "rotulos" ? Graphic.On(raw) : t == "marcador" ? Score.On(b) : t == "logo" ? Graphic.LogoOn : t == "inicio" ? Graphic.Left(Json.Str(b, "valor")) >= 0 : t == "realizacion" ? Director.On(Json.Str(b, "valor")) : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
+            act.Add(t == "microfono" ? mic : Tool.Find(t) != null ? Tool.Find(t).On(Json.Str(b, "valor")) : t == "macro" ? Macros.On(raw) : t == "salida" ? Endpoints.On(Json.Str(b, "valor")) : t == "atem" ? Atem.On(Json.Str(b, "valor")) : t == "mensaje" ? Stage.On(Json.Str(b, "valor")) : t == "intercom" ? Crew.Calling : t == "escaleta" ? Rundown.On(b) : t == "rotulos" ? Graphic.On(raw) : t == "marcador" ? Score.On(b) : t == "logo" ? Graphic.LogoOn : t == "inicio" ? Graphic.Left(Json.Str(b, "valor")) >= 0 : t == "realizacion" ? Director.On(Json.Str(b, "valor")) : t == "obs" ? Obs.IsActive(Json.Str(b, "valor")) : t == "energia" ? Power.Pending == Json.Str(b, "valor") : rest >= 0 || (t == "audio" && Sounds.On(Json.Str(b, "valor"))) || (Json.Str(hold, "tipo") == "audio" && Sounds.On(Json.Str(hold, "valor"))));
         }
         int game = Gamepad.For(Buttons()); if (only != null && !only.Buttons.Contains(game)) game = -1;
         return Json.Write(new Dictionary<string, object> { { "version", ShownVersion }, { "obs", Obs.Connected }, { "atem", Atem.Address == "" ? null : (object)Atem.Connected }, { "avisos", Warnings() }, { "macro", Macros.Fail() }, { "activos", act }, { "tiempos", left }, { "datos", data }, { "niveles", levels }, { "previos", next }, { "pagina", Place(AutoPage()) }, { "mando", game },
@@ -9578,6 +9684,7 @@ static class Program
         using (var sha = SHA1.Create()) accept = Convert.ToBase64String(sha.ComputeHash(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
         var head = Encoding.ASCII.GetBytes("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
         net.Write(head, 0, head.Length);
+        if (r.English) EnglishLive.Add(net, r.Path);
         int code = 200, op; only = null; bool counted = false;
         try
         {
@@ -9609,7 +9716,7 @@ static class Program
             {
                 if (!Has("intercom")) throw new DeckException("Añade antes un botón de intercom en el editor");
                 var line = Crew.Direct(r.Phone); // la misma clave con la que pide el micrófono del PC
-                line.Small = Json.Str(q, "voz") == "4"; OnLine(s, net, line, delegate { return Crew.Listen(line); }); return;
+                line.Small = Json.Str(q, "voz") == "4"; OnLine(s, net, line, delegate { return Crew.Listen(line, phone == "" ? r.Phone : phone); }); return;
             }
             string name = Json.Str(q, "fuente");
             bool final = Json.Str(q, "programa") != "";
@@ -9725,6 +9832,7 @@ static class Program
         if (what == "media" || what == "caratula" || what == "youtube") return only.Sound || Has("video");
         if (what == "ndi") return Has("visor") || Has("luz") || Has("puesto");
         if (Doors.TryGetValue(what, out door)) return Has(door);
+        if (what == "util") return Tool.Shared(which) && (Has("puesto") || Has("intercom")) || only.List.Exists(b => { foreach (var a in new[] { b, Hold(b) }) if (a != null && Tool.Find(Json.Str(a, "tipo")) != null && Tool.Key(Json.Str(a, "tipo"), Json.Str(a, "valor")) == which) return true; return false; });
         if (what == "escaleta" || what == "rotulos" || what == "marcador") return Mine(what, (v, b) => Rundown.Key(b) == which);
         Dictionary<string, object> q; try { q = Json.Parse(r.Body); } catch (Exception) { q = null; }
         if (what == "contador") return Mine("contador", (v, b) => Counters.Key(v) == Json.Str(q, "clave"));
@@ -9933,6 +10041,7 @@ static class Program
 
     static void SendFrame(Stream net, int op, byte[] d)
     {
+        object en; if (op == 1 && EnglishLive.TryGetValue(net, out en)) d = Encoding.UTF8.GetBytes(Lang.Answer((string)en, Encoding.UTF8.GetString(d)));
         int h = d.Length < 126 ? 2 : d.Length < 65536 ? 4 : 10;
         var b = new byte[h + d.Length];
         b[0] = (byte)(0x80 | op);
@@ -9970,7 +10079,7 @@ static class Program
         if (r.Local) return "";
 #endif
         code = 403;
-        string id = Phones.Check(r.Phone, r.Ip, r.Agent);
+        string id = Phones.Check(r.Phone, r.Ip, r.Agent, r.Role);
         code = 200;
         return id;
     }
@@ -10018,9 +10127,11 @@ static class Program
         if (method == "GET" && Graphic.Mine(path, r.Local && (r.Host == "127.0.0.1:" + port || r.Host == "localhost:" + port)))
         {
             if (path.EndsWith("/estado")) return Json.Write(Graphic.State());
+            if (path.Contains("/logo/")) return Json.Write(new Dictionary<string, object> { { "png", Images.Get(path.Substring(path.LastIndexOf('/') + 1)) } });
             if (path.EndsWith("/logo")) return Json.Write(new Dictionary<string, object> { { "png", Graphic.LogoPicture() } });
             type = "text/html"; return Graphic.Page;
         }
+        if (path.StartsWith("/p/")) return Questions.Route(method, path, r.Body, r.Ip, ref type, ref code);
         if (!path.StartsWith("/api/")) { code = 404; throw new DeckException("No encontrado"); }
         string who = Enter(r, ref code);
         only = RightsOf(who); if (!Allowed(r)) throw new DeckException(NoRight);
@@ -10046,6 +10157,12 @@ static class Program
                 Share.Photo(r.Input, ref r.Left);
                 return "{\"ok\":true}";
             }
+        }
+        if (path.StartsWith("/api/util/"))
+        {
+            Dictionary<string, object> q = null;
+            if (method != "GET") { try { q = Json.Parse(r.Body); } catch (Exception) { } if (q == null) throw new DeckException("Los datos no son válidos"); }
+            return Json.Write(Tool.State(path.Substring(10), who == "" ? r.Phone : who, q));
         }
         if (method == "GET" && path == "/api/botones")
         {
@@ -10342,6 +10459,12 @@ static class Program
             if (act == null) throw new DeckException("Ese botón no tiene segunda función. Recarga la página.");
             object v;
             act.TryGetValue("valor", out v);
+            var tool = Tool.Find(Json.Str(act, "tipo"));
+            if (tool != null)
+            {
+                string told = tool.Press(Json.Str(act, "valor"));
+                return Json.Write(told == null ? new Dictionary<string, object> { { "util", Tool.Key(Json.Str(act, "tipo"), Json.Str(act, "valor")) }, { "titulo", Json.Str(act, "texto") } } : new Dictionary<string, object> { { "pronto", true }, { "mensaje", told } });
+            }
             if (Json.Str(act, "tipo") == "tiempo") { Timers.Toggle(Json.Str(act, "texto"), v as string); return "{\"ok\":true}"; }
             if (Json.Str(act, "tipo") == "pantalla") return Json.Write(new Dictionary<string, object> { { "pantalla", ScreenNumber(v as string) } });
             if (Json.Str(act, "tipo") == "midi") return Json.Write(new Dictionary<string, object> { { "midi", v as string ?? "" } });
@@ -10400,5 +10523,1163 @@ static class Program
         }
         code = 404;
         throw new DeckException("No encontrado");
+    }
+}
+
+// Lo que las herramientas recuerdan aunque se reinicie el PC: listas marcadas, tiempos de los patrocinadores y mensajes.
+static class Store
+{
+    static readonly string FileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "herramientas.json");
+    static readonly object gate = new object(); static Dictionary<string, object> all;
+    static void Load()
+    {
+        if (all != null) return;
+        try { all = File.Exists(FileName) ? Json.Parse(File.ReadAllText(FileName, Encoding.UTF8)) : null; } catch (Exception) { Program.Log("herramientas.json no se puede leer: se empieza de cero."); }
+        if (all == null) all = new Dictionary<string, object>();
+    }
+    public static Dictionary<string, object> Get(string key) { lock (gate) { Load(); var d = Json.Obj(all, key); return d == null ? new Dictionary<string, object>() : new Dictionary<string, object>(d); } }
+    public static void Set(string key, Dictionary<string, object> value)
+    {
+        lock (gate)
+        {
+            Load(); if (value == null || value.Count == 0) all.Remove(key); else all[key] = value;
+            try
+            {
+                string tmp = FileName + ".tmp"; File.WriteAllText(tmp, Json.Write(all), new UTF8Encoding(false));
+                if (File.Exists(FileName)) File.Replace(tmp, FileName, null); else File.Move(tmp, FileName);
+            }
+            catch (Exception e) { Program.Log("No se pudo guardar herramientas.json: " + e.Message); }
+        }
+    }
+}
+
+// Herramientas del teléfono. Cada una dice qué filas se ven y qué hace cada orden; el teléfono las dibuja todas con el mismo panel.
+abstract class Tool
+{
+    static readonly Dictionary<string, Tool> all = new Dictionary<string, Tool> {
+        { "repite", new Replay() }, { "votacion", new Poll() }, { "sorteo", new Raffle() }, { "preguntas", new Questions() }, { "cinta", new Ticker() }, { "patrocinadores", new Sponsors() },
+        { "ajustecamara", new CameraTool() }, { "croma", new ChromaTool() }, { "fotosatem", new StillsTool() }, { "ptz", new Ptz() },
+        { "mensajes", new TeamChat() }, { "listaequipo", new CheckTool() }, { "planos", new Shots() }, { "grabaintercom", new Tape() },
+        { "retardo", new Delays() }, { "bajamusica", new Duck() }, { "perfil", new Profiles() }, { "buscador", new Finder() } };
+    public static Tool Find(string type) { Tool t; return all.TryGetValue(type, out t) ? t : null; }
+
+    public abstract string Name { get; }
+    public virtual void Check(string v) { }
+    public virtual List<object> View(string v, string who) { return new List<object>(); }
+    public virtual string Do(string v, Dictionary<string, object> q, string who) { throw new DeckException("Orden desconocida"); }
+    public virtual bool On(string v) { return false; }
+    // Lo que pasa al tocar el botón. null: se abre su panel.
+    public virtual string Press(string v) { return null; }
+    // true: también vale en macros y acciones automáticas.
+    public virtual bool Quick { get { return false; } }
+    protected virtual int Every { get { return 1000; } }
+
+    public static string Key(string type, string v) { return Program.Hash(type + "\n" + v); }
+    // Los puestos y el intercom abren los mensajes del equipo aunque no haya un botón para ellos.
+    static readonly string Team = Key("mensajes", "");
+    public static bool Shared(string key) { return key == Team || key == "mensajes"; }
+    static Tool Of(string key, out string v, out string title)
+    {
+        foreach (var b in Program.Buttons()) foreach (var x in new[] { b, Program.Hold(b) })
+        {
+            var t = x == null ? null : Find(Json.Str(x, "tipo")); if (t == null) continue;
+            v = Json.Str(x, "valor"); if (Key(Json.Str(x, "tipo"), v) == key) { title = Json.Str(x, "texto"); return t; }
+        }
+        v = title = ""; if (Shared(key)) return Find("mensajes");
+        throw new DeckException("Ese botón ha cambiado en el PC. Ciérralo y ábrelo otra vez");
+    }
+    public static Dictionary<string, object> State(string key, string who, Dictionary<string, object> order)
+    {
+        string v, title, said = null; var t = Of(key, out v, out title);
+        if (order != null) said = t.Do(v, order, who);
+        var d = new Dictionary<string, object> { { "titulo", title.Trim() == "" ? t.Name : title }, { "filas", t.View(v, who) }, { "cada", t.Every } };
+        if (said != null) d["mensaje"] = said; return d;
+    }
+    // Lo que añaden a los gráficos de OBS.
+    public static void Paint(Dictionary<string, object> d) { Poll.Paint(d); Raffle.Paint(d); Questions.Paint(d); Ticker.Paint(d); Sponsors.Paint(d); }
+
+    // Filas.
+    static Dictionary<string, object> D(object[] kv) { var d = new Dictionary<string, object>(); for (int i = 0; i + 1 < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1]; return d; }
+    protected static object Text(string v, string look) { return D(new object[] { "t", "p", "v", v, "c", look }); }
+    protected static object Head(string v) { return D(new object[] { "t", "h", "v", v }); }
+    // look: "si" encendido, "va" principal, "no" peligro, "seguro" pide un segundo toque, "off" no se puede tocar.
+    protected static object Btn(string v, string look, params object[] q) { return D(new object[] { "v", v, "c", look, "q", D(q) }); }
+    protected static object Row(params object[] b) { return D(new object[] { "t", "b", "b", b }); }
+    protected static object Item(string v, string small, string look, params object[] b) { return D(new object[] { "t", "f", "v", v, "s", small, "c", look, "b", b }); }
+    protected static object Field(string id, string label, string value, int max, string button, params object[] q) { return D(new object[] { "t", "i", "k", id, "v", label, "x", value, "max", max, "btn", button, "q", D(q) }); }
+    protected static object Range(string id, string label, double value, double min, double max, double step, string unit, params object[] q) { return D(new object[] { "t", "r", "k", id, "v", label, "n", value, "min", min, "max", max, "paso", step, "u", unit, "q", D(q) }); }
+    protected static object Bar(string v, int pct, string small) { return D(new object[] { "t", "m", "v", v, "n", pct, "s", small }); }
+    protected static object Picture(string src) { return D(new object[] { "t", "g", "src", src }); }
+    protected static object Pad() { return D(new object[] { "t", "d" }); }
+
+    protected static string Q(Dictionary<string, object> q, string k) { return Json.Str(q, k); }
+    protected static int N(Dictionary<string, object> q, string k) { int n; return int.TryParse(Json.Str(q, k), out n) ? n : -1; }
+    protected static double F(Dictionary<string, object> q, string k)
+    {
+        object v; if (q == null || !q.TryGetValue(k, out v) || v == null || v is string || v is bool) throw new DeckException("Falta el valor");
+        try { return Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture); } catch (Exception) { throw new DeckException("Ese valor no es un número"); }
+    }
+    protected static string One(string v, int max) { v = v.Replace("\r", " ").Replace("\n", " ").Trim(); return v.Length > max ? v.Substring(0, char.IsHighSurrogate(v[max - 1]) ? max - 1 : max) : v; }
+    protected static string Ago(double secs) { int s = (int)Math.Max(0, secs); return s >= 3600 ? s / 3600 + " h " + s % 3600 / 60 + " min" : s >= 60 ? s / 60 + " min " + s % 60 + " s" : s + " s"; }
+    protected static object Seen() { return Graphic.Seen ? null : Text("OBS no está mostrando los gráficos de MiDeck. Añádelos desde el editor, en este mismo botón.", "ojo"); }
+    protected static int Dice(int n) { using (var r = RandomNumberGenerator.Create()) { var b = new byte[4]; uint x, top = uint.MaxValue - uint.MaxValue % (uint)n; do { r.GetBytes(b); x = BitConverter.ToUInt32(b, 0); } while (x >= top); return (int)(x % (uint)n); } }
+}
+
+// 1. Repetición: guarda el búfer de OBS, lo pone al aire a cámara lenta y vuelve sola. Valor: "segundos:velocidad".
+class Replay : Tool
+{
+    const string Scene = "MiDeck repetición", Video = "MiDeck repetición vídeo";
+    static readonly object gate = new object(); static int turn; static bool on; static string back = "";
+    public override string Name { get { return "Repetición"; } }
+    public override bool Quick { get { return true; } }
+    static void Read(string v, out int secs, out int speed)
+    {
+        var p = v.Split(':'); secs = speed = 0;
+        if (p.Length != 2 || !int.TryParse(p[0], out secs) || !int.TryParse(p[1], out speed) || secs < 2 || secs > 60 || speed < 20 || speed > 100) throw new DeckException("la repetición puede durar de 2 a 60 segundos, a una velocidad del 20 al 100 %");
+    }
+    public override void Check(string v) { int a, b; Read(v, out a, out b); }
+    public override bool On(string v) { lock (gate) return on; }
+
+    public override string Press(string v)
+    {
+        int secs, speed; Read(v, out secs, out speed); int me; bool stop;
+        lock (gate) { stop = on; me = ++turn; on = !stop; }
+        if (stop) { Return(); return "Repetición terminada"; }
+        try
+        {
+            var obs = Program.Obs;
+            if (Json.Str(obs.Call("GetReplayBufferStatus", true), "outputActive") != "True") throw new DeckException("El búfer de repetición de OBS está parado. Actívalo en OBS, en Ajustes → Salida → Búfer de repetición, y pulsa «Iniciar búfer de repetición»");
+            string scene = Json.Str(obs.Call("GetCurrentProgramScene", false), "currentProgramSceneName");
+            if (scene != Scene) lock (gate) back = scene;
+            string old = Json.Str(obs.Call("GetLastReplayBufferReplay", true), "savedReplayPath");
+            obs.Call("SaveReplayBuffer", false);
+            new Thread(delegate() { Run(me, old, secs, speed); }) { IsBackground = true }.Start();
+        }
+        catch (DeckException) { lock (gate) if (turn == me) on = false; throw; }
+        return "Preparando la repetición…";
+    }
+    static bool Mine(int me) { lock (gate) return on && turn == me; }
+    static void Run(int me, string old, int secs, int speed)
+    {
+        var obs = Program.Obs;
+        try
+        {
+            string file = "";
+            for (int i = 0; i < 50 && Mine(me); i++) { Thread.Sleep(150); file = Json.Str(obs.Call("GetLastReplayBufferReplay", true), "savedReplayPath"); if (file != "" && file != old) break; }
+            if (!Mine(me)) return;
+            if (file == "" || file == old) throw new DeckException("OBS no ha guardado la repetición");
+            Load(file, speed); int dur = 0;
+            for (int i = 0; i < 40 && Mine(me) && dur <= 0; i++) { Thread.Sleep(100); int.TryParse(Json.Str(obs.Call("GetMediaInputStatus", true, "inputName", Video), "mediaDuration"), out dur); }
+            if (dur <= 0) throw new DeckException("OBS no puede abrir el vídeo de la repetición");
+            if (!Mine(me)) return;
+            obs.Call("SetMediaInputCursor", true, "inputName", Video, "mediaCursor", Math.Max(0, dur - secs * 1000));
+            obs.Call("SetCurrentProgramScene", false, "sceneName", Scene);
+            var until = DateTime.UtcNow.AddSeconds(Math.Min(secs, dur / 1000.0) * 100 / speed + 1); // si OBS no avisa del final, vuelve igual
+            while (Mine(me) && DateTime.UtcNow < until)
+            {
+                Thread.Sleep(150);
+                if (Json.Str(obs.Call("GetMediaInputStatus", true, "inputName", Video), "mediaState") == "OBS_MEDIA_STATE_ENDED") break;
+                if (Json.Str(obs.Call("GetCurrentProgramScene", false), "currentProgramSceneName") != Scene) break; // alguien ha seguido con otra escena
+            }
+        }
+        catch (DeckException e) { if (Mine(me)) { Program.Log("Repetición: " + e.Message); Macros.Tell("Repetición: " + e.Message); } }
+        lock (gate) { if (turn != me || !on) return; on = false; }
+        Return();
+    }
+    // Vuelve a la escena de antes solo si nadie ha cambiado mientras tanto.
+    static void Return()
+    {
+        string to; lock (gate) to = back;
+        for (int i = 0; i < 20; i++)
+            try
+            {
+                if (to == "" || Json.Str(Program.Obs.Call("GetCurrentProgramScene", false), "currentProgramSceneName") != Scene) return;
+                Program.Obs.Call("SetCurrentProgramScene", false, "sceneName", to); return;
+            }
+            catch (DeckException) { Thread.Sleep(500); }
+    }
+    static void Load(string file, int speed)
+    {
+        var obs = Program.Obs; bool have = false;
+        foreach (var s in Program.Items(obs.Call("GetSceneList", false), "scenes")) have |= Json.Str(s, "sceneName") == Scene;
+        if (!have) obs.Call("CreateScene", false, "sceneName", Scene);
+        var set = new Dictionary<string, object> { { "local_file", file }, { "is_local_file", true }, { "looping", false }, { "restart_on_activate", false }, { "close_when_inactive", false }, { "clear_on_media_end", false }, { "speed_percent", speed } };
+        if (obs.Call("GetInputSettings", true, "inputName", Video) != null) { obs.Call("SetInputSettings", false, "inputName", Video, "inputSettings", set); return; }
+        var made = obs.Call("CreateInput", false, "sceneName", Scene, "inputName", Video, "inputKind", "ffmpeg_source", "inputSettings", set);
+        var size = obs.Call("GetVideoSettings", true); int w, h, id; int.TryParse(Json.Str(size, "baseWidth"), out w); int.TryParse(Json.Str(size, "baseHeight"), out h); int.TryParse(Json.Str(made, "sceneItemId"), out id);
+        if (w > 0 && h > 0) obs.Call("SetSceneItemTransform", true, "sceneName", Scene, "sceneItemId", id, "sceneItemTransform", new Dictionary<string, object> { { "boundsType", "OBS_BOUNDS_SCALE_INNER" }, { "boundsWidth", w }, { "boundsHeight", h }, { "boundsAlignment", 0 }, { "positionX", 0 }, { "positionY", 0 }, { "alignment", 5 } });
+        obs.Call("SetInputMute", true, "inputName", Video, "inputMuted", true); // a cámara lenta el sonido molesta
+    }
+}
+
+// 2. Votación del chat. Valor: "canal\npregunta\nopción\nopción…". Se vota con el número o con el texto; cuenta el último voto de cada persona.
+class Poll : Tool
+{
+    class Vote { public string Room, Ask; public string[] Options; public bool Open, Shown; public readonly Dictionary<string, int> By = new Dictionary<string, int>(); public DateTime Began; }
+    static readonly object gate = new object(); static readonly Dictionary<string, Vote> list = new Dictionary<string, Vote>();
+    public override string Name { get { return "Votación"; } }
+    static Vote Read(string v)
+    {
+        var p = v.Split('\n'); if (p.Length < 2) throw new DeckException("falta el canal de Twitch");
+        Chat.Check(p[0]); return Make(p[0], p[1], p.Skip(2).ToArray());
+    }
+    static Vote Make(string room, string ask, string[] options)
+    {
+        options = options.Select(x => x.Trim()).Where(x => x != "").ToArray();
+        if (ask.Trim() == "" || ask.Length > 80) throw new DeckException("escribe una pregunta de 80 letras como mucho");
+        if (options.Length < 2 || options.Length > 6 || options.Any(x => x.Length > 30)) throw new DeckException("la votación necesita de 2 a 6 opciones de 30 letras como mucho");
+        return new Vote { Room = room, Ask = ask.Trim(), Options = options };
+    }
+    public override void Check(string v) { Read(v); }
+    static Vote Of(string v) { Vote o; if (!list.TryGetValue(v, out o)) list[v] = o = Read(v); return o; }
+    public override bool On(string v) { lock (gate) { Vote o; return list.TryGetValue(v, out o) && o.Open; } }
+    public static bool Wants(string room) { lock (gate) return list.Values.Any(o => o.Open && o.Room == room); }
+    public static void Hear(string room, string login, string text)
+    {
+        lock (gate) foreach (var o in list.Values)
+        {
+            if (!o.Open || o.Room != room) continue;
+            string t = text.Trim().TrimStart('!', '#').Trim(); int n;
+            if (!int.TryParse(t, out n)) n = Array.FindIndex(o.Options, x => string.Equals(x, t, StringComparison.OrdinalIgnoreCase)) + 1;
+            if (n >= 1 && n <= o.Options.Length) o.By[login] = n - 1;
+        }
+    }
+    static int Pct(Vote o, int i) { return o.By.Count == 0 ? 0 : (int)Math.Round(o.By.Values.Count(x => x == i) * 100.0 / o.By.Count); }
+    public override List<object> View(string v, string who)
+    {
+        Read(v); var r = new List<object>(); string room = v.Split('\n')[0], state = Chat.Status(room);
+        lock (gate)
+        {
+            var o = Of(v);
+            r.Add(Text(o.Open ? "Votando en el chat de " + room : o.By.Count > 0 ? "Votación cerrada" : "Todavía no ha empezado", o.Open ? "bien" : "")); if (o.Open && state != "") r.Add(Text(state, "ojo"));
+            r.Add(Head(o.Ask)); for (int i = 0; i < o.Options.Length; i++) r.Add(Bar((i + 1) + ". " + o.Options[i], Pct(o, i), o.By.Values.Count(x => x == i) + " votos"));
+            r.Add(Text("Han votado " + o.By.Count + (o.By.Count == 1 ? " persona" : " personas") + ".", ""));
+            r.Add(Row(o.Open ? Btn("Cerrar votación", "no", "que", "cierra") : Btn(o.By.Count > 0 ? "Empezar otra vez" : "Empezar", o.By.Count > 0 ? "seguro" : "va", "que", "abre")));
+            r.Add(Row(Btn(o.Shown ? "Quitar de OBS" : "Mostrar en OBS", o.Shown ? "si" : "", "que", "ver"))); var s = Seen(); if (s != null) r.Add(s);
+            if (!o.Open) { r.Add(Head("Cambiar la votación")); r.Add(Field("p", "Pregunta", o.Ask, 80, "")); r.Add(Field("o", "Opciones, separadas por comas", string.Join(", ", o.Options), 200, "Cambiar", "que", "cambia")); }
+        }
+        return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"), room = v.Split('\n')[0]; Read(v);
+        lock (gate)
+        {
+            var o = Of(v);
+            if (what == "abre") { o.By.Clear(); o.Open = o.Shown = true; o.Began = DateTime.UtcNow; }
+            else if (what == "cierra") o.Open = false;
+            else if (what == "ver") o.Shown = !o.Shown;
+            else if (what == "cambia") { if (o.Open) throw new DeckException("Cierra antes la votación"); var n = Make(o.Room, One(Q(q, "p"), 200), One(Q(q, "o"), 400).Split(',')); n.Shown = o.Shown; list[v] = n; return "Votación cambiada"; }
+            else throw new DeckException("Orden desconocida");
+        }
+        if (what == "abre") { Chat.Join(room); return "Votación abierta"; }
+        return null;
+    }
+    public new static void Paint(Dictionary<string, object> d)
+    {
+        lock (gate) { var o = list.Values.FirstOrDefault(x => x.Shown); if (o == null) return; d["voto"] = new Dictionary<string, object> { { "q", o.Ask }, { "abierta", o.Open }, { "n", o.By.Count }, { "ops", o.Options.Select((x, i) => (object)new object[] { x, Pct(o, i) }).ToArray() } }; }
+    }
+}
+
+// 3. Sorteo entre quienes escriban una palabra en el chat. Valor: "canal\npalabra".
+class Raffle : Tool
+{
+    class Draw { public string Room, Word; public bool Open, Shown; public string Winner = ""; public int N; public readonly Dictionary<string, string> In = new Dictionary<string, string>(); public readonly List<string> Won = new List<string>(); }
+    static readonly object gate = new object(); static readonly Dictionary<string, Draw> list = new Dictionary<string, Draw>();
+    public override string Name { get { return "Sorteo"; } }
+    static Draw Read(string v)
+    {
+        var p = v.Split('\n'); if (p.Length != 2) throw new DeckException("falta la palabra del sorteo"); Chat.Check(p[0]);
+        if (p[1].Trim() == "" || p[1].Length > 30) throw new DeckException("escribe la palabra del sorteo, de 30 letras como mucho");
+        return new Draw { Room = p[0], Word = p[1].Trim() };
+    }
+    public override void Check(string v) { Read(v); }
+    static Draw Of(string v) { Draw o; if (!list.TryGetValue(v, out o)) list[v] = o = Read(v); return o; }
+    public override bool On(string v) { lock (gate) { Draw o; return list.TryGetValue(v, out o) && o.Open; } }
+    public static bool Wants(string room) { lock (gate) return list.Values.Any(o => o.Open && o.Room == room); }
+    public static void Hear(string room, string login, string who, string text) { lock (gate) foreach (var o in list.Values) if (o.Open && o.Room == room && string.Equals(text.Trim(), o.Word, StringComparison.OrdinalIgnoreCase)) o.In[login] = who; }
+    public override List<object> View(string v, string who)
+    {
+        Read(v); var r = new List<object>(); string state = Chat.Status(v.Split('\n')[0]);
+        lock (gate)
+        {
+            var o = Of(v); int left = o.In.Keys.Count(x => !o.Won.Contains(x));
+            r.Add(Text(o.Open ? "Se apunta quien escriba «" + o.Word + "» en el chat" : o.In.Count > 0 ? "Inscripción cerrada" : "Todavía no ha empezado", o.Open ? "bien" : "")); if (o.Open && state != "") r.Add(Text(state, "ojo"));
+            r.Add(Text(o.In.Count.ToString(), "grande")); r.Add(Text(o.In.Count == 1 ? "persona apuntada" : "personas apuntadas", "centro"));
+            if (o.Winner != "") r.Add(Text("Ha salido: " + o.Winner, "grande2"));
+            r.Add(Row(Btn("Sortear", left > 0 ? "va" : "off", "que", "saca"))); r.Add(Row(o.Open ? Btn("Cerrar inscripción", "", "que", "cierra") : Btn(o.In.Count > 0 ? "Sorteo nuevo" : "Abrir inscripción", o.In.Count > 0 ? "seguro" : "va", "que", "abre"), Btn(o.Shown ? "Quitar de OBS" : "Mostrar en OBS", o.Shown ? "si" : "", "que", "ver")));
+            r.Add(Text("Quien ya ha ganado no vuelve a salir hasta el sorteo siguiente.", "")); var s = Seen(); if (s != null) r.Add(s);
+        }
+        return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"), room = v.Split('\n')[0]; Read(v);
+        lock (gate)
+        {
+            var o = Of(v);
+            if (what == "abre") { o.In.Clear(); o.Won.Clear(); o.Winner = ""; o.Open = o.Shown = true; }
+            else if (what == "cierra") o.Open = false;
+            else if (what == "ver") o.Shown = !o.Shown;
+            else if (what == "saca")
+            {
+                var can = o.In.Keys.Where(x => !o.Won.Contains(x)).ToList(); if (can.Count == 0) throw new DeckException("No queda nadie por salir");
+                string one = can[Dice(can.Count)]; o.Won.Add(one); o.Winner = o.In[one]; o.N++; o.Shown = true; return "Ha salido " + o.Winner;
+            }
+            else throw new DeckException("Orden desconocida");
+        }
+        if (what == "abre") { Chat.Join(room); return "Inscripción abierta"; }
+        return null;
+    }
+    public new static void Paint(Dictionary<string, object> d) { lock (gate) { var o = list.Values.FirstOrDefault(x => x.Shown); if (o != null) d["sorteo"] = new Dictionary<string, object> { { "palabra", o.Word }, { "abierto", o.Open }, { "n", o.In.Count }, { "gana", o.Winner }, { "vez", o.N } }; } }
+}
+
+// 4. Preguntas del público, desde una página abierta con un código QR en la misma red. No pide el PIN y solo admite preguntas mientras están abiertas.
+class Questions : Tool
+{
+    class Sent { public int N; public string Who, Text, Ip; public bool Shown; }
+    static readonly object gate = new object(); static readonly List<Sent> list = new List<Sent>(); static readonly Dictionary<string, DateTime> last = new Dictionary<string, DateTime>();
+    static bool open, show; static string code = "", picture = "", url = "", title = ""; static int n;
+    const string Room = "?preguntas"; const int Wait = 20;
+    public override string Name { get { return "Preguntas del público"; } }
+    public override void Check(string v) { if (v.Length > 60 || v.Contains("\n")) throw new DeckException("el título de las preguntas puede tener 60 letras como mucho"); }
+    public override bool On(string v) { lock (gate) return open; }
+    static void Open(string v)
+    {
+        string at = Window.Address; if (!at.StartsWith("http")) throw new DeckException("Este PC no está conectado a ninguna red");
+        lock (gate)
+        {
+            open = true; title = v.Trim(); if (code != "") return;
+            const string Abc = "abcdefghjkmnpqrstuvwxyz23456789"; var c = new char[6]; for (int i = 0; i < 6; i++) c[i] = Abc[Dice(Abc.Length)];
+            code = new string(c); url = at + "/p/" + code;
+            using (var img = Qr.Draw(url, 6)) using (var ms = new MemoryStream()) { img.Save(ms, Dr.Imaging.ImageFormat.Png); picture = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()); }
+        }
+    }
+    public override List<object> View(string v, string who)
+    {
+        var r = new List<object>(); int up = Graphic.Commenting(Room);
+        lock (gate)
+        {
+            r.Add(Text(open ? "Se pueden enviar preguntas" : "Cerradas", open ? "bien" : ""));
+            r.Add(Row(open ? Btn("Cerrar", "no", "que", "cierra") : Btn("Abrir", "va", "que", "abre"), Btn(show ? "Quitar el QR de OBS" : "QR en OBS", show ? "si" : open ? "" : "off", "que", "qr")));
+            if (open) { r.Add(Picture(picture)); r.Add(Text(url, "centro")); r.Add(Text("Solo funciona con teléfonos conectados a la misma wifi que este PC.", "")); }
+            r.Add(Head(list.Count == 0 ? "Aún no hay preguntas" : "Preguntas: " + list.Count));
+            foreach (var x in Enumerable.Reverse(list)) r.Add(Item(x.Text, x.Who == "" ? "Sin nombre" : x.Who, up == x.N ? "aire" : x.Shown ? "hecho" : "", up == x.N ? Btn("Quitar", "si", "que", "calla") : Btn("Mostrar", "", "que", "saca", "n", x.N), Btn("Borrar", "", "que", "borra", "n", x.N)));
+            if (list.Count > 1) r.Add(Row(Btn("Borrar todas", "seguro", "que", "vacia")));
+        }
+        var s = Seen(); if (s != null) r.Add(s); return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"); int k = N(q, "n");
+        if (what == "abre") { Open(v); return "Ya se pueden enviar preguntas"; }
+        if (what == "calla") { Graphic.Quiet(); return null; }
+        Sent one;
+        lock (gate)
+        {
+            if (what == "cierra") { open = show = false; return null; }
+            if (what == "qr") { show = !show; return null; }
+            if (what == "vacia") { list.Clear(); return null; }
+            one = list.Find(x => x.N == k); if (one == null) throw new DeckException("Esa pregunta ya no está");
+            if (what == "borra") { list.Remove(one); return null; }
+            if (what != "saca") throw new DeckException("Orden desconocida"); one.Shown = true;
+        }
+        return Graphic.Comment(Room, one.N, "", "", one.Who == "" ? "Pregunta del público" : one.Who, one.Text, "");
+    }
+    // Lo que ve el público. Todo lo que escriben se trata como texto.
+    public static string Route(string method, string path, string body, string ip, ref string type, ref int status)
+    {
+        string t;
+        lock (gate) { t = title; if (!open || path != "/p/" + code) { status = 404; if (method != "GET") throw new DeckException("Ahora no se pueden enviar preguntas"); type = "text/html"; return Page.Replace("{T}", "Preguntas").Replace("{F}", "<p>Ahora no se pueden enviar preguntas.</p>"); } }
+        if (method == "GET") { type = "text/html"; return Page.Replace("{T}", WebUtility.HtmlEncode(t == "" ? "Envía tu pregunta" : t)).Replace("{F}", FormPage); }
+        if (method != "POST") { status = 404; throw new DeckException("No encontrado"); }
+        Dictionary<string, object> q; try { q = Json.Parse(body); } catch (Exception) { q = null; }
+        string text = One(new string(Json.Str(q, "texto").Select(c => char.IsControl(c) ? ' ' : c).ToArray()), 280), name = One(new string(Json.Str(q, "nombre").Where(c => !char.IsControl(c)).ToArray()), 30);
+        if (text.Length < 3) throw new DeckException("Escribe tu pregunta");
+        lock (gate)
+        {
+            DateTime was; if (last.TryGetValue(ip, out was) && (DateTime.UtcNow - was).TotalSeconds < Wait) throw new DeckException("Espera un poco antes de enviar otra");
+            if (list.Count(x => x.Ip == ip) >= 10) throw new DeckException("Ya has enviado bastantes preguntas"); if (list.Count >= 200) throw new DeckException("Hay demasiadas preguntas. Prueba más tarde");
+            if (last.Count > 2000) last.Clear(); last[ip] = DateTime.UtcNow; list.Add(new Sent { N = ++n, Who = name, Text = text, Ip = ip });
+        }
+        return "{\"ok\":true}";
+    }
+    const string FormPage = "<form id='f'><input id='n' maxlength='30' placeholder='Tu nombre (opcional)' aria-label='Tu nombre'><textarea id='t' maxlength='280' rows='5' placeholder='Escribe tu pregunta' aria-label='Tu pregunta'></textarea><button id='b'>Enviar</button><p id='m' role='status'></p></form><script>var f=document.getElementById('f'),b=document.getElementById('b'),m=document.getElementById('m'),t=document.getElementById('t');f.onsubmit=function(e){e.preventDefault();if(b.disabled)return;b.disabled=true;var x=new XMLHttpRequest();x.open('POST',location.pathname);x.onload=function(){var d={};try{d=JSON.parse(x.responseText)}catch(z){}m.textContent=x.status===200?'Enviada. ¡Gracias!':d.error||'No se pudo enviar';if(x.status===200)t.value='';b.disabled=false};x.onerror=function(){m.textContent='Sin conexión';b.disabled=false};x.send(JSON.stringify({texto:t.value,nombre:document.getElementById('n').value}))}</script>";
+    const string Page = "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>{T}</title><style>body{margin:0;padding:24px;background:#0b0d10;color:#f2f3f5;font:18px/1.4 'Segoe UI',system-ui,sans-serif}h1{font-size:26px;margin:0 0 16px}form,h1,p{max-width:480px;margin-left:auto;margin-right:auto}input,textarea,button{display:block;box-sizing:border-box;width:100%;margin:0 0 12px;padding:14px;border:2px solid #555b64;border-radius:10px;background:#15181d;color:#fff;font:inherit}button{border:0;background:#3ecf8e;color:#04150d;font-weight:600}button:disabled{opacity:.5}</style></head><body><h1>{T}</h1>{F}</body></html>";
+    public new static void Paint(Dictionary<string, object> d) { lock (gate) if (open && show) d["qr"] = new Dictionary<string, object> { { "png", picture }, { "texto", title == "" ? "Envía tu pregunta" : title } }; }
+}
+
+// 5. Texto en movimiento, abajo. Valor: "velocidad\nfrase\nfrase…", con velocidad 1 a 3.
+class Ticker : Tool
+{
+    static readonly object gate = new object(); static List<string> lines; static string of = "", speed = "2"; static bool on; static int turn;
+    public override string Name { get { return "Texto en movimiento"; } }
+    static List<string> Read(string v)
+    {
+        var p = v.Split('\n'); if (p[0] != "1" && p[0] != "2" && p[0] != "3") throw new DeckException("elige la velocidad del texto");
+        var l = p.Skip(1).Select(x => x.Trim()).Where(x => x != "").ToList(); if (l.Count > 30 || l.Any(x => x.Length > 200)) throw new DeckException("puede haber 30 frases de 200 letras como mucho"); return l;
+    }
+    public override void Check(string v) { Read(v); }
+    static void Use(string v) { if (of != v) { lines = Read(v); of = v; speed = v.Substring(0, 1); turn++; } }
+    public override bool On(string v) { lock (gate) return on && of == v; }
+    public override List<object> View(string v, string who)
+    {
+        var r = new List<object>(); bool up; List<string> l;
+        lock (gate) { up = on && of == v; l = of == v ? lines.ToList() : Read(v); }
+        r.Add(Row(Btn(up ? "Quitar de pantalla" : "Poner en pantalla", up ? "si" : l.Count > 0 ? "va" : "off", "que", "ver"))); var s = Seen(); if (s != null) r.Add(s);
+        r.Add(Field("texto", "Frase nueva", "", 200, "Añadir", "que", "mas"));
+        for (int i = 0; i < l.Count; i++) r.Add(Item(l[i], "", "", Btn("Quitar", "", "que", "menos", "n", i, "era", l[i])));
+        r.Add(Text("Las frases que añadas aquí duran hasta que se cierre MiDeck. Las fijas se escriben en el editor.", "")); return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"), t = One(Q(q, "texto"), 200); int k = N(q, "n");
+        lock (gate)
+        {
+            bool same = of == v; Use(v);
+            if (what == "ver") { if (!(on && same) && lines.Count == 0) throw new DeckException("Escribe antes una frase"); on = !(on && same); }
+            else if (what == "mas") { if (t == "") throw new DeckException("Escribe la frase"); if (lines.Count >= 30) throw new DeckException("Puede haber 30 frases como mucho"); lines.Add(t); turn++; }
+            else if (what == "menos") { if (k < 0 || k >= lines.Count || lines[k] != Q(q, "era")) throw new DeckException("Esa frase ya no está"); lines.RemoveAt(k); turn++; if (lines.Count == 0) on = false; }
+            else throw new DeckException("Orden desconocida");
+        }
+        return null;
+    }
+    public new static void Paint(Dictionary<string, object> d) { lock (gate) if (on) d["cinta"] = new Dictionary<string, object> { { "n", turn }, { "v", int.Parse(speed) }, { "t", lines.ToArray() } }; }
+}
+
+// 6. Patrocinadores: logos que van rotando, con el tiempo que ha salido cada uno. Valor: "segundos\nesquina\ntamaño\nimagen|nombre…".
+class Sponsors : Tool
+{
+    class Set { public int Secs, Size; public string Corner; public List<string[]> All = new List<string[]>(); }
+    static readonly object gate = new object(); static string of = ""; static Set set; static bool on; static DateTime began, counted; static Dictionary<string, object> times; static int unsaved;
+    public override string Name { get { return "Patrocinadores"; } }
+    static Set Read(string v)
+    {
+        var p = v.Split('\n'); var s = new Set();
+        if (p.Length < 3 || !int.TryParse(p[0], out s.Secs) || s.Secs < 3 || s.Secs > 600 || Array.IndexOf(new[] { "ai", "ad", "bi", "bd" }, p[1]) < 0 || !int.TryParse(p[2], out s.Size) || s.Size < 4 || s.Size > 40) throw new DeckException("cada logo puede durar de 3 a 600 segundos");
+        s.Corner = p[1];
+        foreach (string x in p.Skip(3)) { var a = x.Split(new[] { '|' }, 2); if (a.Length != 2 || !System.Text.RegularExpressions.Regex.IsMatch(a[0], "^[0-9a-f]{16}\\z") || a[1].Trim() == "" || a[1].Length > 40) throw new DeckException("cada patrocinador necesita un logo y un nombre de 40 letras como mucho"); s.All.Add(a); }
+        if (s.All.Count > 30) throw new DeckException("puede haber 30 patrocinadores como mucho"); return s;
+    }
+    public override void Check(string v) { Read(v); }
+    public override bool On(string v) { lock (gate) return on && of == v; }
+    public static bool Has(string id) { foreach (var b in Program.Buttons()) foreach (var x in new[] { b, Program.Hold(b) }) if (Json.Str(x, "tipo") == "patrocinadores" && Json.Str(x, "valor").Contains("\n" + id + "|")) return true; return false; }
+    static Dictionary<string, object> Times { get { return times ?? (times = Store.Get("patrocinadores")); } }
+    static double Time(string id) { double t; return double.TryParse(Json.Str(Times, id), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t) || double.TryParse(Json.Str(Times, id), out t) ? t : 0; }
+    static int At(DateTime now) { return (int)((now - began).TotalSeconds / set.Secs) % set.All.Count; }
+    // Solo cuenta mientras OBS lo está mostrando de verdad: se llama cada vez que pide los gráficos.
+    static void Count(DateTime now)
+    {
+        double gone = (now - counted).TotalSeconds; counted = now; if (gone <= 0 || gone > 2) return;
+        string id = set.All[At(now)][0]; Times[id] = Math.Round(Time(id) + gone, 2); if (++unsaved >= 60) { unsaved = 0; Store.Set("patrocinadores", new Dictionary<string, object>(Times)); }
+    }
+    public override List<object> View(string v, string who)
+    {
+        var s = Read(v); var r = new List<object>();
+        lock (gate)
+        {
+            bool up = on && of == v; int at = up ? At(DateTime.UtcNow) : -1;
+            r.Add(Row(Btn(up ? "Quitar de pantalla" : "Poner en pantalla", up ? "si" : s.All.Count > 0 ? "va" : "off", "que", "ver"))); var seen = Seen(); if (seen != null) r.Add(seen);
+            r.Add(Head("Tiempo en pantalla")); if (s.All.Count == 0) r.Add(Text("Añade los logos en el editor.", ""));
+            for (int i = 0; i < s.All.Count; i++) r.Add(Item(s.All[i][1], Ago(Time(s.All[i][0])), i == at ? "aire" : ""));
+            if (s.All.Count > 0) r.Add(Row(Btn("Poner los tiempos a cero", "seguro", "que", "cero")));
+        }
+        return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        var s = Read(v); string what = Q(q, "que");
+        lock (gate)
+        {
+            if (what == "ver") { bool up = on && of == v; if (!up && s.All.Count == 0) throw new DeckException("Añade antes los logos en el editor"); on = !up; of = v; set = s; began = DateTime.UtcNow; counted = DateTime.MinValue; Store.Set("patrocinadores", new Dictionary<string, object>(Times)); }
+            else if (what == "cero") { foreach (var x in s.All) Times.Remove(x[0]); Store.Set("patrocinadores", new Dictionary<string, object>(Times)); return "Tiempos a cero"; }
+            else throw new DeckException("Orden desconocida");
+        }
+        return null;
+    }
+    public new static void Paint(Dictionary<string, object> d)
+    {
+        lock (gate) { if (!on) return; var now = DateTime.UtcNow; Count(now); d["patro"] = new Dictionary<string, object> { { "id", set.All[At(now)][0] }, { "en", set.Corner }, { "tam", set.Size } }; }
+    }
+}
+
+// ATEM: ajustes de las cámaras Blackmagic, croma y fotos guardadas.
+static partial class Atem
+{
+    static readonly Dictionary<string, double[]> cams = new Dictionary<string, double[]>(); // "cámara.grupo.dato"
+    static readonly SortedDictionary<int, string> stills = new SortedDictionary<int, string>(); static readonly SortedDictionary<int, int> players = new SortedDictionary<int, int>(); // reproductor y foto puesta; -1 si es un clip
+    static readonly Dictionary<int, int[]> newKey = new Dictionary<int, int[]>(), oldKey = new Dictionary<int, int[]>();
+    static int S16(byte[] b, int i) { return (short)U16(b, i); }
+    static byte[] B16(int v) { return new[] { (byte)(v >> 8), (byte)v }; }
+
+    static bool ReadTools(string name, byte[] b, int d, int n)
+    {
+        if (name == "CCdP" && n >= 18)
+        {
+            int type = b[d + 3], size = type == 0 || type == 1 ? 1 : type == 3 ? 4 : 2, many = U16(b, d + (size == 1 ? 4 : size == 2 ? 6 : 8)); if (type != 0x80 && type > 3) return true;
+            many = Math.Min(many, (n - 16) / size); var v = new double[Math.Max(0, many)];
+            for (int i = 0; i < many; i++) { int at = d + 16 + i * size; v[i] = size == 1 ? (sbyte)b[at] : size == 4 ? I32(b, at) : type == 0x80 ? S16(b, at) / 2048.0 : S16(b, at); }
+            if (many > 0) cams[b[d] + "." + b[d + 1] + "." + b[d + 2]] = v;
+        }
+        else if (name == "MPfe" && n >= 24) { if (b[d] == 0) { int i = U16(b, d + 2); if (b[d + 4] == 1) { string s = Text(b, d + 24, Math.Min(b[d + 23], n - 24)); stills[i] = s == "" ? "Foto " + (i + 1) : s; } else stills.Remove(i); } }
+        else if (name == "MPCE" && n >= 4) players[b[d]] = b[d + 1] == 1 ? b[d + 2] : -1;
+        else if (name == "KACk" && n >= 12 && b[d] == 0) { var v = new int[5]; for (int i = 0; i < 5; i++) v[i] = U16(b, d + 2 + i * 2); newKey[b[d + 1] + 1] = v; }
+        else if (name == "KeCk" && n >= 11 && b[d] == 0) oldKey[b[d + 1] + 1] = new[] { U16(b, d + 2), U16(b, d + 4), U16(b, d + 6), U16(b, d + 8), b[d + 10] };
+        else return false;
+        return true;
+    }
+    static void ClearTools() { cams.Clear(); stills.Clear(); players.Clear(); newKey.Clear(); oldKey.Clear(); }
+
+    public static double[] Cam(int cam, int group, int what) { lock (gate) { double[] v; return cams.TryGetValue(cam + "." + group + "." + what, out v) ? (double[])v.Clone() : null; } }
+    // Tipos: 0 orden, 1 de 8 bits, 2 de 16, 3 de 32 y 128 con decimales.
+    public static void SetCam(int cam, int group, int what, int type, params double[] v)
+    {
+        var m = new byte[24]; m[0] = (byte)cam; m[1] = (byte)group; m[2] = (byte)what; m[4] = (byte)type; int size = type <= 1 ? 1 : type == 3 ? 4 : 2;
+        B16(v.Length).CopyTo(m, size == 1 ? 6 : size == 2 ? 8 : 10);
+        for (int i = 0; i < v.Length; i++)
+        {
+            int x = (int)Math.Round(type == 128 ? v[i] * 2048 : v[i]);
+            if (size == 1) m[16 + i] = (byte)(sbyte)x; else if (size == 2) B16(x).CopyTo(m, 16 + 2 * i); else B32(x).CopyTo(m, 16 + 4 * i);
+        }
+        Send("CCmd", m);
+        if (v.Length > 0) lock (gate) cams[cam + "." + group + "." + what] = v;
+    }
+    public static List<KeyValuePair<int, string>> Cameras() { lock (gate) return sources.Values.Where(x => x.Kind == 0 && x.Id > 0).Select(x => new KeyValuePair<int, string>(x.Id, x.Name)).ToList(); }
+    public static List<KeyValuePair<int, string>> Sources() { lock (gate) return sources.Values.Select(x => new KeyValuePair<int, string>(x.Id, x.Name)).ToList(); }
+    public static List<KeyValuePair<int, string>> Stills() { lock (gate) return stills.ToList(); }
+    public static List<KeyValuePair<int, int>> Players() { lock (gate) return players.ToList(); }
+    public static void PutStill(int player, int still)
+    {
+        lock (gate) { if (!ready) throw new DeckException(State()); if (!players.ContainsKey(player) || !stills.ContainsKey(still)) throw new DeckException("Esa foto ya no está en el ATEM"); }
+        Send("MPSS", 3, (byte)player, 1, (byte)still, 0, 0, 0, 0);
+    }
+    // Un Key: si está puesto, su tipo (1 es croma), su cámara y sus ajustes. null si ese ATEM no lo tiene.
+    public class Keyer { public bool On, Advanced; public int Kind = -1, Fill; public int[] Set; }
+    public static Keyer KeyerOf(int n)
+    {
+        lock (gate)
+        {
+            var k = new Keyer(); if (!key.TryGetValue(n, out k.On)) return null;
+            if (!keyKind.TryGetValue(n, out k.Kind)) k.Kind = -1; keyFill.TryGetValue(n, out k.Fill); int[] s;
+            if (newKey.TryGetValue(n, out s)) { k.Advanced = true; k.Set = (int[])s.Clone(); } else if (oldKey.TryGetValue(n, out s)) k.Set = (int[])s.Clone();
+            return k;
+        }
+    }
+    public static void KeyFill(int n, int source) { lock (gate) if (!sources.ContainsKey(source)) throw new DeckException("Este ATEM no tiene la entrada " + source); Send("CKeF", 0, (byte)(n - 1), (byte)(source >> 8), (byte)source); }
+    public static void KeyChroma(int n) { Send("CKTp", 1, 0, (byte)(n - 1), 1, 0, 0, 0, 0); }
+    public static void KeySet(int n, int which, int value)
+    {
+        var k = KeyerOf(n); if (k == null || k.Set == null || which < 0 || which >= k.Set.Length) throw new DeckException("El ATEM no admite ese ajuste");
+        if (k.Advanced) { var m = new byte[28]; B16(1 << which).CopyTo(m, 0); m[3] = (byte)(n - 1); B16(value).CopyTo(m, 4 + which * 2); Send("CACK", m); lock (gate) if (newKey.ContainsKey(n)) newKey[n][which] = value; }
+        else { var m = new byte[16]; m[0] = (byte)(1 << which); m[2] = (byte)(n - 1); if (which < 4) B16(value).CopyTo(m, 4 + which * 2); else m[12] = (byte)value; Send("CKCk", m); lock (gate) if (oldKey.ContainsKey(n)) oldKey[n][which] = value; }
+    }
+}
+
+// 7. Ajustes de cámara por el ATEM. Valor: número de cámara, o vacío para elegirla en el teléfono.
+class CameraTool : Tool
+{
+    static readonly object gate = new object(); static readonly Dictionary<string, int> picked = new Dictionary<string, int>();
+    public override string Name { get { return "Ajustes de cámara"; } }
+    public override void Check(string v) { int n; if (v != "" && (!int.TryParse(v, out n) || n < 1 || n > 40)) throw new DeckException("elige una cámara"); }
+    static int Cam(string v, string who, List<KeyValuePair<int, string>> all) { int n; if (int.TryParse(v, out n)) return n; lock (gate) if (picked.TryGetValue(who, out n) && all.Exists(x => x.Key == n)) return n; return all.Count > 0 ? all[0].Key : 0; }
+    static readonly int[] Shutters = { 50, 60, 100, 120, 250, 500, 1000 };
+    // Nombre, grupo, dato, tipo, posición dentro del dato, mínimo, máximo, salto y unidad.
+    static readonly object[][] Sliders = {
+        new object[] { "Iris", 0, 3, 128, 0, 0.0, 1.0, .01, "" }, new object[] { "Foco", 0, 0, 128, 0, 0.0, 1.0, .005, "" }, new object[] { "Ganancia", 1, 13, 1, 0, -12.0, 36.0, 1.0, " dB" },
+        new object[] { "Temperatura", 1, 2, 2, 0, 2500.0, 10000.0, 50.0, " K" }, new object[] { "Tinte", 1, 2, 2, 1, -50.0, 50.0, 1.0, "" },
+        new object[] { "Contraste", 8, 4, 128, 1, 0.0, 2.0, .02, "" }, new object[] { "Color", 8, 6, 128, 1, 0.0, 2.0, .02, "" }, new object[] { "Luces", 8, 2, 128, 3, 0.0, 4.0, .02, "" }, new object[] { "Medios", 8, 1, 128, 3, -1.0, 1.0, .01, "" }, new object[] { "Sombras", 8, 0, 128, 3, -.5, .5, .005, "" } };
+    public override List<object> View(string v, string who)
+    {
+        var r = new List<object>(); var all = Atem.Cameras(); int cam = Cam(v, who, all);
+        if (!Atem.Connected) { r.Add(Text(Atem.Status(), "ojo")); return r; }
+        if (v == "") for (int i = 0; i < all.Count; i += 4) r.Add(Row(all.Skip(i).Take(4).Select(x => Btn(x.Value, x.Key == cam ? "si" : "", "que", "camara", "n", x.Key)).ToArray()));
+        else r.Add(Head(all.Where(x => x.Key == cam).Select(x => x.Value).FirstOrDefault() ?? "Cámara " + cam));
+        int n = 0; var rows = new List<object>();
+        foreach (var s in Sliders) { var now = Atem.Cam(cam, (int)s[1], (int)s[2]); if (now != null && now.Length > (int)s[4]) rows.Add(Range("a" + n, (string)s[0], Math.Round(now[(int)s[4]], 3), (double)s[5], (double)s[6], (double)s[7], (string)s[8], "que", "pon", "cual", n, "cam", cam)); n++; }
+        if (rows.Count == 0) { r.Add(Text("El ATEM no da datos de esta cámara. Funciona con cámaras Blackmagic compatibles, conectadas al ATEM de ida y vuelta (HDMI con control, o SDI de retorno).", "ojo")); return r; }
+        r.Add(Row(Btn("Enfoque automático", "", "que", "foco", "cam", cam), Btn("Iris automático", "", "que", "iris", "cam", cam))); r.AddRange(rows);
+        var open = Atem.Cam(cam, 1, 5);
+        if (open != null) { r.Add(Head("Obturador")); r.Add(Row(Shutters.Take(4).Select(x => Shutter(x, open[0], cam)).ToArray())); r.Add(Row(Shutters.Skip(4).Select(x => Shutter(x, open[0], cam)).ToArray())); }
+        r.Add(Row(Btn("Color como de fábrica", "seguro", "que", "color", "cam", cam))); return r;
+    }
+    static object Shutter(int x, double now, int cam) { return Btn("1/" + x, Math.Abs(now - 1000000.0 / x) < 20 ? "si" : "", "que", "obturador", "n", x, "cam", cam); }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"); int n = N(q, "n"), cam = N(q, "cam"), k = N(q, "cual");
+        if (what == "camara") { lock (gate) picked[who] = n; return null; }
+        if (cam < 1 || cam > 40 || v != "" && v != cam.ToString()) throw new DeckException("Elige una cámara");
+        if (what == "foco") { Atem.SetCam(cam, 0, 1, 0); return "Enfocando"; }
+        if (what == "iris") { Atem.SetCam(cam, 0, 5, 0); return "Iris automático"; }
+        if (what == "obturador" && Array.IndexOf(Shutters, n) >= 0) { Atem.SetCam(cam, 1, 5, 3, Math.Round(1000000.0 / n)); return null; }
+        if (what == "color") { Atem.SetCam(cam, 8, 0, 128, 0, 0, 0, 0); Atem.SetCam(cam, 8, 1, 128, 0, 0, 0, 0); Atem.SetCam(cam, 8, 2, 128, 1, 1, 1, 1); Atem.SetCam(cam, 8, 4, 128, .5, 1); Atem.SetCam(cam, 8, 6, 128, 0, 1); return "Color como de fábrica"; }
+        if (what != "pon" || k < 0 || k >= Sliders.Length) throw new DeckException("Orden desconocida");
+        var s = Sliders[k]; var now = Atem.Cam(cam, (int)s[1], (int)s[2]); if (now == null || now.Length <= (int)s[4]) throw new DeckException("La cámara no admite ese ajuste");
+        now[(int)s[4]] = Math.Max((double)s[5], Math.Min((double)s[6], F(q, "valor"))); Atem.SetCam(cam, (int)s[1], (int)s[2], (int)s[3], now); return null;
+    }
+}
+
+// 8. Croma del ATEM. Valor: número del Key.
+class ChromaTool : Tool
+{
+    public override string Name { get { return "Croma del ATEM"; } }
+    public override void Check(string v) { if (v.Length != 1 || v[0] < '1' || v[0] > '4') throw new DeckException("elige un Key del 1 al 4"); }
+    public override bool On(string v) { return v != "" && Atem.On("key:" + v); }
+    static readonly string[] New = { "Persona", "Fondo", "Borde", "Quitar reflejo verde", "Quitar brillo" }, Old = { "Tono", "Ganancia", "Recorte de luz", "Elevación" };
+    public override List<object> View(string v, string who)
+    {
+        var r = new List<object>(); int n = int.Parse(v); if (!Atem.Connected) { r.Add(Text(Atem.Status(), "ojo")); return r; }
+        var k = Atem.KeyerOf(n); if (k == null) { r.Add(Text("Este ATEM no tiene el Key " + n + ".", "ojo")); return r; }
+        if (k.Kind != 1) { r.Add(Text("El Key " + n + " no está preparado como croma.", "ojo")); r.Add(Row(Btn("Prepararlo como croma", k.On ? "seguro" : "va", "que", "tipo"))); return r; }
+        r.Add(Row(Btn(k.On ? "Quitar el croma" : "Poner el croma", k.On ? "si" : "va", "que", "ver"))); r.Add(Head("Cámara con el fondo verde"));
+        var all = Atem.Cameras(); for (int i = 0; i < all.Count; i += 4) r.Add(Row(all.Skip(i).Take(4).Select(x => Btn(x.Value, x.Key == k.Fill ? "si" : "", "que", "camara", "n", x.Key)).ToArray()));
+        if (k.Set != null) { r.Add(Head("Ajustes")); var names = k.Advanced ? New : Old; for (int i = 0; i < names.Length; i++) r.Add(Range("k" + i, names[i], k.Set[i] / 10.0, 0, !k.Advanced && i == 0 ? 359.9 : 100, .5, !k.Advanced && i == 0 ? "°" : " %", "que", "pon", "cual", i)); if (!k.Advanced) r.Add(Row(Btn("Margen estrecho", k.Set[4] == 1 ? "si" : "", "que", "margen"))); }
+        r.Add(Text("El color del fondo se elige en ATEM Software Control.", "")); return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"); int n = int.Parse(v), k = N(q, "cual"); var now = Atem.KeyerOf(n); if (now == null) throw new DeckException(Atem.Connected ? "Este ATEM no tiene ese Key" : Atem.Status());
+        if (what == "tipo") { Atem.KeyChroma(n); return "Preparado como croma"; }
+        if (now.Kind != 1) throw new DeckException("Ese Key no está preparado como croma");
+        if (what == "ver") Atem.Do("key:" + v); else if (what == "camara") Atem.KeyFill(n, N(q, "n")); else if (what == "margen") Atem.KeySet(n, 4, now.Set[4] == 1 ? 0 : 1);
+        else if (what == "pon") Atem.KeySet(n, k, (int)Math.Round(Math.Max(0, Math.Min(!now.Advanced && k == 0 ? 359.9 : 100, F(q, "valor"))) * 10));
+        else throw new DeckException("Orden desconocida"); return null;
+    }
+}
+
+// 9. Fotos guardadas en el ATEM.
+class StillsTool : Tool
+{
+    public override string Name { get { return "Fotos del ATEM"; } }
+    static int Source(int player) { return 3010 + player * 10; }
+    public override List<object> View(string v, string who)
+    {
+        var r = new List<object>(); if (!Atem.Connected) { r.Add(Text(Atem.Status(), "ojo")); return r; }
+        var all = Atem.Stills(); var from = Atem.Sources();
+        if (all.Count == 0) { r.Add(Text("El ATEM no tiene fotos guardadas. Se cargan con ATEM Software Control, en la pestaña Medios.", "ojo")); return r; }
+        foreach (var p in Atem.Players())
+        {
+            int s = Source(p.Key); r.Add(Head("Reproductor " + (p.Key + 1)));
+            if (from.Exists(x => x.Key == s)) r.Add(Row(Btn("Al aire", Atem.On("programa:" + s) ? "si" : "", "que", "aire", "n", p.Key), Btn("En previo", Atem.On("previo:" + s) ? "si" : "", "que", "previo", "n", p.Key)));
+            for (int i = 0; i < all.Count; i += 2) r.Add(Row(all.Skip(i).Take(2).Select(x => Btn(x.Value, x.Key == p.Value ? "si" : "", "que", "pon", "n", p.Key, "foto", x.Key)).ToArray()));
+        }
+        return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"); int n = N(q, "n"); if (n < 0 || n > 3) throw new DeckException("Orden desconocida");
+        if (what == "aire") Atem.Do("programa:" + Source(n)); else if (what == "previo") Atem.Do("previo:" + Source(n)); else if (what == "pon") Atem.PutStill(n, N(q, "foto")); else throw new DeckException("Orden desconocida"); return null;
+    }
+}
+
+// 10. Cámaras robotizadas con VISCA por red. Valor: "udp|tcp\ndirección\nposición\nposición…".
+class Ptz : Tool
+{
+    class Arm { public string Mode, Ip; public int Seq; public TcpClient Tcp; public DateTime Moved = DateTime.MaxValue; public readonly object Gate = new object(); }
+    static readonly Dictionary<string, Arm> arms = new Dictionary<string, Arm>(); static readonly HashSet<string> saving = new HashSet<string>(); static readonly Dictionary<string, int> speeds = new Dictionary<string, int>(); static bool watching;
+    public override string Name { get { return "Cámara robotizada"; } }
+    static string[] Read(string v)
+    {
+        var p = v.Split('\n'); if (p.Length < 2 || p[0] != "udp" && p[0] != "tcp") throw new DeckException("elige cómo se conecta la cámara");
+        if (p[1].Trim() == "") throw new DeckException("escribe la dirección de la cámara"); p[1] = Atem.Clean(p[1]);
+        if (p.Length > 18 || p.Skip(2).Any(x => x.Trim() == "" || x.Length > 24)) throw new DeckException("puede haber 16 posiciones con nombres de 24 letras como mucho"); return p;
+    }
+    public override void Check(string v) { Read(v); }
+    static Arm Of(string[] p) { lock (arms) { Arm a; string k = p[0] + p[1]; if (!arms.TryGetValue(k, out a)) arms[k] = a = new Arm { Mode = p[0], Ip = p[1] }; return a; } }
+    static void Send(Arm a, params byte[] m)
+    {
+        lock (a.Gate) try
+        {
+            if (a.Mode == "udp")
+            {
+                var b = new byte[8 + m.Length]; b[0] = 1; b[3] = (byte)m.Length; a.Seq++; b[4] = (byte)(a.Seq >> 24); b[5] = (byte)(a.Seq >> 16); b[6] = (byte)(a.Seq >> 8); b[7] = (byte)a.Seq; m.CopyTo(b, 8);
+                using (var u = new UdpClient()) u.Send(b, b.Length, a.Ip, 52381); return;
+            }
+            for (int i = 0; ; i++) try
+            {
+                if (a.Tcp == null) { var c = new TcpClient { NoDelay = true, SendTimeout = 1500 }; if (!c.ConnectAsync(a.Ip, 5678).Wait(1500)) { c.Close(); throw new IOException(); } a.Tcp = c; }
+                var s = a.Tcp.GetStream(); var old = new byte[256]; while (s.DataAvailable) s.Read(old, 0, old.Length); s.Write(m, 0, m.Length); return;
+            }
+            catch (Exception) { if (a.Tcp != null) a.Tcp.Close(); a.Tcp = null; if (i > 0) throw; }
+        }
+        catch (Exception) { throw new DeckException("La cámara no responde en " + a.Ip); }
+    }
+    static void Halt(Arm a) { a.Moved = DateTime.MaxValue; Send(a, 0x81, 1, 6, 1, 1, 1, 3, 3, 0xff); Send(a, 0x81, 1, 4, 7, 0, 0xff); }
+    // Si el teléfono se corta con un botón pulsado, la cámara no se queda girando.
+    static void Watch()
+    {
+        lock (arms) { if (watching) return; watching = true; }
+        new Thread(delegate() { while (true) { Thread.Sleep(200); List<Arm> l; lock (arms) l = arms.Values.ToList(); foreach (var a in l) if (a.Moved != DateTime.MaxValue && (DateTime.UtcNow - a.Moved).TotalSeconds > 1.2) try { Halt(a); } catch (DeckException) { } } }) { IsBackground = true }.Start();
+    }
+    static int Speed(string who) { int s; lock (arms) return speeds.TryGetValue(who, out s) ? s : 5; }
+    public override List<object> View(string v, string who)
+    {
+        var p = Read(v); var r = new List<object>(); bool keep; lock (arms) keep = saving.Contains(who);
+        if (keep) r.Add(Text("Toca la posición que quieres cambiar por la de ahora.", "ojo"));
+        for (int i = 2; i < p.Length; i += 2) r.Add(Row(p.Skip(i).Take(2).Select((x, j) => Btn(x, keep ? "seguro" : "", "que", "va", "n", i - 2 + j)).ToArray()));
+        if (p.Length > 2) r.Add(Row(Btn(keep ? "Cancelar" : "Guardar una posición", keep ? "si" : "", "que", "guardar"))); r.Add(Head("Mover")); r.Add(Pad());
+        r.Add(Range("vel", "Velocidad", Speed(who), 1, 10, 1, "", "que", "velocidad")); r.Add(Row(Btn("Volver al centro", "", "que", "centro"))); return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        var p = Read(v); var a = Of(p); string what = Q(q, "que"); int n = N(q, "n"), s = Speed(who);
+        if (what == "guardar") { lock (arms) if (!saving.Remove(who)) saving.Add(who); return null; }
+        if (what == "velocidad") { lock (arms) speeds[who] = (int)Math.Max(1, Math.Min(10, F(q, "valor"))); return null; }
+        if (what == "centro") { Send(a, 0x81, 1, 6, 4, 0xff); return null; }
+        if (what == "para") { Halt(a); return null; }
+        if (what == "va")
+        {
+            if (n < 0 || n + 2 >= p.Length) throw new DeckException("Esa posición no existe"); bool keep; lock (arms) keep = saving.Remove(who);
+            Send(a, 0x81, 1, 4, 0x3f, (byte)(keep ? 1 : 2), (byte)(n + 1), 0xff); return keep ? "«" + p[n + 2] + "» guardada" : null;
+        }
+        if (what == "mueve")
+        {
+            int x = Math.Sign(F(q, "x")), y = Math.Sign(F(q, "y")), z = Math.Sign(F(q, "z")); Watch(); a.Moved = DateTime.UtcNow;
+            if (z != 0) Send(a, 0x81, 1, 4, 7, (byte)((z > 0 ? 0x20 : 0x30) | Math.Min(7, s * 7 / 10)), 0xff);
+            else Send(a, 0x81, 1, 6, 1, (byte)Math.Max(1, s * 24 / 10), (byte)Math.Max(1, s * 2), (byte)(x < 0 ? 1 : x > 0 ? 2 : 3), (byte)(y > 0 ? 1 : y < 0 ? 2 : 3), 0xff);
+            return null;
+        }
+        throw new DeckException("Orden desconocida");
+    }
+}
+
+// 11. Mensajes escritos del equipo: a todos, a dirección o a una persona.
+class TeamChat : Tool
+{
+    class Msg { public int N; public string From, Name, To, ToName, Text, At; }
+    static readonly object gate = new object(); static readonly List<Msg> list = new List<Msg>(); static readonly Dictionary<string, string> to = new Dictionary<string, string>(); static int n;
+    public override string Name { get { return "Mensajes del equipo"; } }
+    static string NameOf(string who) { return Crew.Called(who); }
+    static bool Sees(Msg m, string who) { return m.To == "" || m.From == who || m.To == who || m.To == "dir" && Phones.Leads(who); }
+    public override List<object> View(string v, string who)
+    {
+        var r = new List<object>(); string now; lock (gate) if (!to.TryGetValue(who, out now)) now = "";
+        var all = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("", "Todos"), new KeyValuePair<string, string>("dir", "Dirección") }; all.AddRange(Crew.People(who));
+        if (!all.Exists(x => x.Key == now)) now = ""; r.Add(Head("Para")); for (int i = 0; i < all.Count; i += 3) r.Add(Row(all.Skip(i).Take(3).Select(x => Btn(x.Value, x.Key == now ? "si" : "", "que", "para", "a", x.Key)).ToArray()));
+        r.Add(Field("texto", "Mensaje", "", 200, "Enviar", "que", "manda", "a", now)); r.Add(Head("Últimos mensajes"));
+        lock (gate) { var mine = list.Where(m => Sees(m, who)).Reverse().Take(40).ToList(); if (mine.Count == 0) r.Add(Text("Todavía no hay ninguno.", "")); foreach (var m in mine) r.Add(Item(m.Text, (m.From == who ? "Tú" : m.Name) + (m.To == "" ? "" : " → " + (m.To == who ? "ti" : m.ToName)) + ", " + m.At, m.From == who ? "hecho" : "")); }
+        return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"), a = Q(q, "a"), text = One(Q(q, "texto"), 200);
+        string name = a == "" ? "Todos" : a == "dir" ? "Dirección" : Crew.People("").Where(x => x.Key == a).Select(x => x.Value).FirstOrDefault();
+        if (name == null) throw new DeckException("Esa persona ya no está conectada");
+        if (what == "para") { lock (gate) to[who] = a; return null; }
+        if (what != "manda") throw new DeckException("Orden desconocida"); if (text == "") throw new DeckException("Escribe el mensaje"); string from = NameOf(who);
+        lock (gate) { list.Add(new Msg { N = ++n, From = who, Name = from, To = a == "" || a == "dir" ? a : Crew.KeyOf(a), ToName = name, Text = text, At = DateTime.Now.ToString("HH:mm") }); if (list.Count > 200) list.RemoveAt(0); }
+        return "Enviado";
+    }
+    // El último que le ha llegado a un teléfono, para avisarle en el puesto o en el intercom.
+    public static object Last(string who) { lock (gate) { var m = list.LastOrDefault(x => x.From != who && Sees(x, who)); return m == null ? null : new Dictionary<string, object> { { "n", m.N }, { "quien", m.Name }, { "texto", m.Text } }; } }
+}
+
+// 12. Lista de comprobación que comparte todo el equipo. Valor: un punto por línea.
+class CheckTool : Tool
+{
+    static readonly object gate = new object();
+    public override string Name { get { return "Lista de comprobación"; } }
+    static string[] Read(string v) { var l = v.Split('\n').Select(x => x.Trim()).Where(x => x != "").ToArray(); if (l.Length == 0) throw new DeckException("escribe los puntos de la lista"); if (l.Length > 60 || l.Any(x => x.Length > 100)) throw new DeckException("la lista puede tener 60 puntos de 100 letras como mucho"); return l; }
+    public override void Check(string v) { Read(v); }
+    static string K(string v) { return "lista-" + Program.Hash(v); }
+    public override bool On(string v) { try { var l = Read(v); var d = Store.Get(K(v)); return l.All(x => d.ContainsKey(x)); } catch (DeckException) { return false; } }
+    public override List<object> View(string v, string who)
+    {
+        var l = Read(v); var d = Store.Get(K(v)); var r = new List<object>(); int n = l.Count(x => d.ContainsKey(x));
+        r.Add(Bar(n == l.Length ? "Todo listo" : "Hecho: " + n + " de " + l.Length, n * 100 / l.Length, ""));
+        foreach (string x in l) r.Add(Item(x, Json.Str(d, x), d.ContainsKey(x) ? "hecho" : "", Btn(d.ContainsKey(x) ? "Hecho" : "Marcar", d.ContainsKey(x) ? "si" : "", "que", "marca", "cual", x, "si", !d.ContainsKey(x))));
+        if (n > 0) r.Add(Row(Btn("Empezar de nuevo", "seguro", "que", "cero"))); return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"), x = Q(q, "cual"); if (what == "cero") { Store.Set(K(v), null); return null; }
+        if (what != "marca" || Array.IndexOf(Read(v), x) < 0) throw new DeckException("Orden desconocida"); string name = Crew.Called(who);
+        lock (gate) { var d = Store.Get(K(v)); if (Q(q, "si") == "True") d[x] = name + ", " + DateTime.Now.ToString("HH:mm"); else d.Remove(x); Store.Set(K(v), d); } return null;
+    }
+}
+
+// 13. Plan de planos. Valor: una línea por plano, "cámara|qué se ve". Cada puesto ve el suyo y cuántos faltan para el siguiente.
+class Shots : Tool
+{
+    static readonly object gate = new object(); static string of = ""; static List<string[]> plan; static int at = -1;
+    public override string Name { get { return "Plan de planos"; } }
+    static List<string[]> Read(string v)
+    {
+        var l = v.Split('\n').Where(x => x.Trim() != "").Select(x => x.Split(new[] { '|' }, 2)).ToList(); if (l.Count == 0) throw new DeckException("escribe al menos un plano");
+        if (l.Count > 200 || l.Any(x => x.Length != 2 || x[0].Trim() == "" || x[0].Length > 40 || x[1].Trim() == "" || x[1].Length > 100)) throw new DeckException("cada plano necesita una cámara y una descripción de 100 letras como mucho"); foreach (var x in l) { x[0] = x[0].Trim(); x[1] = x[1].Trim(); } return l;
+    }
+    public override void Check(string v) { Read(v); }
+    public override bool On(string v) { lock (gate) return at >= 0 && of == v; }
+    static string Cam(string c) { int n; return int.TryParse(c, out n) ? "Cámara " + n : c; }
+    public override List<object> View(string v, string who)
+    {
+        var l = Read(v); var r = new List<object>(); int now; lock (gate) now = of == v ? at : -1;
+        r.Add(Text(now < 0 ? "Sin empezar" : l[now][1], "grande2")); r.Add(Text(now < 0 ? l.Count + " planos" : Cam(l[now][0]) + ". Plano " + (now + 1) + " de " + l.Count, "centro"));
+        r.Add(Row(now < 0 ? Btn("Empezar", "va", "que", "ir", "n", 0) : now + 1 < l.Count ? Btn("Siguiente plano", "va", "que", "ir", "n", now + 1) : Btn("Es el último", "off")));
+        if (now >= 0) r.Add(Row(Btn("Anterior", now > 0 ? "" : "off", "que", "ir", "n", now - 1), Btn("Terminar", "seguro", "que", "fin")));
+        for (int i = 0; i < l.Count; i++) r.Add(Item((i + 1) + ". " + l[i][1], Cam(l[i][0]), i == now ? "aire" : i < now ? "hecho" : "", Btn("Ir", "", "que", "ir", "n", i))); return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"); int n = N(q, "n"); var l = Read(v);
+        lock (gate) { if (what == "fin") at = -1; else if (what == "ir" && n >= 0 && n < l.Count) { of = v; plan = l; at = n; } else throw new DeckException("Orden desconocida"); } return null;
+    }
+    public static object For(string cam, string name)
+    {
+        lock (gate)
+        {
+            if (at < 0 || cam == "" || cam == "equipo") return null; Func<string[], bool> mine = x => x[0] == cam || "obs:" + x[0] == cam || string.Equals(x[0], name, StringComparison.OrdinalIgnoreCase);
+            int next = plan.FindIndex(at + 1, x => mine(x)); return new Dictionary<string, object> { { "ahora", mine(plan[at]) ? plan[at][1] : "" }, { "sigue", next < 0 ? "" : plan[next][1] }, { "faltan", next < 0 ? -1 : next - at } };
+        }
+    }
+}
+
+// 15. Grabación del intercom, para repasar después. Se ve en todos los puestos mientras graba.
+class Tape : Tool
+{
+    const int Rate = 24000; static readonly object gate = new object(); static FileStream file; static string name = ""; static DateTime began; static long done; static readonly Dictionary<int, Queue<short>> parts = new Dictionary<int, Queue<short>>();
+    public override string Name { get { return "Grabar el intercom"; } }
+    public static bool Now { get { lock (gate) return file != null; } }
+    public override bool On(string v) { return Now; }
+    static string Folder { get {
+#if PRUEBA
+        return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "intercom");
+#else
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "MiDeck intercom");
+#endif
+    } }
+    public override string Press(string v)
+    {
+        lock (gate)
+        {
+            if (file != null) { End(); return "Intercom guardado en Música, carpeta «MiDeck intercom»"; }
+            try { Directory.CreateDirectory(Folder); name = "Intercom " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".wav"; file = new FileStream(Path.Combine(Folder, name), FileMode.CreateNew, FileAccess.Write, FileShare.Read); file.Write(new byte[44], 0, 44); }
+            catch (Exception) { if (file != null) file.Close(); file = null; throw new DeckException("No se puede guardar la grabación en la carpeta Música"); }
+            began = DateTime.UtcNow; done = 0; parts.Clear(); var mine = file; new Thread(delegate() { Loop(mine); }) { IsBackground = true }.Start();
+        }
+        return "Grabando el intercom. Todos los puestos lo ven";
+    }
+    public static void Feed(int id, byte[] pcm)
+    {
+        lock (gate)
+        {
+            if (file == null) return; Queue<short> q; if (!parts.TryGetValue(id, out q)) parts[id] = q = new Queue<short>(); if (q.Count > Rate) return; // si se acumula más de un segundo, no se junta más
+            for (int i = 0; i + 1 < pcm.Length; i += 2) q.Enqueue(BitConverter.ToInt16(pcm, i));
+        }
+    }
+    // Junta las voces con un cuarto de segundo de margen, para que los trozos que llegan tarde quepan en su sitio.
+    static void Mix(double late)
+    {
+        long want = (long)(((DateTime.UtcNow - began).TotalSeconds - late) * Rate); int n = (int)Math.Min(want - done, Rate * 5); if (n <= 0) return; var b = new byte[n * 2];
+        for (int i = 0; i < n; i++) { int s = 0; foreach (var q in parts.Values) if (q.Count > 0) s += q.Dequeue(); short v = (short)Math.Max(-32768, Math.Min(32767, s)); b[i * 2] = (byte)v; b[i * 2 + 1] = (byte)(v >> 8); }
+        file.Write(b, 0, b.Length); done += n;
+    }
+    static void Loop(FileStream mine)
+    {
+        while (true) { Thread.Sleep(100); lock (gate) { if (file != mine) return; try { Mix(.25); if (done > (long)Rate * 3600 * 10) { End(); return; } } catch (IOException e) { Program.Log("Grabación del intercom: " + e.Message); Macros.Tell("La grabación del intercom se ha parado: no se puede escribir en el disco"); End(); return; } } }
+    }
+    static void End()
+    {
+        try
+        {
+            try { Mix(0); } catch (IOException) { } long size = done * 2; file.Position = 0; var w = new BinaryWriter(file);
+            w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write((int)(36 + size)); w.Write(Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16); w.Write(Encoding.ASCII.GetBytes("data")); w.Write((int)size); w.Flush();
+        }
+        catch (IOException) { } file.Close(); file = null;
+    }
+    public static void Finish() { lock (gate) if (file != null) End(); }
+}
+
+// 16. Retardo del sonido de cada fuente de OBS, para que la voz vaya con la imagen.
+class Delays : Tool
+{
+    public override string Name { get { return "Voz e imagen"; } }
+    protected override int Every { get { return 2000; } }
+    public override List<object> View(string v, string who)
+    {
+        var r = new List<object>(); if (!Program.Obs.Connected) { r.Add(Text("OBS no está conectado", "ojo")); return r; }
+        r.Add(Text("Si la voz se oye antes de que se muevan los labios, súbelo. Si se oye después, bájalo.", ""));
+        foreach (string n in Program.Obs.Sounds())
+        {
+            int ms = Now(n); r.Add(Head(n + ": " + ms + " ms"));
+            r.Add(Row(Btn("−50", "", "que", "mas", "cual", n, "n", -50), Btn("−10", "", "que", "mas", "cual", n, "n", -10), Btn("0", ms == 0 ? "si" : "", "que", "cero", "cual", n), Btn("+10", "", "que", "mas", "cual", n, "n", 10), Btn("+50", "", "que", "mas", "cual", n, "n", 50)));
+        }
+        return r;
+    }
+    static int Now(string n) { double ms; double.TryParse(Json.Str(Program.Obs.Call("GetInputAudioSyncOffset", true, "inputName", n), "inputAudioSyncOffset"), out ms); return (int)Math.Round(ms); }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"), n = Q(q, "cual"); if (what != "mas" && what != "cero") throw new DeckException("Orden desconocida"); int by = 0; if (what == "mas" && !int.TryParse(Q(q, "n"), out by)) throw new DeckException("Falta el valor");
+        Program.Obs.Call("SetInputAudioSyncOffset", false, "inputName", n, "inputAudioSyncOffset", what == "cero" ? 0 : Math.Max(-950, Math.Min(5000, Now(n) + by))); return null;
+    }
+}
+
+// 17. La música baja sola cuando alguien habla. Lo hace OBS con un compresor suyo, así que no gasta nada en MiDeck. Valor: "voz\nmúsica\nfuerza".
+class Duck : Tool
+{
+    const string FilterName = "MiDeck: baja con la voz";
+    public override string Name { get { return "Bajar la música al hablar"; } }
+    public override bool Quick { get { return true; } }
+    static string[] Read(string v) { var p = v.Split('\n'); if (p.Length != 3 || p[0] == "" || p[1] == "") throw new DeckException("elige la voz y la música de OBS"); if (p[0] == p[1]) throw new DeckException("la voz y la música tienen que ser fuentes distintas"); if (p[2] != "1" && p[2] != "2" && p[2] != "3") throw new DeckException("elige cuánto baja la música"); return p; }
+    public override void Check(string v) { Read(v); }
+    public static string Filter(string v) { var p = v.Split('\n'); return "filtro:" + (p.Length > 1 ? p[1] : "") + " \u2192 " + FilterName; }
+    public override bool On(string v) { return Program.Obs.IsActive(Filter(v)); }
+    public override string Press(string v)
+    {
+        var p = Read(v); int k = int.Parse(p[2]) - 1; var obs = Program.Obs; var old = obs.Call("GetSourceFilter", true, "sourceName", p[1], "filterName", FilterName);
+        var set = new Dictionary<string, object> { { "sidechain_source", p[0] }, { "ratio", new[] { 3.0, 6.0, 14.0 }[k] }, { "threshold", new[] { -30.0, -36.0, -42.0 }[k] }, { "attack_time", 30 }, { "release_time", 700 }, { "output_gain", 0.0 } };
+        if (old == null) { obs.Call("CreateSourceFilter", false, "sourceName", p[1], "filterName", FilterName, "filterKind", "compressor_filter", "filterSettings", set); return "La música bajará al hablar"; }
+        bool on = Json.Str(old, "filterEnabled") != "True"; if (on) obs.Call("SetSourceFilterSettings", false, "sourceName", p[1], "filterName", FilterName, "filterSettings", set);
+        obs.Call("SetSourceFilterEnabled", false, "sourceName", p[1], "filterName", FilterName, "filterEnabled", on); return on ? "La música bajará al hablar" : "La música ya no baja sola";
+    }
+}
+
+// 19. Perfiles: juegos completos de botones. El que se deja se guarda entero en la carpeta «perfiles». Valor: nombre.
+class Profiles : Tool
+{
+    static readonly string Dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "perfiles"); static readonly string[] Parts = { "paginas", "automaticas", "graficos", "marca" };
+    public override string Name { get { return "Cambiar de perfil"; } }
+    static void Good(string n) { if (!System.Text.RegularExpressions.Regex.IsMatch(n, "^[\\p{L}\\p{N}][\\p{L}\\p{N} _-]{0,23}\\z") || n.EndsWith(" ") || System.Text.RegularExpressions.Regex.IsMatch(n, "^(con|prn|aux|nul|com\\d|lpt\\d)\\z", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) throw new DeckException("el nombre del perfil puede tener 24 letras, números o espacios"); }
+    static string FileOf(string n) { Good(n); return Path.Combine(Dir, n + ".json"); }
+    public static string Current { get { string n = Json.Str(Program.Config, "perfil"); return n == "" ? "Principal" : n; } }
+    public override void Check(string v) { if (v == "") throw new DeckException("elige un perfil"); Good(v); }
+    public override bool On(string v) { return v == Current; }
+    public static List<string> List()
+    {
+        var l = Directory.Exists(Dir) ? Directory.GetFiles(Dir, "*.json").Select(f => Path.GetFileNameWithoutExtension(f)).ToList() : new List<string>();
+        if (!l.Exists(x => string.Equals(x, Current, StringComparison.OrdinalIgnoreCase))) l.Add(Current); l.Sort(StringComparer.CurrentCultureIgnoreCase); return l;
+    }
+    // Textos de los perfiles guardados: los sonidos, las imágenes y los contadores que usan no se borran.
+    public static IEnumerable<string> Texts() { if (!Directory.Exists(Dir)) yield break; foreach (string f in Directory.GetFiles(Dir, "*.json")) { string t = ""; try { t = File.ReadAllText(f, Encoding.UTF8); } catch (IOException) { } yield return t; } }
+    static void Write(string file, Dictionary<string, object> d) { Directory.CreateDirectory(Dir); string tmp = file + ".tmp"; File.WriteAllText(tmp, Json.Write(d), new UTF8Encoding(false)); if (File.Exists(file)) File.Replace(tmp, file, null); else File.Move(tmp, file); }
+    static Dictionary<string, object> Pick(Dictionary<string, object> c) { var d = new Dictionary<string, object>(); foreach (string k in Parts) if (c.ContainsKey(k)) d[k] = c[k]; return d; }
+    public static void Use(string name)
+    {
+        string to = FileOf(name); if (string.Equals(name, Current, StringComparison.OrdinalIgnoreCase)) return; if (!File.Exists(to)) throw new DeckException("El perfil «" + name + "» ya no existe");
+        Dictionary<string, object> next; try { next = Json.Parse(File.ReadAllText(to, Encoding.UTF8)); } catch (Exception) { throw new DeckException("El perfil «" + name + "» no se puede leer"); }
+        Program.Change(c => { Write(FileOf(Current), Pick(c)); foreach (string k in Parts) c.Remove(k); foreach (string k in Parts) if (next.ContainsKey(k)) c[k] = next[k]; c["perfil"] = Path.GetFileNameWithoutExtension(to); });
+    }
+    // El nuevo empieza como copia del actual, o con una sola página vacía. No cambia a él.
+    public static void New(string name, bool copy)
+    {
+        name = name.Trim(); string f = FileOf(name); if (List().Exists(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase))) throw new DeckException("Ya hay un perfil con ese nombre"); if (List().Count >= 20) throw new DeckException("Puede haber 20 perfiles como mucho");
+        Write(f, copy ? Pick(Program.Config) : new Dictionary<string, object> { { "paginas", new object[] { new Dictionary<string, object> { { "nombre", "General" }, { "botones", new object[] { new Dictionary<string, object> { { "texto", "Volver" }, { "icono", "atras" }, { "color", "#4da3ff" }, { "tipo", "perfil" }, { "valor", Current } } } } } } } });
+    }
+    public static void Remove(string name) { if (string.Equals(name, Current, StringComparison.OrdinalIgnoreCase)) throw new DeckException("No se puede eliminar el perfil que estás usando"); string f = FileOf(name); if (!File.Exists(f)) return; string old = f + ".borrado"; File.Delete(old); File.Move(f, old); }
+    public override string Press(string v) { if (v == Current) return "Ya estás en «" + v + "»"; Use(v); return "Perfil «" + v + "»"; }
+}
+
+// 20. Buscador de programas y archivos del PC. Solo mira los programas instalados y las carpetas personales, y nunca abre desde el teléfono un archivo que ejecute algo.
+class Finder : Tool
+{
+    class Hit { public string Name, Where, Path, Id, Plain; public bool App; public DateTime Date; }
+    static readonly object gate = new object(); static List<Hit> index; static DateTime built; static bool busy; static readonly Dictionary<string, string> asked = new Dictionary<string, string>();
+    static readonly HashSet<string> Never = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".exe", ".com", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".msi", ".msp", ".scr", ".reg", ".hta", ".cpl", ".msc", ".jar", ".pif", ".lnk", ".url", ".application", ".appref-ms", ".chm", ".inf", ".dll", ".sys", ".iso", ".img", ".vhd", ".vhdx", ".py", ".pyw", ".rdp", ".settingcontent-ms", ".tmp", ".ini" };
+    public static volatile string Opened = "";
+    public override string Name { get { return "Buscar en el PC"; } }
+    static string Plain(string s) { var b = new StringBuilder(); foreach (char c in s.Normalize(NormalizationForm.FormD)) if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark) b.Append(char.ToLowerInvariant(c)); return b.ToString(); }
+    static void Build()
+    {
+        lock (gate) { if (busy || index != null && (DateTime.UtcNow - built).TotalMinutes < 5) return; busy = true; }
+        new Thread(delegate()
+        {
+            var l = new List<Hit>();
+            try
+            {
+#if PRUEBA
+                var roots = new[] { System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "buscar") };
+#else
+                foreach (Dictionary<string, object> a in Apps.List()) l.Add(Make(Json.Str(a, "nombre"), "Programa", Json.Str(a, "valor"), true, DateTime.MaxValue));
+                string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                var roots = new[] { Environment.GetFolderPath(Environment.SpecialFolder.Desktop), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), System.IO.Path.Combine(home, "Downloads"), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) };
+#endif
+                foreach (string root in roots.Distinct(StringComparer.OrdinalIgnoreCase)) if (root != "" && Directory.Exists(root)) Walk(root, System.IO.Path.GetFileName(root), 0, l);
+            }
+            catch (Exception e) { Program.Log("Buscador: " + e.Message); }
+            lock (gate) { index = l; built = DateTime.UtcNow; busy = false; }
+        }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
+    }
+    static Hit Make(string name, string where, string path, bool app, DateTime date) { return new Hit { Name = name, Where = where, Path = path, App = app, Date = date, Id = Program.Hash(path), Plain = Plain(name) }; }
+    static void Walk(string dir, string shown, int deep, List<Hit> l)
+    {
+        if (deep > 8 || l.Count > 60000) return; FileSystemInfo[] all; try { all = new DirectoryInfo(dir).GetFileSystemInfos(); } catch (Exception) { return; }
+        foreach (var f in all)
+        {
+            if ((f.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || f.Name.StartsWith(".")) continue; bool folder = (f.Attributes & FileAttributes.Directory) != 0;
+            if (folder) { if ((f.Attributes & FileAttributes.ReparsePoint) != 0 || f.Name == "node_modules") continue; l.Add(Make(f.Name, "Carpeta en " + shown, f.FullName, false, f.LastWriteTimeUtc)); Walk(f.FullName, shown + " › " + f.Name, deep + 1, l); }
+            else if (!Never.Contains(f.Extension)) l.Add(Make(f.Name, shown, f.FullName, false, f.LastWriteTimeUtc));
+        }
+    }
+    static List<Hit> Search(string what)
+    {
+        var w = Plain(what).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); if (w.Length == 0) return new List<Hit>(); List<Hit> l; lock (gate) l = index; if (l == null) return new List<Hit>();
+        return l.Where(h => w.All(x => h.Plain.Contains(x))).OrderByDescending(h => h.Plain.StartsWith(w[0])).ThenByDescending(h => h.App).ThenByDescending(h => h.Date).Take(30).ToList();
+    }
+    public override List<object> View(string v, string who)
+    {
+        Build(); var r = new List<object>(); string what; bool ready; lock (gate) { asked.TryGetValue(who, out what); ready = index != null; } what = what ?? "";
+        r.Add(Field("texto", "Qué buscas", what, 60, "Buscar", "que", "busca")); if (!ready) r.Add(Text("Preparando la lista de archivos…", "ojo"));
+        if (what == "") { r.Add(Text("Busca en tus programas y en Escritorio, Documentos, Descargas, Vídeos, Música e Imágenes. Lo que toques se abre en el PC.", "")); return r; }
+        var l = Search(what); if (ready && l.Count == 0) r.Add(Text("No hay nada con ese nombre.", "")); foreach (var h in l) r.Add(Item(h.Name, h.Where, "", Btn("Abrir", "", "que", "abre", "cual", h.Id))); return r;
+    }
+    public override string Do(string v, Dictionary<string, object> q, string who)
+    {
+        string what = Q(q, "que"); if (what == "busca") { lock (gate) { asked[who] = One(Q(q, "texto"), 60); if (asked.Count > 200) asked.Clear(); } return null; }
+        if (what != "abre") throw new DeckException("Orden desconocida"); List<Hit> l; lock (gate) l = index; string id = Q(q, "cual"); var h = l == null ? null : l.Find(x => x.Id == id); if (h == null) throw new DeckException("Ese archivo ya no está. Búscalo otra vez");
+#if PRUEBA
+        File.WriteAllText(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "abierto.txt"), h.Path);
+#else
+        try { using (Process.Start(new ProcessStartInfo(h.Path) { UseShellExecute = true })) { } } catch (Exception) { throw new DeckException("No se pudo abrir «" + h.Name + "»"); }
+#endif
+        return "Abierto en el PC: " + h.Name;
+    }
+}
+
+// MiDeck en inglés. Las páginas se traducen aquí antes de enviarlas, así el teléfono no tiene que hacer nada.
+// ingles.txt lleva en cada línea el texto en español y en inglés, separados por un tabulador, tal como están escritos en el código.
+static class Lang
+{
+    static readonly object gate = new object(); static Dictionary<string, string> raw, live; static KeyValuePair<string, string>[] parts;
+    static readonly Dictionary<string, string> known = new Dictionary<string, string>();
+    static readonly RX.Regex Label = new RX.Regex(@"^([^|]+)(\|[a-z]+\|.*)$", RX.RegexOptions.Singleline), Between = new RX.Regex(@"(^|>)([^<>]+)(?=<|$)"), Attr = new RX.Regex("((?:placeholder|title|aria-label|alt)=)([\"'])(.*?)\\2"), Space = new RX.Regex(@"\s+"), Several = new RX.Regex(@"\p{L}+[^\p{L}]+\p{L}");
+    // La página que ve el público y los gráficos de OBS van en el idioma elegido en el editor.
+    public static bool Pc { get { return Json.Str(Store.Get("idioma"), "ingles") == "True"; } }
+    public static void Choose(bool english) { if (Pc != english) Store.Set("idioma", new Dictionary<string, object> { { "ingles", english } }); }
+
+    static void Load()
+    {
+        lock (gate)
+        {
+            if (raw != null) return;
+            var a = new Dictionary<string, string>(); var b = new Dictionary<string, string>();
+            using (var s = typeof(Lang).Assembly.GetManifestResourceStream("ingles.txt"))
+                if (s != null) using (var r = new StreamReader(s, Encoding.UTF8))
+                    for (string l; (l = r.ReadLine()) != null;) { int t = l.IndexOf('\t'); if (t < 1) continue; if (l[0] == '@') { b[Plain(l.Substring(1, t - 1))] = Plain(l.Substring(t + 1)); continue; } a[l.Substring(0, t)] = l.Substring(t + 1); b[Plain(l.Substring(0, t))] = Plain(l.Substring(t + 1)); } // con @ delante, solo en los mensajes del PC
+            parts = b.Where(x => x.Key.Length > 3).OrderByDescending(x => x.Key.Length).ToArray(); live = b; raw = a;
+        }
+    }
+    static string Plain(string s) { return s.Replace("\\n", "\n").Replace("\\\"", "\"").Replace("\\\\", "\\"); }
+
+    // Un texto del código, con sus espacios de los lados. null si no hay traducción.
+    static string Find(string s)
+    {
+        string t = s.Trim(); if (t == "") return null; string v;
+        if (raw.TryGetValue(t, out v)) return s.Substring(0, s.IndexOf(t, StringComparison.Ordinal)) + v + s.Substring(s.IndexOf(t, StringComparison.Ordinal) + t.Length);
+        var m = Label.Match(s); if (!m.Success) return null;
+        string tail = m.Groups[2].Value, name = Find(m.Groups[1].Value); int k = tail.IndexOf("|mensaje:", StringComparison.Ordinal);
+        if (k >= 0) { string say = Find(tail.Substring(k + 9)); if (say != null) tail = tail.Substring(0, k + 9) + say; }
+        return name == null && tail == m.Groups[2].Value ? null : (name ?? m.Groups[1].Value) + tail;
+    }
+    static string Literal(string s, char quote)
+    {
+        string v = s.IndexOf('<') < 0 ? Find(s) : Marks(s); if (v == null) return s;
+        return quote == '\'' ? RX.Regex.Replace(v, @"(?<!\\)'", "\\'") : quote == '"' ? RX.Regex.Replace(v, "(?<!\\\\)\"", "\\\"") : v;
+    }
+    static string Marks(string s)
+    {
+        s = Attr.Replace(s, m => { string v = Find(m.Groups[3].Value); return v == null ? m.Value : m.Groups[1].Value + m.Groups[2].Value + v.Replace("'", m.Groups[2].Value == "'" ? "&#39;" : "'") + m.Groups[2].Value; });
+        return Between.Replace(s, m => { string t = m.Groups[2].Value, v = Find(t) ?? Find(Space.Replace(t, " ")); return v == null ? m.Value : m.Groups[1].Value + v; });
+    }
+
+    public static string Page(string html)
+    {
+        Load(); var o = new StringBuilder(html.Length + 4096); int at = 0;
+        while (at < html.Length)
+        {
+            int a = html.IndexOf("<script>", at, StringComparison.Ordinal), c = html.IndexOf("<style", at, StringComparison.Ordinal);
+            if (c >= 0 && (a < 0 || c < a)) { int e = html.IndexOf("</style>", c, StringComparison.Ordinal) + 8; o.Append(Marks(html.Substring(at, c - at))).Append(html, c, e - c); at = e; continue; }
+            if (a < 0) { o.Append(Marks(html.Substring(at))); break; }
+            int z = html.IndexOf("</script>", a, StringComparison.Ordinal); if (z < 0) z = html.Length;
+            o.Append(Marks(html.Substring(at, a - at))).Append("<script>").Append(Script(html.Substring(a + 8, z - a - 8))); at = z;
+        }
+        return o.Replace("lang=\"es\"", "lang=\"en\"").Replace("lang='es'", "lang='en'").ToString();
+    }
+
+    // Recorre el código sin confundir textos, comentarios y expresiones regulares. Una línea con /*=*/ se deja como está.
+    public static string Script(string js)
+    {
+        Load(); var o = new StringBuilder(js.Length + 4096); int i = 0, n = js.Length; var open = new Stack<int>();
+        while (i < n)
+        {
+            char c = js[i], d = i + 1 < n ? js[i + 1] : ' '; int j = i + 1;
+            if (c == '/' && d == '/') { while (j < n && js[j] != '\n') j++; }
+            else if (c == '/' && d == '*')
+            {
+                j = js.IndexOf("*/", i + 2, StringComparison.Ordinal) + 2;
+                if (j - i == 5 && js[i + 2] == '=') while (j < n && js[j] != '\n') j++;
+            }
+            else if (c == '/' && Starts(js, i)) { for (bool set = false; j < n && (js[j] != '/' || set) && js[j] != '\n'; j++) if (js[j] == '\\') j++; else if (js[j] == '[') set = true; else if (js[j] == ']') set = false; j++; }
+            else if (c == '\'' || c == '"')
+            {
+                while (js[j] != c) { if (js[j] == '\\') j++; j++; }
+                string s = js.Substring(i + 1, j - i - 1); o.Append(c).Append(s == "es" ? "en" : Literal(s, c)).Append(c); i = j + 1; continue;
+            }
+            else if (c == '`' || (c == '}' && open.Count > 0 && open.Peek() == 0))
+            {
+                if (c == '}') open.Pop();
+                while (js[j] != '`' && !(js[j] == '$' && js[j + 1] == '{')) { if (js[j] == '\\') j++; j++; }
+                o.Append(c).Append(Literal(js.Substring(i + 1, j - i - 1), '`')); if (js[j] == '`') { o.Append('`'); i = j + 1; } else { open.Push(0); o.Append("${"); i = j + 2; }
+                continue;
+            }
+            else if (open.Count > 0 && c == '{') open.Push(open.Pop() + 1);
+            else if (open.Count > 0 && c == '}') open.Push(open.Pop() - 1);
+            o.Append(js, i, j - i); i = j;
+        }
+        return o.ToString();
+    }
+    static bool Starts(string js, int i)
+    {
+        int k = i - 1; while (k >= 0 && char.IsWhiteSpace(js[k])) k--;
+        return k < 0 || "(,=:[!&|?{};>".IndexOf(js[k]) >= 0 || (k > 5 && string.CompareOrdinal(js, k - 5, "return", 0, 6) == 0);
+    }
+
+    // Un mensaje ya montado, como «Quedan 5 segundos». all: traducir también sus trozos.
+    public static string Say(string s, bool all)
+    {
+        Load(); string v; if (live.TryGetValue(s, out v)) return v;
+        lock (known) if (known.TryGetValue(s + (all ? "\n1" : "\n0"), out v)) return v;
+        string t = s.Trim(), r = s; string x; if (t != s && live.TryGetValue(t, out x)) r = s.Replace(t, x);
+        else
+        {
+            var got = new List<string>();
+            foreach (var p in parts)
+            {
+                bool words = Several.IsMatch(p.Key); if (!all && !words) continue;
+                for (int i = 0; (i = r.IndexOf(p.Key, i, StringComparison.Ordinal)) >= 0; i++)
+                {
+                    int e = i + p.Key.Length; if ((i > 0 && char.IsLetter(p.Key[0]) && char.IsLetterOrDigit(r[i - 1])) || (e < r.Length && char.IsLetter(p.Key[p.Key.Length - 1]) && char.IsLetterOrDigit(r[e]))) continue;
+                    if (!words && p.Key[p.Key.Length - 1] != ':' && !(i > 1 && r[i - 1] == ' ' && char.IsDigit(r[i - 2])) && !(e + 1 < r.Length && (r[e] == ':' || (r[e] == ' ' && (r[e + 1] == '«' || char.IsDigit(r[e + 1])))))) continue;
+                    r = r.Substring(0, i) + "\u0001" + (char)(0xE000 + got.Count) + "\u0001" + r.Substring(e); got.Add(p.Value);
+                }
+            }
+            if (got.Count > 0) { r = RX.Regex.Replace(r, "\u0001(.)\u0001", m => got[m.Groups[1].Value[0] - 0xE000]); r = RX.Regex.Replace(r.Replace('«', '“').Replace('»', '”'), @"(\d) de (\d)", "$1 of $2"); }
+        }
+        lock (known) { if (known.Count > 3000) known.Clear(); known[s + (all ? "\n1" : "\n0")] = r; }
+        return r;
+    }
+
+    static readonly RX.Regex Told = new RX.Regex("(\"t\":\"[fm]\",)?\"(error|mensaje|aviso|avisos|fallo|haria|dice|arreglo|estado|texto|nombre|titulo|que|v|s|btn|obs)\":\"((?:[^\"\\\\]|\\\\.)*)\"");
+    // Solo lo que se enseña: los nombres de escenas, fuentes y botones vuelven al PC y no se pueden tocar.
+    public static string Answer(string path, string body)
+    {
+        if (body == null || body.Length == 0 || body[0] != '{') return body;
+        bool util = path.StartsWith("/api/util/"), check = path == "/api/revisar" || path == "/api/editor/diagnostico" || path == "/api/editor/telefonos", state = path == "/api/estado", role = path == "/api/botones" && body.Contains("\"funcion\":\"") && !body.Contains("\"funcion\":\"\"");
+        if (path == "/api/editor/config" || path == "/api/editor/sonido") return body.StartsWith("{\"error\"") ? Told.Replace(body, m => Put(m, true)) : body;
+        return Told.Replace(body, m =>
+        {
+            string k = m.Groups[2].Value;
+            if (m.Groups[1].Success && !m.Groups[3].Value.StartsWith("Hecho:")) return m.Value; // filas con lo que ha escrito cada persona
+            if (k == "v" || k == "s" || k == "btn") return util ? Put(m, true) : m.Value;
+            if (k == "titulo") return util && m.Value.IndexOf(' ') > 0 ? Put(m, false) : m.Value; // si no, es el nombre que tiene el botón
+            if (k == "nombre") return check ? Put(m, false) : m.Value;
+            if (k == "que" || k == "obs") return path == "/api/editor/telefonos" ? Put(m, false) : m.Value;
+            if (k == "texto") return check || state || path == "/api/puesto" || role ? Put(m, check || state) : m.Value;
+            return Put(m, true);
+        });
+    }
+    static string Put(RX.Match m, bool all)
+    {
+        string s = m.Groups[3].Value; if (s == "") return m.Value; string plain;
+        try { plain = s.IndexOf('\\') < 0 ? s : new JavaScriptSerializer().Deserialize<string>("\"" + s + "\""); } catch (Exception) { return m.Value; }
+        string v = Say(plain, all); return v == plain ? m.Value : m.Groups[1].Value + "\"" + m.Groups[2].Value + "\":" + Json.Write(v);
     }
 }

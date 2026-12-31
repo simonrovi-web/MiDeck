@@ -1,0 +1,2384 @@
+Autoriza este teléfono en el PC	Authorize this phone on the PC
+No encuentro el micrófono	Microphone not found
+No encuentro la salida de audio	Audio output not found
+Sonidos de Windows	Windows sounds
+Ese programa no está usando el audio	That program is not using the audio
+Windows no deja cambiar ahora el sonido de sus avisos	Windows doesn't allow changing its notification sounds right now
+Ese programa ya no usa el audio	That program no longer uses the audio
+Comprobar	Check
+Panel OBS	OBS panel
+OBS está conectado. Leyendo tus escenas…	OBS is connected. Reading your scenes…
+fuente de sonido	sound source
+fuentes de sonido	sound sources
+OBS está conectado:	OBS is connected:
+Ya salen en el teléfono, en la página «Mi OBS».	They are now on the phone, on the “Mi OBS” page.
+Rótulo	Title
+Panel ATEM	ATEM panel
+Automática	Automatic
+Esa copia ya no existe	That backup no longer exists
+Más usados	Most used
+elige qué cambia el deslizador	choose what the slider changes
+Desliza el dedo hacia arriba o abajo para cambiar el brillo	Slide your finger up or down to change the brightness
+la realización automática cambia cada 3 a 600 segundos	auto switching changes every 3 to 600 seconds
+no se entiende la realización automática	the auto switching settings are not valid
+elige al menos dos cámaras para la realización automática	choose at least two cameras for auto switching
+elige al menos dos escenas para la realización automática	choose at least two scenes for auto switching
+Realización automática parada	Auto switching stopped
+Realización automática parada:	Auto switching stopped:
+Realización automática en marcha. Se para al poner otra cámara a mano	Auto switching running. It stops when you put on another camera by hand
+se perdió la conexión con el ATEM	the connection to the ATEM was lost
+se perdió la conexión con OBS	the connection to OBS was lost
+alguien ha puesto otra cámara	someone put on another camera
+el ATEM no cambió de cámara	the ATEM didn't change camera
+OBS no cambió de escena	OBS didn't change scene
+añade al menos un bloque a la escaleta	add at least one block to the rundown
+cada bloque de la escaleta puede durar 4 horas como mucho	each rundown block can last 4 hours at most
+cada bloque de la escaleta necesita un nombre de 60 letras como mucho	each rundown block needs a name of 60 letters at most
+la escaleta puede tener de 1 a 60 bloques	the rundown can have 1 to 60 blocks
+cada bloque puede hacer 6 cosas como mucho	each block can do 6 things at most
+un bloque de la escaleta solo puede usar el ATEM, OBS y rótulos	a rundown block can only use the ATEM, OBS and titles
+Esa escaleta ha cambiado en el PC. Ciérrala y ábrela otra vez	That rundown has changed on the PC. Close it and open it again
+Hay una escaleta en marcha. Termínala antes de ensayar	A rundown is running. End it before rehearsing
+La escaleta ya no está en marcha	The rundown is no longer running
+Ese bloque no existe	That block doesn't exist
+quitar el rótulo de nombre	remove the name title
+rótulo de	title of
+el DSK	the DSK
+los rótulos deben ser una lista	the titles must be a list
+los rótulos pueden durar de 0 a 600 segundos	titles can last 0 to 600 seconds
+un botón de rótulos puede tener 60 personas como mucho	a title button can have 60 people at most
+cada rótulo necesita un nombre de 60 letras como mucho y un cargo de 80	each title needs a name of 60 letters at most and a role of 80
+Rótulo quitado	Title removed
+Rótulo en pantalla	Title on screen
+OBS no está mostrando los gráficos de MiDeck. Añádelos desde el editor	OBS is not showing MiDeck's graphics. Add them from the editor
+Esos rótulos han cambiado en el PC. Ciérralos y ábrelos otra vez	Those titles have changed on the PC. Close them and open them again
+Elige a alguien de la lista	Choose someone from the list
+la cuenta atrás puede durar de 5 segundos a 2 horas	the countdown can last from 5 seconds to 2 hours
+el texto de la cuenta atrás puede tener 40 letras como mucho	the countdown text can have 40 letters at most
+al llegar a cero solo se puede usar el ATEM u OBS	when it reaches zero only the ATEM or OBS can be used
+Cuenta atrás quitada	Countdown removed
+Cuenta atrás en pantalla	Countdown on screen
+La cuenta atrás no está en marcha	The countdown is not running
+Un minuto más	One more minute
+Aspecto de los gráficos: revisa los números	Graphics appearance: check the numbers
+Aspecto de los gráficos: elige otra vez el diseño, el color y el logo	Graphics appearance: choose the design, the color and the logo again
+Elige antes tu logo en el editor	Choose your logo in the editor first
+Logo quitado	Logo removed
+Logo en pantalla	Logo on screen
+Comentario en pantalla	Comment on screen
+La conexión empezó a perder imágenes	The connection started losing frames
+OBS perdió la conexión con la plataforma y la reintentó	OBS lost the connection to the platform and retried
+MiDeck perdió la conexión con OBS	MiDeck lost the connection to OBS
+Directo terminado:	Stream ended:
+Grabación terminada:	Recording ended:
+. El informe está en el editor.	. The report is in the editor.
+Grabación	Recording
+el marcador no es válido: vuelve a elegir la acción	the scoreboard is not valid: choose the action again
+si el reloj del marcador baja, cada parte necesita minutos	if the scoreboard clock counts down, each period needs minutes
+el marcador puede tener 12 partes de 10 letras como mucho	the scoreboard can have 12 periods of 10 letters at most
+cada equipo necesita un nombre de 20 letras como mucho	each team needs a name of 20 letters at most
+Ese marcador ha cambiado en el PC. Ciérralo y ábrelo otra vez	That scoreboard has changed on the PC. Close it and open it again
+No se entiende el tanto	The points are not valid
+El reloj está a cero. Pasa de parte o suma tiempo	The clock is at zero. Go to the next period or add time
+Esa parte no existe	That period doesn't exist
+Orden desconocida	Unknown command
+más	more
+Teléfonos	Phones
+Todavía no hay ninguno autorizado.	None authorized yet.
+Ninguno conectado ahora.	None connected now.
+Escanea con el teléfono el código QR de la ventana de MiDeck.	Scan the QR code in the MiDeck window with the phone.
+Abre MiDeck en el teléfono. Tiene que estar en la misma red wifi que este PC.	Open MiDeck on the phone. It has to be on the same Wi-Fi network as this PC.
+Firewall de Windows	Windows Firewall
+Bloquea MiDeck: los teléfonos no pueden entrar.	It blocks MiDeck: phones can't get in.
+En Seguridad de Windows, abre Firewall y protección de red, Permitir una aplicación a través del firewall, y marca MiDeck.	In Windows Security, open Firewall & network protection, Allow an app through firewall, and check MiDeck.
+No hay permiso para MiDeck.	There is no permission for MiDeck.
+Si el teléfono no conecta, abre en Seguridad de Windows Firewall y protección de red, Permitir una aplicación a través del firewall, y añade MiDeck.	If the phone doesn't connect, open Firewall & network protection in Windows Security, Allow an app through firewall, and add MiDeck.
+No se ha podido consultar.	It couldn't be checked.
+Si el teléfono no conecta, comprueba que el firewall permite MiDeck.	If the phone doesn't connect, check that the firewall allows MiDeck.
+No impide la conexión.	It doesn't block the connection.
+Red	Network
+Windows trata alguna red como pública y puede ocultar este PC a los teléfonos.	Windows treats some network as public and may hide this PC from the phones.
+Si es la red de tu casa o estudio, ponla como privada en Configuración, Red e Internet, Propiedades.	If it is your home or studio network, set it as private in Settings, Network & internet, Properties.
+Los teléfonos conectan, aunque Windows trata alguna red como pública.	Phones connect, although Windows treats some network as public.
+Red privada.	Private network.
+Hay conexión.	There is a connection.
+Windows dice que no hay conexión.	Windows says there is no connection.
+MiDeck funciona sin internet, pero no el clima, el chat, YouTube ni las versiones nuevas.	MiDeck works without internet, but not the weather, the chat, YouTube or new versions.
+Conectado.	Connected.
+No acepta la contraseña.	It doesn't accept the password.
+En la ventana de MiDeck, pulsa Conectar OBS y pega la contraseña del servidor WebSocket.	In the MiDeck window, press Conectar OBS and paste the WebSocket server password.
+Está abierto, pero no responde a MiDeck.	It is open, but doesn't respond to MiDeck.
+No está abierto.	It is not open.
+En OBS, abre Herramientas, Ajustes del servidor WebSocket, y marca «Habilitar servidor WebSocket».	In OBS, open Tools, WebSocket Server Settings, and check “Enable WebSocket server”.
+Ábrelo cuando lo necesites. MiDeck se conecta solo.	Open it when you need it. MiDeck connects by itself.
+En la ventana de MiDeck, pulsa Conectar ATEM y sigue los pasos.	In the MiDeck window, press Conectar ATEM and follow the steps.
+Está silenciado en Windows.	It is muted in Windows.
+Activado en Windows.	On in Windows.
+Si lo necesitas, actívalo con un botón de micrófono o en Configuración, Sistema, Sonido.	If you need it, turn it on with a microphone button or in Settings, System, Sound.
+Windows no encuentra ninguno.	Windows can't find any.
+Conéctalo y elígelo en Configuración, Sistema, Sonido.	Connect it and choose it in Settings, System, Sound.
+Botones	Buttons
+Abren algo que ya no está:	They open something that is gone:
+Elige cada uno en el editor y corrige qué abre.	Select each one in the editor and correct what it opens.
+Lo que abren existe.	What they open exists.
+Falta su controlador.	Its driver is missing.
+Elige el botón del mando en el editor: explica cómo instalarlo.	Select the gamepad button in the editor: it explains how to install it.
+Espacio en el disco	Disk space
+Quedan	Left:
+Libera espacio en Configuración, Sistema, Almacenamiento.	Free up space in Settings, System, Storage.
+Tiene pendiente un reinicio para actualizarse.	A restart is pending to finish updating.
+Reinicia antes de un directo.	Restart before a live show.
+. Hay una nueva:	. There is a new one:
+Instálala desde la ventana de MiDeck.	Install it from the MiDeck window.
+No está conectado. Ábrelo en el PC.	It is not connected. Open it on the PC.
+La salida está fundida a negro.	The output is faded to black.
+Windows dice que no hay conexión. Para emitir hace falta.	Windows says there is no connection. You need one to stream.
+Corriente	Power
+El PC funciona con batería	The PC is running on battery
+, al	, at
+. Enchúfalo.	. Plug it in.
+Tiene pendiente un reinicio para actualizarse. Mejor hazlo antes.	A restart is pending to finish updating. Better do it first.
+no aceptó la conexión	it didn't accept the connection
+la contraseña no es correcta	the password is not correct
+cerró la conexión	it closed the connection
+No existe ese nombre en OBS	That name doesn't exist in OBS
+OBS rechazó la acción	OBS rejected the action
+» ya está al aire	” is already on air
+Al aire: «	On air: “
+, pero está vacía.	, but it is empty.
+, pero todos sus elementos están ocultos.	, but all its items are hidden.
+No hay ninguno en Ajustes → Audio de OBS. Si lo has añadido a la escena, comprueba que se oye.	There is none in Settings → Audio in OBS. If you added it to the scene, check that it can be heard.
+Está silenciado en OBS.	It is muted in OBS.
+Silenciado en OBS:	Muted in OBS:
+Activado:	On:
+Espacio para grabar	Space to record
+el elemento puede mostrarse de 1 a 600 segundos	the item can be shown for 1 to 600 seconds
+el texto puede tener	the text can have
+letras como mucho	letters at most
+falta el nombre de la escena, fuente o elemento de OBS	the name of the OBS scene, source or item is missing
+El texto puede tener	The text can have
+Esa escena ya no existe en OBS	That scene no longer exists in OBS
+Captura	Capture
+» no está en la escena actual	” is not in the current scene
+OBS está perdiendo fotogramas.	OBS is losing frames.
+El directo se ha cortado. OBS está intentando reconectar.	The stream was cut. OBS is trying to reconnect.
+Tu micrófono está silenciado.	Your microphone is muted.
+Queda poco espacio para grabar.	There is little space left to record.
+Se perdió la conexión con OBS mientras emitía o grababa.	The connection to OBS was lost while streaming or recording.
+OBS no está conectado	OBS is not connected
+Se perdió la conexión con OBS	The connection to OBS was lost
+Activa el búfer de repetición en los ajustes de salida de OBS	Turn on the replay buffer in the OBS output settings
+Enciende antes la repetición en OBS	Turn on the replay in OBS first
+La cámara virtual no está disponible en OBS	The virtual camera is not available in OBS
+Enciende antes el modo estudio	Turn on studio mode first
+Acción de OBS desconocida:	Unknown OBS action:
+No hay nada sonando	Nothing is playing
+Este programa no deja mover el avance	This program doesn't allow seeking
+El programa no aceptó la orden	The program didn't accept the command
+El final tiene que ir después del principio	The end has to be after the start
+elige entre 1 y 720 minutos	choose between 1 and 720 minutes
+Este programa no dice cuánto dura	This program doesn't say how long it lasts
+Ese programa ya no está sonando	That program is no longer playing
+Canal de prueba	Test channel
+Deja a la vista en el PC la pestaña de YouTube	Leave the YouTube tab visible on the PC
+No pude leer los resultados de YouTube. Toca «Ver en el PC» para buscar allí.	The YouTube results couldn't be read. Tap “See on the PC” to search there.
+YouTube tarda demasiado. Prueba otra vez.	YouTube is taking too long. Try again.
+El PC no pudo conectar con YouTube	The PC couldn't connect to YouTube
+Ese vídeo no existe	That video doesn't exist
+No se pudo abrir el navegador del PC	The PC browser couldn't be opened
+La lista está vacía	The list is empty
+Ese vídeo ya no está en la lista	That video is no longer in the list
+En la lista caben 50 vídeos	The list holds 50 videos
+Caben 100 favoritos	It holds 100 favorites
+No se pudo guardar youtube.json:	youtube.json couldn't be saved:
+No se pudo guardar en el PC	It couldn't be saved on the PC
+elige qué hacer con el vídeo	choose what to do with the video
+Desde el principio	From the start
+Parará al terminar	It will stop at the end
+Hecho	Done
+Esa imagen no existe	That image doesn't exist
+Esa imagen no es válida	That image is not valid
+MiDeck no puede guardar en su carpeta	MiDeck can't save in its folder
+Tu marca: el nombre puede tener 30 letras como mucho	Your brand: the name can have 30 letters at most
+Tu marca: elige otra vez el logo o el color	Your brand: choose the logo or the color again
+Consultando el clima	Checking the weather
+falta el disco	the disk is missing
+falta la fecha	the date is missing
+falta elegir la ciudad	choose the city
+falta elegir qué información mostrar	choose which information to show
+Memoria en uso	Memory in use
+1 día	1 day
+días	days
+Hace	Ago:
+Es hoy,	It's today,
+No se puede leer este dato	This value can't be read
+Solo funciona con gráficas NVIDIA	It only works with NVIDIA graphics cards
+La gráfica no responde	The graphics card doesn't respond
+Gráfica:	Graphics card:
+% de uso	% used
+El disco	The disk
+no está disponible	is not available
+libres de	free of
+No se pudo consultar el clima	The weather couldn't be checked
+chubascos de nieve	snow showers
+Escribe el nombre de la ciudad	Type the name of the city
+No se pudo buscar la ciudad. Comprueba tu conexión.	The city couldn't be searched. Check your connection.
+Ya hay una grabación en marcha	A recording is already running
+Falta el archivo de ese sonido. Elígelo otra vez en el editor.	The file for that sound is missing. Choose it again in the editor.
+elige un archivo de sonido	choose a sound file
+ese sonido no es válido	that sound is not valid
+Windows tarda demasiado en abrir el sonido	Windows is taking too long to open the sound
+No se pudo reproducir el sonido:	The sound couldn't be played:
+Windows no puede reproducir ese sonido	Windows can't play that sound
+Usa un archivo MP3, WAV o WMA	Use an MP3, WAV or WMA file
+envío cortado	sending cut off
+Windows no puede reproducir ese archivo. Prueba con un MP3 o un WAV.	Windows can't play that file. Try an MP3 or a WAV.
+Dispositivo de sonido	Sound device
+elige un dispositivo de sonido	choose a sound device
+Ese dispositivo de sonido no está conectado	That sound device is not connected
+Windows no dejó cambiar el dispositivo de sonido	Windows didn't allow changing the sound device
+El monitor no deja cambiar el brillo desde el PC. Mira si tiene DDC/CI en su menú y actívalo	The monitor doesn't let the PC change its brightness. See if it has DDC/CI in its menu and turn it on
+Ese programa ya no está abierto	That program is no longer open
+Windows no deja cerrar ese programa. Puede estar abierto como administrador	Windows doesn't allow closing that program. It may be open as administrator
+La macro debe ser una lista de pasos	The macro must be a list of steps
+micrófono	microphone
+dispositivo de sonido	sound device
+rótulo	title
+Una macro no puede contener otra	A macro can't contain another
+OBS no respondió en 45 segundos	OBS didn't respond in 45 seconds
+Las esperas de la macro suman más de un minuto	The waits in the macro add up to more than a minute
+No se pudo terminar:	It couldn't be finished:
+: en marcha. Toca otra vez para pararla	: running. Tap again to stop it
+un momento puede empezar 120 segundos antes como mucho	a moment can start 120 seconds before at most
+el nombre del momento puede tener 100 letras como mucho	the name of the moment can have 100 letters at most
+No estás grabando ni en directo	You are not recording or streaming
+grabación	recording
+Momentos	Moments
+(en el directo,	(in the stream,
+de la grabación	of the recording
+del directo	of the stream
+No se pudo guardar el momento en la carpeta de vídeos	The moment couldn't be saved in the videos folder
+Todavía no has marcado ningún momento	You haven't marked any moment yet
+escribe el nombre del canal de Twitch	type the name of the Twitch channel
+ese nombre de canal de Twitch no es válido	that Twitch channel name is not valid
+Ese chat ya no existe	That chat no longer exists
+Ese mensaje ya no está en el chat	That message is no longer in the chat
+Sin conexión con Twitch. Reintentando…	Not connected to Twitch. Retrying…
+Twitch no responde para «	Twitch doesn't respond for “
+». Revisa el nombre del canal en el editor.	”. Check the channel name in the editor.
+ese contador no es válido: vuelve a elegir la acción	that counter is not valid: choose the action again
+el texto para OBS puede tener 100 letras como mucho	the text for OBS can have 100 letters at most
+Ese contador no es válido	That counter is not valid
+Ese contador ya no existe	That counter no longer exists
+Esa nota ya no existe	That note no longer exists
+Esa tarea ha cambiado en el PC	That task has changed on the PC
+Camarógrafo	Camera operator
+Abre su puesto de cámara: imagen final, luz de aire, avisos y voz con el equipo.	Opens their camera station: output image, air light, notices and voice with the team.
+Sonido o producción	Sound or production
+Abre la voz con el equipo, los avisos y la imagen final. No lleva cámara.	Opens the voice with the team, the notices and the output image. No camera.
+Intercom, control de OBS y del ATEM, mensajes al presentador y comprobación.	Intercom, OBS and ATEM control, messages to the presenter and checks.
+Abre la pantalla con los mensajes, el tiempo y el guion.	Opens the screen with the messages, the time and the script.
+Teléfono Android	Android phone
+PC con Windows	Windows PC
+Mac o iPad	Mac or iPad
+Recarga la página en el teléfono	Reload the page on the phone
+El PC no ha autorizado este teléfono. Espera un minuto para volver a pedirlo.	The PC has not authorized this phone. Wait a minute before asking again.
+Esa función no existe	That role doesn't exist
+Ese teléfono ya no está autorizado	That phone is no longer authorized
+El nombre puede tener de 1 a 32 letras	The name can have 1 to 32 letters
+Elige al menos una página	Choose at least one page
+Este teléfono ya no está autorizado	This phone is no longer authorized
+La contraseña no es correcta.	The password is not correct.
+OBS está listo. Falta la contraseña.	OBS is ready. The password is missing.
+OBS no está abierto.	OBS is not open.
+OBS está abierto, pero falta activar su servidor WebSocket.	OBS is open, but its WebSocket server needs to be turned on.
+OBS no responde en	OBS doesn't respond at
+Escribe la dirección con números, como 192.168.1.240	Write the address with numbers, like 192.168.1.240
+Esa dirección no es de tu red local	That address is not on your local network
+El ATEM no responde en	The ATEM doesn't respond at
+. Mira que esté encendido y conectado a la red. Si lo está, comprueba su dirección con ATEM Setup	. Check that it is on and connected to the network. If it is, check its address with ATEM Setup
+Al PC no le llega señal por el cable de red del ATEM. Enciende el ATEM y mira que el cable esté bien metido en los dos extremos	The PC gets no signal through the ATEM's network cable. Turn on the ATEM and check that the cable is firmly plugged in at both ends
+El ATEM usa la dirección	The ATEM uses the address
+, que es de otra red. Conéctalo por USB y ponle una de la red de este PC con ATEM Setup	, which is on another network. Connect it by USB and give it one from this PC's network with ATEM Setup
+Hay varios ATEM en la red. En el PC, abre «Conectar ATEM» y elige uno	There are several ATEMs on the network. On the PC, open “Conectar ATEM” and choose one
+no responde en	doesn't respond at
+Entrada XLR	XLR input
+Entrada AES	AES input
+Entrada RCA	RCA input
+Reproductor	Media player
+Este ATEM no deja cambiar ese sonido	This ATEM doesn't allow changing that sound
+Este ATEM no tiene ese sonido	This ATEM doesn't have that sound
+Ese sonido del ATEM no admite esa opción	That ATEM sound doesn't support that option
+Este modelo de ATEM no puede poner una imagen dentro de otra	This ATEM model can't put one image inside another
+Este ATEM no tiene la entrada	This ATEM doesn't have input
+El Key	Key
+del ATEM ya está al aire con otra cosa. Quítalo antes	of the ATEM is already on air with something else. Remove it first
+rechaza la conexión	it refuses the connection
+dejó de confirmar las órdenes	it stopped confirming the commands
+Negro	Black
+El ATEM no confirmó la orden	The ATEM didn't confirm the command
+Conecta antes el ATEM: en el PC, icono de MiDeck junto al reloj, «Conectar ATEM»	Connect the ATEM first: on the PC, MiDeck icon next to the clock, “Conectar ATEM”
+El ATEM ya tiene demasiados programas conectados. Cierra alguno	The ATEM already has too many programs connected. Close one
+Conectando con el ATEM	Connecting to the ATEM
+elige qué hacer en el ATEM	choose what to do on the ATEM
+Este ATEM no tiene ese rótulo	This ATEM doesn't have that title
+Espera a que termine el fundido del rótulo	Wait for the title fade to finish
+Esa macro no está en el ATEM	That macro is not in the ATEM
+Este ATEM no tiene la salida auxiliar	This ATEM doesn't have aux output
+El ATEM no puede sacar esa fuente por la salida auxiliar	The ATEM can't send that source to the aux output
+Espera a que termine la transición	Wait for the transition to finish
+Windows no deja usar el mando de Xbox virtual. Reinicia el PC.	Windows doesn't allow the virtual Xbox controller. Restart the PC.
+No se pudo crear el mando de Xbox virtual. Puede que haya demasiados mandos.	The virtual Xbox controller couldn't be created. There may be too many controllers.
+Falta el controlador del mando de Xbox en este PC. El editor explica cómo instalarlo.	The Xbox controller driver is missing on this PC. The editor explains how to install it.
+Clic	Click
+elige los controles del mando	choose the gamepad controls
+un control del mando no es válido	a gamepad control is not valid
+un control del mando está repetido	a gamepad control is repeated
+elige las teclas del joystick izquierdo	choose the keys of the left joystick
+elige qué hace el joystick derecho	choose what the right joystick does
+escribe el programa del juego, como juego.exe	type the game's program, like game.exe
+ese estilo de mando no existe	that gamepad style doesn't exist
+ese tipo de mando no existe	that gamepad type doesn't exist
+los nombres de los controles tienen 14 letras como mucho	the control names have 14 letters at most
+elige cómo funciona el botón	choose how the button works
+el círculo no puede abrir otro círculo	the circle can't open another circle
+las teclas seguidas se escriben como Q > E > R, ocho como mucho	key sequences are written like Q > E > R, eight at most
+Rueda	Wheel
+Esa ventana ya no está abierta	That window is no longer open
+Windows no dejó cambiar esa ventana	Windows didn't allow changing that window
+elige la hora	choose the time
+elige algún día	choose at least one day
+elige la escena de OBS que la activa	choose the OBS scene that triggers it
+elige la cámara del ATEM que la activa	choose the ATEM camera that triggers it
+elige cuándo se ejecuta	choose when it runs
+elige el programa, por ejemplo obs64.exe	choose the program, for example obs64.exe
+falta el nombre de la escena	the scene name is missing
+el volumen va de 0 a 100	the volume goes from 0 to 100
+elige qué hacer	choose what to do
+cuenta atrás iniciada	countdown started
+no se pudo:	it couldn't be done:
+suspenderá	will sleep in
+reiniciará	will restart in
+apagará	will shut down in
+Pantalla apagada. Se enciende al mover el ratón.	Screen off. It turns on when the mouse moves.
+Cancelado	Canceled
+El PC se	The PC
+segundos. Toca otra vez para cancelar.	seconds. Tap again to cancel.
+Otro programa está usando el portapapeles. Prueba otra vez.	Another program is using the clipboard. Try again.
+Escribe algo antes de enviarlo	Type something before sending it
+El texto es demasiado largo	The text is too long
+Lo copiado en el PC está marcado como privado, como una contraseña. No se envía.	What is copied on the PC is marked as private, like a password. It is not sent.
+No hay ningún texto copiado en el PC	There is no text copied on the PC
+El texto copiado en el PC es demasiado largo	The text copied on the PC is too long
+El PC no permitió guardar las fotos. Espera un minuto para volver a pedirlo.	The PC didn't allow saving the photos. Wait a minute before asking again.
+El PC no pudo guardar la foto. Mira si queda espacio en el disco.	The PC couldn't save the photo. Check whether there is space left on the disk.
+La foto pesa demasiado. El máximo son 30 MB.	The photo is too big. The maximum is 30 MB.
+Ese archivo no es una foto	That file is not a photo
+Foto	Photo
+Enlace recibido	Link received
+Texto recibido	Text received
+Foto recibida	Photo received
+Guardado en Descargas, carpeta MiDeck.	Saved in Downloads, MiDeck folder.
+Teléfonos autorizados	Authorized phones
+Más opciones	More options
+Páginas elegidas	Chosen pages
+No hay ningún componente NDI en el PC	There is no NDI component on the PC
+Falta la señal NDI	The NDI source is missing
+Ya hay cuatro señales NDI abiertas	There are already four NDI sources open
+No hay ningún puerto MIDI. Instala loopMIDI en el PC y crea un puerto.	There is no MIDI port. Install loopMIDI on the PC and create a port.
+No encuentro el puerto MIDI «	MIDI port not found: “
+El puerto MIDI «	The MIDI port “
+» está ocupado	” is busy
+Prepárate	Get ready
+Vas a salir al aire	You are about to go on air
+Plano abierto	Wide shot
+Primer plano	Close-up
+Más a la izquierda	More to the left
+Más a la derecha	More to the right
+Enfoca	Focus
+No te muevas	Don't move
+Sigue así	Keep it like that
+Descansa	Rest
+el intercom admite 20 frases como mucho	the intercom allows 20 phrases at most
+cada frase del intercom puede tener 80 letras como mucho	each intercom phrase can have 80 letters at most
+No hay ningún puesto de cámara abierto	No camera station is open
+Ese puesto ya no está conectado	That station is no longer connected
+Sin cámara elegida	No camera chosen
+sin cámara elegida	no camera chosen
+El mensaje puede tener 80 letras como mucho	The message can have 80 letters at most
+Un puesto	A station
+Puesto	Station
+Ya está hablando otro teléfono	Another phone is already talking
+No se pudo usar el micrófono del PC	The PC microphone couldn't be used
+El micrófono elegido para el intercom no está conectado	The microphone chosen for the intercom is not connected
+El PC no tiene ningún micrófono conectado	The PC has no microphone connected
+Windows no deja usar el micrófono. Mira su permiso en Configuración, Privacidad, Micrófono	Windows doesn't allow the microphone. Check its permission in Settings, Privacy, Microphone
+El micrófono del PC no manda sonido	The PC microphone sends no sound
+El micrófono del PC se ha desconectado	The PC microphone was disconnected
+el mensaje puede tener 80 letras como mucho	the message can have 80 letters at most
+Mensaje quitado	Message removed
+Mensaje enviado	Message sent
+Enviado, pero no hay ninguna pantalla del presentador abierta	Sent, but no presenter screen is open
+el tiempo debe ser como 5 o 1:30	the time must be like 5 or 1:30
+Se acabó el tiempo.	Time is up.
+falta \"paginas\"	\"paginas\" is missing
+Error en config.json:	Error in config.json:
+elige qué hacer con el micrófono	choose what to do with the microphone
+elige qué hacer con el logo	choose what to do with the logo
+el brillo va de 5 a 100	the brightness goes from 5 to 100
+escribe la nota	write the note
+la nota puede tener 20 000 letras como mucho	the note can have 20,000 letters at most
+elige qué hacer con el PC	choose what to do with the PC
+la macro no tiene pasos	the macro has no steps
+una macro no puede contener otra	a macro can't contain another
+una macro no puede usar funciones que se abren en el teléfono, temporizadores ni energía	a macro can't use functions that open on the phone, timers or power
+las esperas deben sumar como mucho 60 segundos	the waits must add up to 60 seconds at most
+acción desconocida	unknown action
+falta el atajo	the shortcut is missing
+falta el texto	the text is missing
+falta el programa o la web	the program or website is missing
+falta la acción de OBS	the OBS action is missing
+Debe haber al menos una página	There must be at least one page
+Debe haber al menos una página que no sea una carpeta	There must be at least one page that is not a folder
+elige una carpeta	choose a folder
+un deslizador no puede ser la segunda función	a slider can't be the second function
+» en	” in
+, al mantener pulsado:	, when held:
+Cámara según la escena: elige una cámara para «	Camera by scene: choose a camera for “
+Puede haber 30 acciones automáticas como mucho	There can be 30 automatic actions at most
+Los datos no son válidos	The data is not valid
+config.json cambió fuera de esta ventana. Recarga el editor para ver la versión actual.	config.json changed outside this window. Reload the editor to see the current version.
+El editor solo se abre en el PC: http://127.0.0.1:	The editor only opens on the PC: http://127.0.0.1:
+Petición no permitida	Request not allowed
+Guarda antes los cambios	Save the changes first
+Este PC no está conectado a ninguna red	This PC is not connected to any network
+No encontrado	Not found
+Esta función se abre desde el teléfono	This function opens from the phone
+No se pudo abrir:	It couldn't be opened:
+El temporizador se inicia desde el teléfono	The timer is started from the phone
+El visor se abre desde el teléfono	The viewer opens from the phone
+Tipo de botón desconocido:	Unknown button type:
+El micrófono de los teléfonos no se podrá usar.	The phones' microphone can't be used.
+Sin conexión a la red	Not connected to the network
+Añade antes un botón de panel de OBS en el editor	Add an OBS panel button in the editor first
+Añade antes un botón de intercom en el editor	Add an intercom button in the editor first
+Añade antes un botón de luz de cámara o de puesto de cámara en el editor	Add a camera light or camera station button in the editor first
+Añade antes un botón de pantalla del PC en el editor	Add a PC screen button in the editor first
+Se perdió la conexión con el ATEM.	The connection to the ATEM was lost.
+Este teléfono no tiene permiso para eso. Se cambia en el editor de MiDeck, en Teléfonos y funciones.	This phone doesn't have permission for that. It is changed in the MiDeck editor, in Phones and roles.
+Añade antes un botón de puesto de cámara en el editor	Add a camera station button in the editor first
+Añade antes un botón de ratón táctil en el editor	Add a touchpad button in the editor first
+Ese mando ha cambiado. Ciérralo y ábrelo otra vez.	That gamepad has changed. Close it and open it again.
+{\"aviso\":\"Otro teléfono usa este mismo mando. Para jugar dos, abre en cada uno un mando con teclas distintas.\"}	{\"aviso\":\"Another phone is using this same gamepad. For two players, open a gamepad with different keys on each one.\"}
+Demasiados intentos. Espera un minuto.	Too many attempts. Wait a minute.
+PIN incorrecto	Wrong PIN
+Añade antes un botón de pasar textos y fotos en el editor	Add a transfer text and photos button in the editor first
+El PC todavía no permite guardar fotos de este teléfono	The PC doesn't allow saving photos from this phone yet
+Añadir un minuto	Add a minute
+Sin páginas	No pages
+Falta el tiempo	The time is missing
+El panel acaba de cambiar	The panel has just changed
+Ese deslizador ya no existe. Recarga la página.	That slider no longer exists. Reload the page.
+Añade antes un botón de comprobación en el editor	Add a check button in the editor first
+Añade antes un botón de luz de cámara en el editor	Add a camera light button in the editor first
+La cuenta atrás va de 1 a 60 segundos	The countdown goes from 1 to 60 seconds
+Añade antes un botón de pantalla del presentador en el editor	Add a presenter screen button in the editor first
+Añade antes un botón de escaleta en el editor	Add a rundown button in the editor first
+No se entiende el marcador	The scoreboard data is not valid
+Añade antes un botón de rótulos en el editor	Add a titles button in the editor first
+No se entiende el rótulo	The title data is not valid
+Añade antes un botón de mensaje al presentador en el editor	Add a message to the presenter button in the editor first
+No se entiende el mensaje	The message is not valid
+Añade antes un botón de panel del ATEM en el editor	Add an ATEM panel button in the editor first
+Añade antes un botón de control del PC en el editor	Add a PC control button in the editor first
+Añade antes un botón de ventanas abiertas en el editor	Add an open windows button in the editor first
+Ese botón ya no existe. Recarga la página.	That button no longer exists. Reload the page.
+Ese botón no tiene segunda función. Recarga la página.	That button has no second function. Reload the page.
+Ese botón ha cambiado en el PC. Ciérralo y ábrelo otra vez	That button has changed on the PC. Close it and open it again
+Falta el valor	The value is missing
+Ese valor no es un número	That value is not a number
+la repetición puede durar de 2 a 60 segundos, a una velocidad del 20 al 100 %	the replay can last 2 to 60 seconds, at a speed of 20 to 100 %
+Repetición terminada	Replay ended
+El búfer de repetición de OBS está parado. Actívalo en OBS, en Ajustes → Salida → Búfer de repetición, y pulsa «Iniciar búfer de repetición»	The OBS replay buffer is stopped. Turn it on in OBS, in Settings → Output → Replay Buffer, and press “Start Replay Buffer”
+Preparando la repetición…	Preparing the replay…
+OBS no ha guardado la repetición	OBS didn't save the replay
+OBS no puede abrir el vídeo de la repetición	OBS can't open the replay video
+Votación	Poll
+falta el canal de Twitch	the Twitch channel is missing
+escribe una pregunta de 80 letras como mucho	write a question of 80 letters at most
+la votación necesita de 2 a 6 opciones de 30 letras como mucho	the poll needs 2 to 6 options of 30 letters at most
+Votando en el chat de	Voting in the chat of
+Votación cerrada	Poll closed
+Todavía no ha empezado	Not started yet
+Han votado	Votes:
+Cerrar votación	Close poll
+Empezar otra vez	Start again
+Cambiar la votación	Change the poll
+Opciones, separadas por comas	Options, separated by commas
+Cierra antes la votación	Close the poll first
+Votación cambiada	Poll changed
+Votación abierta	Poll open
+Sorteo	Giveaway
+falta la palabra del sorteo	the giveaway word is missing
+escribe la palabra del sorteo, de 30 letras como mucho	write the giveaway word, 30 letters at most
+Se apunta quien escriba «	To take part, write “
+» en el chat	” in the chat
+Inscripción cerrada	Entries closed
+Ha salido:	Winner:
+Sortear	Draw
+Cerrar inscripción	Close entries
+Sorteo nuevo	New giveaway
+Abrir inscripción	Open entries
+Quien ya ha ganado no vuelve a salir hasta el sorteo siguiente.	Winners are not drawn again until the next giveaway.
+No queda nadie por salir	Nobody is left to draw
+Ha salido	Winner:
+Inscripción abierta	Entries open
+Preguntas del público	Audience questions
+el título de las preguntas puede tener 60 letras como mucho	the questions title can have 60 letters at most
+Se pueden enviar preguntas	Questions can be sent
+Cerradas	Closed
+Quitar el QR de OBS	Remove the QR from OBS
+QR en OBS	QR in OBS
+Solo funciona con teléfonos conectados a la misma wifi que este PC.	It only works with phones on the same Wi-Fi as this PC.
+Aún no hay preguntas	No questions yet
+Preguntas:	Questions:
+Sin nombre	No name
+Borrar todas	Delete all
+Ya se pueden enviar preguntas	Questions can now be sent
+Esa pregunta ya no está	That question is gone
+Pregunta del público	Audience question
+Ahora no se pueden enviar preguntas	Questions can't be sent right now
+Preguntas	Questions
+Ahora no se pueden enviar preguntas.	Questions can't be sent right now.
+Escribe tu pregunta	Write your question
+Espera un poco antes de enviar otra	Wait a little before sending another
+Ya has enviado bastantes preguntas	You have already sent enough questions
+Hay demasiadas preguntas. Prueba más tarde	There are too many questions. Try later
+Texto en movimiento	Moving text
+elige la velocidad del texto	choose the speed of the text
+puede haber 30 frases de 200 letras como mucho	there can be 30 phrases of 200 letters at most
+Quitar de pantalla	Remove from screen
+Frase nueva	New phrase
+Las frases que añadas aquí duran hasta que se cierre MiDeck. Las fijas se escriben en el editor.	Phrases you add here last until MiDeck closes. Permanent ones are written in the editor.
+Escribe antes una frase	Write a phrase first
+Escribe la frase	Write the phrase
+Puede haber 30 frases como mucho	There can be 30 phrases at most
+Esa frase ya no está	That phrase is gone
+Patrocinadores	Sponsors
+cada logo puede durar de 3 a 600 segundos	each logo can last 3 to 600 seconds
+cada patrocinador necesita un logo y un nombre de 40 letras como mucho	each sponsor needs a logo and a name of 40 letters at most
+puede haber 30 patrocinadores como mucho	there can be 30 sponsors at most
+Tiempo en pantalla	Time on screen
+Añade los logos en el editor.	Add the logos in the editor.
+Poner los tiempos a cero	Reset the times to zero
+Añade antes los logos en el editor	Add the logos in the editor first
+Tiempos a cero	Times reset to zero
+Esa foto ya no está en el ATEM	That still is no longer in the ATEM
+El ATEM no admite ese ajuste	The ATEM doesn't support that setting
+Ajustes de cámara	Camera settings
+elige una cámara	choose a camera
+Foco	Focus
+Ganancia	Gain
+Temperatura	Temperature
+Tinte	Tint
+Contraste	Contrast
+Luces	Highlights
+Medios	Midtones
+Sombras	Shadows
+El ATEM no da datos de esta cámara. Funciona con cámaras Blackmagic compatibles, conectadas al ATEM de ida y vuelta (HDMI con control, o SDI de retorno).	The ATEM gives no data for this camera. It works with compatible Blackmagic cameras, connected both ways to the ATEM (HDMI with control, or SDI return).
+Enfoque automático	Auto focus
+Iris automático	Auto iris
+Obturador	Shutter
+Color como de fábrica	Factory color
+Elige una cámara	Choose a camera
+Enfocando	Focusing
+La cámara no admite ese ajuste	The camera doesn't support that setting
+elige un Key del 1 al 4	choose a Key from 1 to 4
+Persona	Person
+Fondo	Background
+Borde	Edge
+Quitar reflejo verde	Remove green spill
+Quitar brillo	Remove flare
+Tono	Hue
+Recorte de luz	Clip
+Elevación	Lift
+Este ATEM no tiene el Key	This ATEM doesn't have Key
+no está preparado como croma.	is not set up as chroma key.
+Prepararlo como croma	Set it up as chroma key
+Quitar el croma	Hide the chroma key
+Poner el croma	Show the chroma key
+Cámara con el fondo verde	Camera with the green screen
+Margen estrecho	Narrow range
+El color del fondo se elige en ATEM Software Control.	The background color is chosen in ATEM Software Control.
+Este ATEM no tiene ese Key	This ATEM doesn't have that Key
+Preparado como croma	Set up as chroma key
+Ese Key no está preparado como croma	That Key is not set up as chroma key
+El ATEM no tiene fotos guardadas. Se cargan con ATEM Software Control, en la pestaña Medios.	The ATEM has no stored stills. They are loaded with ATEM Software Control, in the Media tab.
+Al aire	On air
+En previo	In preview
+Cámara robotizada	Robotic camera
+elige cómo se conecta la cámara	choose how the camera is connected
+escribe la dirección de la cámara	type the camera address
+puede haber 16 posiciones con nombres de 24 letras como mucho	there can be 16 positions with names of 24 letters at most
+La cámara no responde en	The camera doesn't respond at
+Toca la posición que quieres cambiar por la de ahora.	Tap the position you want to replace with the current one.
+Guardar una posición	Save a position
+Mover	Move
+Volver al centro	Back to center
+Esa posición no existe	That position doesn't exist
+» guardada	” saved
+Para	To
+Últimos mensajes	Latest messages
+Todavía no hay ninguno.	None yet.
+Tú	You
+Esa persona ya no está conectada	That person is no longer connected
+Enviado	Sent
+Lista de comprobación	Checklist
+escribe los puntos de la lista	write the items of the list
+la lista puede tener 60 puntos de 100 letras como mucho	the list can have 60 items of 100 letters at most
+Hecho:	Done:
+Marcar	Check
+Empezar de nuevo	Start over
+escribe al menos un plano	write at least one shot
+cada plano necesita una cámara y una descripción de 100 letras como mucho	each shot needs a camera and a description of 100 letters at most
+Sin empezar	Not started
+. Plano	. Shot
+Siguiente plano	Next shot
+Es el último	It is the last one
+Ir	Go
+Intercom guardado en Música, carpeta «MiDeck intercom»	Intercom saved in Music, folder “MiDeck intercom”
+No se puede guardar la grabación en la carpeta Música	The recording can't be saved in the Music folder
+Grabando el intercom. Todos los puestos lo ven	Recording the intercom. Every station can see it
+Voz e imagen	Voice and image
+Si la voz se oye antes de que se muevan los labios, súbelo. Si se oye después, bájalo.	If the voice is heard before the lips move, raise it. If it is heard after, lower it.
+Bajar la música al hablar	Lower the music when talking
+elige la voz y la música de OBS	choose the voice and the music from OBS
+la voz y la música tienen que ser fuentes distintas	the voice and the music have to be different sources
+elige cuánto baja la música	choose how much the music goes down
+La música bajará al hablar	The music will go down when talking
+La música ya no baja sola	The music no longer goes down by itself
+el nombre del perfil puede tener 24 letras, números o espacios	the profile name can have 24 letters, numbers or spaces
+elige un perfil	choose a profile
+El perfil «	The profile “
+» ya no existe	” no longer exists
+» no se puede leer	” can't be read
+Ya hay un perfil con ese nombre	There is already a profile with that name
+Puede haber 20 perfiles como mucho	There can be 20 profiles at most
+No se puede eliminar el perfil que estás usando	The profile you are using can't be deleted
+Ya estás en «	You are already in “
+Perfil «	Profile “
+Buscar en el PC	Search the PC
+Carpeta en	Folder in
+Qué buscas	What are you looking for?
+Preparando la lista de archivos…	Preparing the file list…
+Busca en tus programas y en Escritorio, Documentos, Descargas, Vídeos, Música e Imágenes. Lo que toques se abre en el PC.	Search your programs and Desktop, Documents, Downloads, Videos, Music and Pictures. Whatever you tap opens on the PC.
+No hay nada con ese nombre.	There is nothing with that name.
+Ese archivo ya no está. Búscalo otra vez	That file is gone. Search for it again
+No se pudo abrir «	It couldn't be opened: “
+Abierto en el PC:	Opened on the PC:
+Conectar el teléfono y empezar	Connect the phone and get started
+Vista previa del teléfono	Phone preview
+Nombre de la página	Page name
+Mover la página a la izquierda	Move the page left
+Mover la página a la derecha	Move the page right
+Por ejemplo, FL64.exe	For example, FL64.exe
+La primera que haya	The first one found
+Propiedades del botón	Button properties
+Asistente de bienvenida	Welcome wizard
+Editor de MiDeck	MiDeck editor
+Asistente	Wizard
+Añadir botón	Add button
+Arrastra los botones para ordenarlos	Drag the buttons to reorder them
+Página nueva	New page
+Eliminar página	Delete page
+Llevar páginas a otro PC	Take pages to another PC
+Guardar esta página	Save this page
+Añadir de un archivo…	Add from a file…
+Guarda la página que ves en un archivo, con sus carpetas, imágenes y sonidos. En el otro PC se añade sin tocar las que ya tenga.	Saves the page you see to a file, with its folders, images and sounds. On the other PC it is added without touching the ones already there.
+Plantillas	Templates
+Añadir página	Add page
+Crea una página con los atajos habituales del programa. Si los has cambiado en él, corrígelos aquí.	Creates a page with the program's usual shortcuts. If you have changed them there, correct them here.
+Mostrarla al usar estos programas	Show it when using these programs
+Si el programa está abierto, aparece en la lista. Las apps de la Tienda de Windows no se pueden detectar.	If the program is open, it appears in the list. Microsoft Store apps can't be detected.
+Acciones automáticas	Automatic actions
+Añadir acción automática	Add automatic action
+MiDeck hace algo solo al abrir o cerrar un programa, a una hora, o cuando OBS empieza a grabar, a emitir o cambia de escena. Funcionan mientras MiDeck está abierto, aunque el teléfono esté apagado.	MiDeck does something by itself when a program opens or closes, at a set time, or when OBS starts recording, streaming or changes scene. They work while MiDeck is open, even if the phone is off.
+Cámara del ATEM según la escena	ATEM camera by scene
+Al cambiar de escena en OBS, el ATEM pone la cámara que elijas aquí.	When the scene changes in OBS, the ATEM puts on the camera you choose here.
+Perfiles	Profiles
+Cada perfil tiene sus propias páginas, acciones automáticas, gráficos y marca. Por ejemplo, Iglesia, Deportes y Podcast.	Each profile has its own pages, automatic actions, graphics and brand. For example, Church, Sports and Podcast.
+Página Favoritos	Favorites page
+Qué reúne	What it includes
+Los marcados y los que más uso	Marked ones and my most used
+Solo los marcados	Only marked ones
+No mostrarla	Don't show it
+Sale la primera en el teléfono, con 12 botones como mucho. Los más usados se eligen una vez al día, cuando ya hay cuatro que hayas pulsado al menos tres veces. Para fijar uno, elígelo y marca «Tenerlo siempre en la página Favoritos».	It comes first on the phone, with 12 buttons at most. The most used are chosen once a day, when there are at least four you have pressed three times or more. To pin one, select it and check “Always keep it on the Favorites page”.
+Tu marca	Your brand
+Se ve en la pantalla de reposo y, con el teléfono tumbado, en la barra de arriba.	It appears on the standby screen and, with the phone sideways, in the top bar.
+Cuándo empieza	When it starts
+Solo al tocar la hora	Only when tapping the time
+Tras 1 minuto sin uso	After 1 minute unused
+Tras 2 minutos sin uso	After 2 minutes unused
+Tras 5 minutos sin uso	After 5 minutes unused
+Tras 10 minutos sin uso	After 10 minutes unused
+Tras 30 minutos sin uso	After 30 minutes unused
+Qué se ve	What it shows
+Reloj y música	Clock and music
+Vídeo NDI	NDI video
+Mientras no llegue vídeo, se ve el reloj. En FL Studio, abre ZGameEditor Visualizer y activa «Enable NDI output».	Until video arrives, the clock is shown. In FL Studio, open ZGameEditor Visualizer and turn on “Enable NDI output”.
+Capítulos para YouTube	Chapters for YouTube
+Salen de los bloques de la escaleta y de los momentos que marcas mientras OBS graba o emite.	They come from the rundown blocks and the moments you mark while OBS records or streams.
+Informes de tus directos	Reports of your live shows
+Al terminar cada directo o grabación: duración, incidencias, escenas y momentos.	After each stream or recording: duration, incidents, scenes and moments.
+Teléfonos y funciones	Phones and roles
+Elige para qué es cada teléfono: camarógrafo, dirección, presentador… Se aplica al momento, sin pulsar Guardar.	Choose what each phone is for: camera operator, director, presenter… It applies right away, without pressing Save.
+Entrar con un código QR	Join with a QR code
+Diagnóstico	Diagnostics
+Comprobar otra vez	Check again
+Copiar informe	Copy report
+Guardar informe	Save report
+El informe sirve para pedir ayuda. No lleva el PIN ni la contraseña de OBS. Léelo antes de enviarlo.	The report is for asking for help. It doesn't include the PIN or the OBS password. Read it before sending it.
+Copia de seguridad	Backup
+Guardar copia	Save backup
+Cargar copia…	Load backup…
+Guarda todos tus botones en un archivo, sin la contraseña de OBS ni el PIN. También puedes cargar el	Saves all your buttons to a file, without the OBS password or the PIN. You can also load the
+de otra copia de MiDeck.	from another copy of MiDeck.
+Copias automáticas	Automatic backups
+MiDeck guarda una por cada día con cambios, hasta 14. Elige una para verla; no cambia nada hasta que pulses Guardar.	MiDeck keeps one for each day with changes, up to 14. Choose one to see it; nothing changes until you press Save.
+Conexión con OBS	OBS connection
+Dirección	Address
+Contraseña de WebSocket	WebSocket password
+En OBS: Herramientas → Ajustes del servidor WebSocket.	In OBS: Tools → WebSocket Server Settings.
+Atajo de teclado	Keyboard shortcut
+Abrir programa o web	Open a program or website
+Escribir un texto	Type a text
+Macro (varios pasos)	Macro (several steps)
+Silenciar el micrófono	Mute the microphone
+Bloquear el PC	Lock the PC
+Controlar OBS	Control OBS
+Ver vídeo NDI en el teléfono	Watch NDI video on the phone
+Mostrar información	Show information
+Ratón y teclado táctil	Touch mouse and keyboard
+Ver y tocar la pantalla del PC	See and touch the PC screen
+Mando MIDI (FL Studio)	MIDI controller (FL Studio)
+Panel de OBS completo	Full OBS panel
+Controlar el ATEM (cámaras)	Control the ATEM (cameras)
+Panel del ATEM completo	Full ATEM panel
+Luz de cámara (tally)	Camera light (tally)
+Puesto de cámara (camarógrafos)	Camera station (operators)
+Intercom con las cámaras	Intercom with the cameras
+Escaleta (orden del programa)	Rundown (show order)
+Rótulos con nombre y cargo (OBS)	Titles with name and role (OBS)
+Marcador de un partido (OBS)	Match scoreboard (OBS)
+Cuenta atrás para el público (OBS)	Countdown for the audience (OBS)
+Poner o quitar el logo (OBS)	Show or hide the logo (OBS)
+Realización automática (cambia sola de cámara)	Auto switching (changes camera by itself)
+Pantalla del presentador	Presenter screen
+Ver las ventanas abiertas	See open windows
+Control del PC (sonido, brillo, programas)	PC control (sound, brightness, programs)
+Cambiar altavoces o micrófono	Switch speakers or microphone
+Cambiar el brillo del monitor	Change the monitor brightness
+Pasar textos y fotos	Transfer text and photos
+Ver una nota o lista de tareas	See a note or to-do list
+Reproducir un sonido	Play a sound
+Deslizador (volumen o brillo)	Slider (volume or brightness)
+Comprobación antes de emitir	Check before going live
+Marcar un momento de la grabación	Mark a moment of the recording
+Leer el chat de Twitch	Read the Twitch chat
+Vídeo y música (YouTube)	Video and music (YouTube)
+Mando de juegos	Gamepad
+Abrir una carpeta de botones	Open a folder of buttons
+Suspender, reiniciar o apagar	Sleep, restart or shut down
+Repetición a cámara lenta (OBS)	Slow-motion replay (OBS)
+Votación del chat de Twitch	Twitch chat poll
+Sorteo en el chat de Twitch	Twitch chat giveaway
+Preguntas del público (con QR)	Audience questions (with QR)
+Texto en movimiento (OBS)	Moving text (OBS)
+Patrocinadores (logos que rotan)	Sponsors (rotating logos)
+Ajustes de cámara por el ATEM	Camera settings through the ATEM
+Croma del ATEM	ATEM chroma key
+Fotos del ATEM	ATEM stills
+Cámara robotizada (PTZ)	Robotic camera (PTZ)
+Lista de comprobación del equipo	Team checklist
+Plan de planos	Shot plan
+Grabar el intercom	Record the intercom
+Ajustar voz e imagen (OBS)	Sync voice and image (OBS)
+Bajar la música al hablar (OBS)	Lower the music when talking (OBS)
+Cambiar de perfil	Switch profile
+Buscar archivos y programas	Find files and programs
+Usar el PC desde el teléfono	Use the PC from the phone
+Gráficos y público	Graphics and audience
+ATEM y cámaras	ATEM and cameras
+\n¿Qué prefieres?\nSí\nNo	\nWhich do you prefer?\nYes\nNo
+2\nEscribe aquí tu mensaje	2\nWrite your message here
+tcp\n\nGeneral\nPrimer plano	tcp\n\nWide\nClose-up
+Micrófonos con batería\nCámaras con tarjeta\nOBS grabando	Microphones with battery\nCameras with card\nOBS recording
+1|Plano general\n2|Primer plano	1|Wide shot\n2|Close-up
+Disparos y acción	Shooters and action
+Carreras	Racing
+Plataformas y 2D	Platformers and 2D
+Coches con volante	Cars with steering wheel
+nX:Cámara	nX:Camera
+nLB:Bajar marcha	nLB:Gear down
+nRB:Subir marcha	nRB:Gear up
+nLB:Inclinar izq.	nLB:Lean left
+nRB:Inclinar der.	nRB:Lean right
+nMENU:Menú	nMENU:Menu
+nARR:Tipo tiro	nARR:Fire mode
+nr5:Explosivo 1	nr5:Explosive 1
+nr7:Explosivo 2	nr7:Explosive 2
+nX:Orden Q	nX:Command Q
+nY:Orden W	nY:Command W
+nLT:Añadir	nLT:Add
+nRT:Mover / atacar	nRT:Move / attack
+nL3:Centro urbano	nL3:Town center
+nARR:Orden E	nARR:Command E
+nDER:Orden R	nDER:Command R
+nABA:Orden A	nABA:Command A
+nIZQ:Orden S	nIZQ:Command S
+nr1:Grupo 1	nr1:Group 1
+nr2:Grupo 2	nr2:Group 2
+nr3:Grupo 3	nr3:Group 3
+nr4:Grupo 4	nr4:Group 4
+nr5:Crear 1	nr5:Create 1
+nr6:Crear 2	nr6:Create 2
+nr7:Crear 3	nr7:Create 3
+nr8:Crear 4	nr8:Create 4
+nY:Cambiar mano	nY:Swap hand
+Dos jugadores: jugador 1	Two players: player 1
+Dos jugadores: jugador 2	Two players: player 2
+Mando de Xbox	Xbox controller
+Roblox y Minecraft	Roblox and Minecraft
+A (abajo)	A (bottom)
+B (derecha)	B (right)
+X (izquierda)	X (left)
+Y (arriba)	Y (top)
+LT (gatillo izquierdo)	LT (left trigger)
+RT (gatillo derecho)	RT (right trigger)
+Vista	View
+Menú	Menu
+Cruceta arriba	D-pad up
+Cruceta abajo	D-pad down
+Cruceta izquierda	D-pad left
+Cruceta derecha	D-pad right
+Mandos	Gamepads
+Control ATEM	ATEM control
+Control OBS	OBS control
+Público	Audience
+Gráficos	Graphics
+Deportes	Sports
+Navegador	Browser
+Detener	Stop
+Ese archivo no es una imagen que se pueda usar	That file is not an image that can be used
+MiDeck no responde. Comprueba que su ventana sigue abierta.	MiDeck is not responding. Check that its window is still open.
+Cambiar de escena en OBS	Change scene in OBS
+Empezar a grabar en OBS	Start recording in OBS
+Dejar de grabar en OBS	Stop recording in OBS
+Encender la repetición de OBS	Turn on the OBS replay
+Activar el micrófono	Turn on the microphone
+Activar el sonido del PC	Turn on the PC sound
+Silenciar los avisos de Windows	Mute Windows notifications
+Activar el sonido de los avisos	Turn on notification sounds
+Poner o quitar que la música baje al hablar	Start or stop lowering the music when talking
+Poner el volumen del PC	Set the PC volume
+Suspender el PC	Put the PC to sleep
+Apagar el PC	Shut down the PC
+miércoles	Wednesday
+sábado	Saturday
+Al empezar a grabar en OBS	When OBS starts recording
+Al dejar de grabar en OBS	When OBS stops recording
+Al empezar el directo	When the stream starts
+Al terminar el directo	When the stream ends
+Al cambiar de escena en OBS	When the scene changes in OBS
+Al poner una cámara al aire en el ATEM	When a camera goes on air on the ATEM
+Al pasar a la escena	When switching to scene
+Al poner al aire la entrada	When putting on air input
+del ATEM	of the ATEM
+Al cerrar	When closing
+Al abrir	When opening
+A las	At
+, todos los días	, every day
+, de lunes a viernes	, Monday to Friday
+, el fin de semana	, on weekends
+, ningún día	, no days
+Abre OBS para elegirla	Open OBS to choose it
+(no está en OBS)	(not in OBS)
+Elige una escena	Choose a scene
+Abre OBS para ver aquí tus escenas.	Open OBS to see your scenes here.
+No cambiar	Don't change
+Entrada	Input
+Cambiar con transición, no de golpe	Change with a transition, not a cut
+botón	button
+página	page
+páginas	pages
+Nombre, por ejemplo Deportes	Name, for example Sports
+Copia del actual	Copy of the current one
+Vacío	Empty
+Nombre del perfil nuevo	New profile name
+Cómo empieza	How it starts
+Pulsa otra vez	Press again
+Eliminar	Delete
+Perfil eliminado	Profile deleted
+En uso	In use
+Guarda antes los cambios de este perfil	Save the changes to this profile first
+Usar	Use
+Perfil creado. Pulsa «Usar» para cambiar a él.	Profile created. Press “Use” to switch to it.
+Crear	Create
+Código QR para entrar con esta función	QR code to join with this role
+Escanéalo con ese teléfono. El PC pedirá permiso con «	Scan it with that phone. The PC will ask for permission with “
+» ya elegido.	” already chosen.
+Elige una función	Choose a role
+Función para el código QR	Role for the QR code
+Todavía no hay ninguno autorizado. Al conectar uno, el aviso del PC te deja elegir su función.	No phones authorized yet. When you connect one, the notice on the PC lets you choose its role.
+Usa todas tus páginas y botones.	Uses all your pages and buttons.
+Solo ve las páginas que marques.	Only sees the pages you check.
+Todo MiDeck	All of MiDeck
+Páginas elegidas…	Chosen pages…
+Páginas guardadas	Pages saved
+Guardar páginas	Save pages
+Páginas	Pages
+páginas con ese nombre)	pages with that name)
+Con cada página van sus carpetas. Si tiene el ratón táctil o la pantalla del PC, ese teléfono puede manejar el PC entero.	Each page includes its folders. If it has the touchpad or the PC screen, that phone can control the whole PC.
+Además	Also
+Volumen, música y YouTube	Volume, music and YouTube
+Nombre guardado	Name saved
+Pulsa otra vez para quitarlo	Press again to remove it
+Quitar acceso	Remove access
+Acceso quitado	Access removed
+Conectado ahora	Connected now
+Último uso:	Last used:
+Nombre y acceso	Name and access
+Por ejemplo, Estudio Norte	For example, North Studio
+Quitar logo	Remove logo
+El del tema	From the theme
+Elegir imagen	Choose image
+Mejor un PNG claro con fondo transparente: la pantalla de reposo es negra.	Preferably a light PNG with a transparent background: the standby screen is black.
+Usar también el nombre y el logo en el icono del teléfono	Also use the name and logo on the phone icon
+Si ya tienes el icono en la pantalla de inicio, quítalo y vuelve a añadirlo.	If you already have the icon on the home screen, remove it and add it again.
+Grabar o emitir con OBS	Record or stream with OBS
+Cambiar de cámara con un ATEM	Switch cameras with an ATEM
+Hablar con los camarógrafos y avisarles	Talk to the camera operators and send them notices
+Poner rótulos, logo y cuenta atrás en OBS	Put titles, logo and countdown in OBS
+Poner el marcador de un partido en OBS	Put a match scoreboard in OBS
+Enviar avisos a quien presenta	Send notices to the presenter
+Buscar y controlar vídeos de YouTube	Search and control YouTube videos
+Jugar con el teléfono como mando	Play using the phone as a gamepad
+Hacer videollamadas con Zoom	Make video calls with Zoom
+Guarda o deshaz tus cambios antes de abrir el asistente.	Save or undo your changes before opening the wizard.
+Paso	Step
+de 5	of 5
+Código QR para abrir MiDeck en el teléfono	QR code to open MiDeck on the phone
+Conecta el teléfono	Connect the phone
+Con el teléfono en la misma wifi que este PC, escanea el código con la cámara.	With the phone on the same Wi-Fi as this PC, scan the code with the camera.
+O abre	Or open
+en su navegador y escribe el PIN	in its browser and type the PIN
+La primera vez, este PC pregunta si lo autorizas. Comprueba que los dos muestran el mismo número.	The first time, this PC asks whether you authorize it. Check that both show the same number.
+Este PC no está conectado a ninguna red.	This PC is not connected to any network.
+Conectado:	Connected:
+Esperando al teléfono…	Waiting for the phone…
+¿Para qué lo vas a usar?	What are you going to use it for?
+Se añade una página con botones para cada cosa que marques. Tus páginas de ahora no cambian.	A page with buttons is added for each thing you check. Your current pages don't change.
+Ya tienes la página «	You already have the page “
+Hay más páginas para otros programas en «Página», «Plantillas».	There are more pages for other programs in “Page”, “Templates”.
+Conectar	Connect
+Conecta tus equipos	Connect your equipment
+Cada botón abre una ventana pequeña que te guía. Puedes dejarlo para más tarde: también están en la ventana de MiDeck.	Each button opens a small window that guides you. You can leave it for later: they are also in the MiDeck window.
+Conectado	Connected
+Ponle tu marca	Add your brand
+Es opcional. Se ve en la pantalla de reposo y, si el teléfono está tumbado, arriba.	It's optional. It appears on the standby screen and, if the phone is sideways, at the top.
+Páginas añadidas:	Pages added:
+No se ha añadido ninguna página.	No pages were added.
+Desliza el dedo en el teléfono para cambiar de página.	Swipe on the phone to change page.
+Para cambiar un botón, elígelo aquí, en el editor, y pulsa Guardar.	To change a button, select it here in the editor and press Save.
+Si algo no funciona, abre «Diagnóstico»: dice qué falla y cómo arreglarlo.	If something doesn't work, open “Diagnostics”: it says what fails and how to fix it.
+En «Teléfonos y funciones» eliges qué puede usar cada teléfono.	In “Phones and roles” you choose what each phone can use.
+Hay 1 problema	There is 1 problem
+Sin problemas, con 1 aviso	No problems, 1 notice
+Sin problemas, con	No problems, notices:
+Todo está bien	Everything is fine
+Problema	Problem
+Acción automática	Automatic action
+Activada	Enabled
+Cuándo	When
+Al abrir un programa	When a program opens
+Al cerrar un programa	When a program closes
+A una hora	At a set time
+Si el PC está apagado o suspendido a esa hora, no se ejecuta después.	If the PC is off or asleep at that time, it doesn't run later.
+Días	Days
+Escena	Scene
+Se ejecuta al pasar a esta escena, la cambies donde la cambies.	It runs when switching to this scene, wherever you change it from.
+Elige una	Choose one
+Se ejecuta la cambies donde la cambies: en el teléfono, en el mezclador o en su programa. Sirve, por ejemplo, para que OBS cambie de escena.	It runs wherever you change it from: the phone, the switcher or its program. For example, to make OBS change scene.
+Necesita la conexión con OBS. Lo que ya estuviera en marcha al conectar no cuenta.	It needs the OBS connection. Anything already running when it connects doesn't count.
+Por ejemplo, obs64.exe	For example, obs64.exe
+Si está abierto, aparece en la lista. Lo que ya estuviera abierto al arrancar MiDeck no cuenta como recién abierto.	If it is open, it appears in the list. Anything already open when MiDeck starts doesn't count as just opened.
+Qué hace	What it does
+Quita el sonido de los avisos y notificaciones de Windows. Los mensajes siguen saliendo en pantalla. Crea otra acción que lo active al terminar.	Mutes Windows notification sounds. Messages still appear on screen. Create another action to turn them back on when you finish.
+Avisa en el PC un minuto antes, para que puedas cancelarlo.	It warns on the PC one minute before, so you can cancel it.
+Avisa en el PC un minuto antes, para que puedas cancelarlo. No fuerza el cierre de los programas con cambios sin guardar.	It warns on the PC one minute before, so you can cancel it. It doesn't force programs with unsaved changes to close.
+Activa antes el búfer de repetición en los ajustes de salida de OBS.	First turn on the replay buffer in the OBS output settings.
+Si ya está grabando, no cambia nada.	If it is already recording, nothing changes.
+Nombre de la escena	Scene name
+Debe ser igual que en OBS. Con OBS abierto, aquí salen tus nombres.	It must match the one in OBS. With OBS open, your names appear here.
+Volumen, de 0 a 100	Volume, from 0 to 100
+Los atajos y textos irán a la ventana que esté activa en ese momento.	Shortcuts and text go to whichever window is active at that time.
+Última vez:	Last time:
+Todavía no se ha ejecutado desde que se abrió MiDeck.	It hasn't run since MiDeck was opened.
+Acción ejecutada	Action run
+Probar ahora	Test now
+Acción automática eliminada. Puedes deshacerlo.	Automatic action deleted. You can undo it.
+Carpeta:	Folder:
+sin nombre	unnamed
+Nuevo	New
+Esa carpeta	That folder
+Esa página	That page
+ya tiene 24 botones	already has 24 buttons
+Botón	Button
+» está ahora en	” is now in
+la carpeta	the folder
+la página	the page
+. Pulsa Guardar para usarlo.	. Press Save to use it.
+Cambios sin guardar	Unsaved changes
+Todo guardado	Everything saved
+Guardando…	Saving…
+Guardado. El teléfono se actualiza solo.	Saved. The phone updates by itself.
+Tiene otra función al mantenerlo pulsado	Has another function when held
+Esta carpeta está vacía. Añade su primer botón, o vuelve y arrastra otros encima de ella.	This folder is empty. Add its first button, or go back and drag others onto it.
+Esta página está vacía. Añade su primer botón.	This page is empty. Add its first button.
+← Volver ·	← Back ·
+Carpeta que ningún botón abre	Folder that no button opens
+Eliminar carpeta	Delete folder
+300\nEmpezamos en\n	300\nStarting in\n
+Otra función al mantenerlo pulsado	Another function when held
+Por ejemplo, Guardar como	For example, Save as
+Probar en 3 segundos	Test in 3 seconds
+Nombre de la segunda función	Name of the second function
+Aparece en el teléfono al usarla.	It appears on the phone when used.
+Acción al mantener pulsado	Action when held
+Elige un botón	Select a button
+Haz clic en un botón de la vista previa para cambiar su nombre, icono, color y acción.	Click a button in the preview to change its name, icon, color and action.
+Icono del programa	Program icon
+Icono	Icon
+Otro color	Another color
+Acción	Action
+Pedir un segundo toque para confirmar	Ask for a second tap to confirm
+Tenerlo siempre en la página Favoritos	Always keep it on the Favorites page
+Página o carpeta	Page or folder
+Mover antes	Move earlier
+Mover después	Move later
+Los atajos y textos van a la ventana activa: después de pulsar Probar, haz clic en ella.	Shortcuts and text go to the active window: after pressing Test, click on it.
+Duplicar	Duplicate
+Botón eliminado. La carpeta «	Button deleted. The folder “
+» y sus botones siguen en las pestañas de abajo.	” and its buttons are still in the tabs below.
+Botón eliminado. Puedes deshacerlo.	Button deleted. You can undo it.
+Eliminar botón	Delete button
+Grabando. Ve a tu programa, haz los pasos y pulsa Terminar.	Recording. Go to your program, do the steps and press Finish.
+Terminar (	Finish (
+Grabación cancelada	Recording canceled
+No se grabó ningún paso	No steps were recorded
+Pasos grabados. Revísalos y pulsa Guardar.	Steps recorded. Check them and press Save.
+No caben más de 30.	No more than 30 fit.
+Alguna tecla no se puede usar y se omitió.	Some key can't be used and was skipped.
+Grabar pasos…	Record steps…
+Ese sonido pesa demasiado. El máximo son 20 MB.	That sound is too big. The maximum is 20 MB.
+Ese archivo no es un sonido que se pueda usar. Prueba con un MP3.	That file is not a sound that can be used. Try an MP3.
+Ese sonido es demasiado largo para convertirlo. Usa un MP3.	That sound is too long to convert. Use an MP3.
+Usar una imagen…	Use an image…
+Icono de este programa	Icon of this program
+Icono de un programa…	Icon of a program…
+Llenar el botón con la imagen	Fill the button with the image
+Buscar entre tus programas y juegos	Search your programs and games
+Buscando programas…	Looking for programs…
+No hay ningún programa con ese nombre.	There is no program with that name.
+No guardes contraseñas aquí: quedan escritas sin cifrar en config.json.	Don't store passwords here: they are written unencrypted in config.json.
+youtube.com o C:\\ruta\\programa.exe	youtube.com or C:\\path\\program.exe
+Elegir un programa	Choose a program
+Programa, archivo o web	Program, file or website
+Iniciar o detener grabación	Start or stop recording
+Pausar o seguir grabando	Pause or resume recording
+Iniciar o detener stream	Start or stop streaming
+Cambiar de escena	Change scene
+Preparar una escena y emitirla al segundo toque	Prepare a scene and put it on air with a second tap
+Silenciar una fuente	Mute a source
+Mostrar u ocultar un elemento	Show or hide an item
+Mostrar un elemento unos segundos	Show an item for a few seconds
+Poner un texto en pantalla	Put a text on screen
+Encender o apagar un filtro	Turn a filter on or off
+Reproducir o pausar un vídeo o música	Play or pause a video or music
+Reproducir un vídeo desde el principio	Play a video from the start
+Parar un vídeo o música	Stop a video or music
+Recargar una página web de la escena	Reload a web page in the scene
+Guardar una captura de lo que está al aire	Save a capture of what is on air
+Encender o apagar la repetición	Turn the replay on or off
+Guardar la repetición	Save the replay
+Encender o apagar la cámara virtual	Turn the virtual camera on or off
+Encender o apagar el modo estudio	Turn studio mode on or off
+Pasar al aire (modo estudio)	Go to air (studio mode)
+En OBS	In OBS
+Se oculta solo al pasar el tiempo. Otro toque antes lo oculta ya.	It hides by itself when the time is up. Another tap hides it sooner.
+Para nombres y rótulos preparados. Desde el panel de OBS completo también puedes escribirlos en el momento.	For prepared names and titles. You can also type them on the spot from the full OBS panel.
+El botón se enciende cuando el filtro está activo.	The button lights up when the filter is on.
+Guarda una imagen PNG en la carpeta de grabaciones de OBS.	Saves a PNG image in the OBS recordings folder.
+Útil cuando se atascan las alertas o el chat.	Useful when alerts or chat get stuck.
+El primer toque la prepara en el modo estudio, sin que se vea; el botón queda con un borde verde. El segundo la pasa al aire.	The first tap prepares it in studio mode, without showing it; the button gets a green border. The second puts it on air.
+Guarda los últimos segundos. La repetición tiene que estar encendida.	Saves the last seconds. The replay has to be on.
+Pone en emisión la escena preparada. El modo estudio tiene que estar encendido.	Puts the prepared scene on air. Studio mode has to be on.
+Elige de la lista	Choose from the list
+Nombre del elemento	Item name
+Fuente y filtro	Source and filter
+Nombre de la fuente	Source name
+Abre OBS para elegirlo de la lista.	Open OBS to choose it from the list.
+Actúa en la escena que esté en emisión.	It acts on the scene that is on air.
+Segundos en pantalla	Seconds on screen
+Si lo dejas vacío, el botón borra el texto de la pantalla.	If you leave it empty, the button clears the text on screen.
+Tiempo	Time
+En minutos, o minutos:segundos. Un toque lo inicia y otro lo cancela. Al terminar, avisa en el PC y en el teléfono.	In minutes, or minutes:seconds. One tap starts it and another cancels it. When it ends, it alerts on the PC and the phone.
+Uso del procesador	Processor use
+Uso de la memoria	Memory use
+Temperatura de la gráfica	Graphics card temperature
+Uso de la gráfica	Graphics card use
+Espacio libre en un disco	Free space on a disk
+Días que faltan para una fecha	Days left until a date
+Clima de una ciudad	Weather in a city
+Qué muestra	What it shows
+Solo funciona con gráficas NVIDIA.	It only works with NVIDIA graphics cards.
+Disco	Disk
+Fecha	Date
+Escribe tu ciudad	Type your city
+No encuentro esa ciudad.	I can't find that city.
+Ciudad	City
+MiDeck consulta Open-Meteo.com cada media hora con la posición aproximada de la ciudad.	MiDeck checks Open-Meteo.com every half hour with the city's approximate position.
+Elegida:	Chosen:
+Abre en el teléfono una lista que dice si están bien la escena, el micrófono, el espacio en disco y el ATEM. Desde ahí también se empieza a grabar o a emitir. Necesita la conexión con OBS.	Opens a list on the phone that says whether the scene, the microphone, the disk space and the ATEM are fine. You can also start recording or streaming from there. It needs the OBS connection.
+Qué cambia	What it changes
+Volumen del PC	PC volume
+Volumen de un programa	Volume of a program
+Volumen de una fuente de OBS	Volume of an OBS source
+Brillo de los monitores	Monitor brightness
+En el teléfono, arrastra el botón hacia arriba o abajo.	On the phone, drag the button up or down.
+El monitor tiene que admitirlo.	The monitor has to support it.
+Un toque lo silencia.	One tap mutes it.
+(ahora no está)	(not there now)
+No hay ninguno ahora	None right now
+Fuente de OBS	OBS source
+Abre OBS para ver sus fuentes de sonido.	Open OBS to see its sound sources.
+Salen los programas que están usando el audio. Si falta, pon algo a sonar en él y vuelve a elegir este botón.	Programs using the audio appear here. If one is missing, play something in it and select this button again.
+Pon un teléfono junto a cada cámara: muestra lo que sale de OBS, con el borde rojo cuando la cámara está al aire y verde cuando está en previo. Sin OBS, o con «Solo color», el color llena la pantalla. En cada teléfono eliges una cámara del ATEM o una escena de OBS.	Put a phone next to each camera: it shows the OBS output, with a red border when the camera is on air and green when it is in preview. Without OBS, or with “Color only”, the color fills the screen. On each phone you choose an ATEM camera or an OBS scene.
+Para el teléfono de cada camarógrafo: muestra lo que sale de OBS, si su cámara está al aire y los avisos de quien dirige. Todo el equipo se oye y puede hablar desde su teléfono. Quien no lleva cámara elige «Sin cámara». La primera vez que alguien activa su micrófono, el navegador muestra un aviso que hay que aceptar.	For each camera operator's phone: it shows the OBS output, whether their camera is on air and the director's notices. The whole team can hear each other and talk from their phones. Anyone without a camera chooses “No camera”. The first time someone turns on their microphone, the browser shows a warning they have to accept.
+El predeterminado de Windows	The Windows default
+Leyendo…	Reading…
+Prepárate\nPrimer plano\nEnfoca	Get ready\nClose-up\nFocus
+Comprueba que te capta. No se envía a nadie ni se graba.	Check that it picks you up. Nothing is sent to anyone or recorded.
+Parar la prueba	Stop the test
+Probar micrófono	Test microphone
+Te capta bien.	It picks you up well.
+Casi no se te oye. Acércate, sube su volumen en Windows o elige otro.	You can barely be heard. Get closer, raise its volume in Windows or choose another.
+No llega ningún sonido. Mira que no esté silenciado o elige otro.	No sound arrives. Check that it isn't muted or choose another.
+No está conectado	It is not connected
+Para quien dirige: habla a las cámaras por este micrófono del PC, solo mientras lo pides en el teléfono, y envía avisos a una o a todas. Si OBS usa el mismo micrófono, lo que digas también se oirá en el directo. El botón se enciende si alguien pide ayuda.	For the director: talk to the cameras through this PC microphone, only while you ask for it on the phone, and send notices to one or all. If OBS uses the same microphone, what you say will also be heard live. The button lights up if someone asks for help.
+Tus frases	Your phrases
+Una en cada línea, hasta 20. Si lo dejas vacío, se usan las de MiDeck.	One per line, up to 20. If you leave it empty, MiDeck's own are used.
+Pon un teléfono delante de quien presenta: muestra en grande la hora, el tiempo en directo o grabando, los temporizadores en marcha y los mensajes que le envíes con los botones de mensaje al presentador.	Put a phone in front of the presenter: it shows in large type the time, the time live or recording, the running timers and the messages you send with the message-to-presenter buttons.
+Vacío: se escribe en el teléfono	Empty: it is typed on the phone
+Sale en grande en la pantalla del presentador. El botón queda encendido hasta que lo toca quien presenta. Otro toque en el botón lo quita.	It appears in large type on the presenter screen. The button stays lit until the presenter taps it. Another tap on the button removes it.
+Abre en el teléfono el mezclador: programa, previo, CUT, AUTO, palanca, transiciones, rótulos, macros, salida auxiliar, sonido, imagen dentro de imagen y fundido a negro. Conecta antes el ATEM desde la ventana de MiDeck, en Conectar ATEM.	Opens the switcher on the phone: program, preview, CUT, AUTO, T-bar, transitions, titles, macros, aux output, sound, picture in picture and fade to black. First connect the ATEM from the MiDeck window, in Conectar ATEM.
+Poner una cámara al aire, de golpe	Put a camera on air, with a cut
+Poner una cámara al aire, con transición	Put a camera on air, with a transition
+Preparar una cámara en previo	Prepare a camera in preview
+CUT: cambiar previo por programa	CUT: swap preview and program
+AUTO: cambiar con transición	AUTO: change with a transition
+Mostrar u ocultar un DSK (rótulo), con fundido	Show or hide a DSK (title), with a fade
+Mostrar u ocultar un DSK (rótulo), de golpe	Show or hide a DSK (title), with a cut
+Mostrar u ocultar un Key	Show or hide a Key
+Fundir a negro, o volver	Fade to black, or come back
+Ejecutar una macro del ATEM	Run an ATEM macro
+Cambiar la duración de las transiciones	Change the transition duration
+Elegir qué sale por una salida auxiliar	Choose what goes to an aux output
+Abrir o cerrar un sonido	Open or close a sound
+En el ATEM	On the ATEM
+El botón se enciende cuando está activo. Conecta antes el ATEM desde la ventana de MiDeck, en Conectar ATEM.	The button lights up when it is active. First connect the ATEM from the MiDeck window, in Conectar ATEM.
+Cámara o fuente	Camera or source
+Segundos	Seconds
+Vale para mezcla, dip y cortinilla. El ATEM admite como mucho 250 cuadros: unos 4 segundos a 60 por segundo.	Works for mix, dip and wipe. The ATEM allows 250 frames at most: about 4 seconds at 60 per second.
+(no está en el ATEM)	(not in the ATEM)
+Se crean en ATEM Software Control. Con el ATEM conectado, aquí salen sus nombres. Con la macro en marcha, otro toque la para.	They are created in ATEM Software Control. With the ATEM connected, their names appear here. While the macro runs, another tap stops it.
+Salida	Output
+No todos los ATEM la tienen.	Not every ATEM has it.
+Qué sale	What it outputs
+Cerrar, o volver a abrir	Close, or open again
+Abrir	Open
+Abrir solo cuando su cámara esté al aire	Open only when its camera is on air
+Con el ATEM conectado, aquí salen sus entradas.	With the ATEM connected, its inputs appear here.
+Con «Cerrar, o volver a abrir», el botón se enciende cuando está cerrado.	With “Close, or open again”, the button lights up when it is closed.
+Arriba a la izquierda	Top left
+Arriba a la derecha	Top right
+En el centro	In the center
+Abajo a la izquierda	Bottom left
+Abajo a la derecha	Bottom right
+Grande, media pantalla	Large, half the screen
+Cámara pequeña	Small camera
+Otro toque la quita. Usa un Key del ATEM con efectos (DVE); no todos los modelos lo tienen.	Another tap removes it. It uses an ATEM Key with effects (DVE); not every model has one.
+Sitio	Position
+Tamaño	Size
+Número	Number
+Poner o quitar	Show or hide
+Poner	Show
+El logo se elige en «Aspecto de los gráficos».	The logo is chosen in “Graphics appearance”.
+(no está)	(missing)
+Abre OBS y conéctalo para elegir sus escenas.	Open OBS and connect it to choose its scenes.
+Cambiar entre	Switch between
+Cámaras del ATEM	ATEM cameras
+Escenas de OBS	OBS scenes
+El botón la pone en marcha y se queda encendido. Otro toque la para. También se para sola en cuanto alguien pone otra cámara a mano.	The button starts it and stays lit. Another tap stops it. It also stops by itself as soon as someone puts on another camera by hand.
+Cuáles	Which ones
+Elige dos o más.	Choose two or more.
+Segundos en cada una	Seconds on each one
+De 3 a 600.	From 3 to 600.
+Cómo cambia	How it changes
+De golpe	With a cut
+Con la transición elegida en el ATEM	With the transition chosen on the ATEM
+Orden	Order
+En el orden de la lista	In list order
+Al azar, sin repetir la misma	Random, without repeating the same one
+Abre en el teléfono un panel para elegir altavoces y micrófono, ajustar el brillo de los monitores y forzar el cierre de un programa bloqueado. Con este botón, cualquier teléfono autorizado puede hacerlo.	Opens a panel on the phone to choose speakers and microphone, adjust the monitor brightness and force a frozen program to close. With this button, any authorized phone can do it.
+Brillo (5 a 100)	Brightness (5 to 100)
+Cambia todos los monitores a la vez. El monitor tiene que admitirlo; si no responde, busca DDC/CI en su menú.	Changes all monitors at once. The monitor has to support it; if it doesn't respond, look for DDC/CI in its menu.
+Elige uno	Choose one
+Altavoces y auriculares	Speakers and headphones
+Micrófonos	Microphones
+Dispositivo	Device
+El botón se enciende cuando es el que usa Windows. Para alternar, crea un botón por dispositivo. Un programa con su propio dispositivo elegido no cambia.	The button lights up when it is the one Windows uses. To alternate, create one button per device. A program with its own chosen device doesn't change.
+Muestra en el teléfono las ventanas abiertas en el PC, con su título. Tocar una la trae delante; también se pueden minimizar y cerrar.	Shows on the phone the windows open on the PC, with their titles. Tapping one brings it to the front; they can also be minimized and closed.
+Reproducir un archivo	Play a file
+Parar todos los sonidos	Stop all sounds
+Sonido añadido:	Sound added:
+Elegir otro…	Choose another…
+Elegir un archivo…	Choose a file…
+Archivo	File
+Ninguno	None
+MP3, WAV, M4A, OGG u otros, de hasta 20 MB. MiDeck guarda su propia copia.	MP3, WAV, M4A, OGG or others, up to 20 MB. MiDeck keeps its own copy.
+Suena en el PC.	It plays on the PC.
+Un toque lo inicia y otro lo para.	One tap starts it and another stops it.
+En un directo se oye si OBS captura el audio del escritorio.	In a live show it is heard if OBS captures the desktop audio.
+Por ejemplo, Muertes:	For example, Deaths:
+Ruta copiada	Path copied
+Archivo para OBS	File for OBS
+Un toque suma uno. Al mantenerlo pulsado puedes restar o ponerlo a cero. La cuenta se guarda aunque cierres MiDeck. Si duplicas el botón, los dos llevan la misma cuenta.	One tap adds one. Holding it lets you subtract or reset to zero. The count is kept even if you close MiDeck. If you duplicate the button, both keep the same count.
+Texto delante del número en OBS	Text before the number in OBS
+Déjalo vacío para mostrar solo el número.	Leave it empty to show only the number.
+Guarda primero. En OBS, añade una fuente Texto (GDI+), marca «Leer desde archivo», pulsa Examinar y pega esta ruta.	Save first. In OBS, add a Text (GDI+) source, check “Read from file”, press Browse and paste this path.
+Por ejemplo, micanal	For example, mychannel
+Canal de Twitch	Twitch channel
+Escribe el nombre del canal o pega su dirección. El chat se lee en el teléfono sin iniciar sesión, así que no se puede escribir en él. MiDeck se conecta a Twitch solo mientras lo tengas abierto y hasta tres minutos después. Para enseñar un comentario al público, tócalo en el teléfono y pulsa «Poner en pantalla».	Type the channel name or paste its address. The chat is read on the phone without signing in, so you can't write in it. MiDeck connects to Twitch only while you have it open and up to three minutes afterwards. To show a comment to the audience, tap it on the phone and press “Put on screen”.
+Clic izquierdo	Left click
+Clic derecho	Right click
+Clic central	Middle click
+Rueda arriba	Wheel up
+Rueda abajo	Wheel down
+Círculo de opciones	Options circle
+Varias teclas o combinación…	Several keys or a combination…
+Ctrl+1, o Q > E > R	Ctrl+1, or Q > E > R
+Mientras lo aprietas	While you hold it
+Se queda apretado hasta otro toque	Stays pressed until another tap
+Repetir muy rápido	Repeat very fast
+cómo funciona	how it works
+Por ejemplo, Minecraft.exe	For example, Minecraft.exe
+Comprobando el controlador…	Checking the driver…
+El controlador está instalado. Cada teléfono que abra este botón es un mando distinto.	The driver is installed. Each phone that opens this button is a separate controller.
+Falta el controlador. Descarga	The driver is missing. Download
+de la página de su autor, instálalo y reinicia el PC. Es un controlador de Windows de otra persona, retirado en 2023: funciona en muchos programas, pero ya no recibe arreglos. Si no lo necesitas, usa teclado y ratón.	from its author's page, install it and restart the PC. It is a third-party Windows driver, retired in 2023: it works in many programs, but no longer gets fixes. If you don't need it, use keyboard and mouse.
+Controles	Controls
+A tu medida	Your own
+Las teclas son las habituales de cada juego. Si las has cambiado en él, o no coinciden, corrígelas aquí.	These are each game's usual keys. If you have changed them in the game, or they don't match, correct them here.
+Windows ve	Windows sees
+Teclado y ratón	Keyboard and mouse
+Un mando de Xbox	An Xbox controller
+No instala nada en Windows. En el juego, elige teclado y ratón.	It installs nothing on Windows. In the game, choose keyboard and mouse.
+Los juegos en línea con antitrampas pueden bloquear el mando o sancionar la cuenta, sobre todo con repetición o teclas seguidas: mira antes sus normas.	Online games with anti-cheat may block the gamepad or penalize the account, especially with repeats or key sequences: check their rules first.
+Abrirlo solo con este juego	Open it only with this game
+El mando aparece en el teléfono al ponerte a jugar. Abre el juego antes para verlo en la lista. Se apaga en los ajustes del teléfono, junto al cambio de página automático.	The gamepad appears on the phone when you start playing. Open the game first to see it in the list. It is turned off in the phone settings, next to the automatic page change.
+Forma del mando	Gamepad shape
+Joysticks y botones	Joysticks and buttons
+Volante y pedales	Steering wheel and pedals
+Se gira inclinando el teléfono. Necesita su sensor de movimiento y la conexión cifrada.	You turn by tilting the phone. It needs its motion sensor and the encrypted connection.
+Joystick izquierdo	Left joystick
+Flechas	Arrows
+Joystick derecho	Right joystick
+Mover la cámara (ratón)	Move the camera (mouse)
+Mantén su botón, desliza hacia una opción y suelta.	Hold its button, slide to an option and release.
+Arriba derecha	Top right
+Abajo derecha	Bottom right
+Abajo izquierda	Bottom left
+Arriba izquierda	Top left
+Abrir el panel de vídeo en el teléfono	Open the video panel on the phone
+Lista de YouTube	YouTube list
+Favoritos de YouTube	YouTube favorites
+Retroceder	Go back
+Avanzar	Go forward
+Volver al principio	Back to the start
+Parar al terminar	Stop at the end
+YouTube: pantalla completa	YouTube: full screen
+YouTube: modo cine	YouTube: theater mode
+YouTube: subtítulos	YouTube: subtitles
+YouTube: más lento	YouTube: slower
+YouTube: más rápido	YouTube: faster
+Pone delante la ventana de YouTube en el PC y pulsa su tecla. La pestaña de YouTube tiene que estar a la vista, y el cursor fuera del buscador y de los comentarios.	Brings the YouTube window to the front on the PC and presses its key. The YouTube tab has to be visible, and the cursor outside the search box and comments.
+Abre el buscador en el teléfono. Al tocar un resultado, el vídeo se abre en el navegador del PC.	Opens the search on the phone. When you tap a result, the video opens in the PC browser.
+Abre en el teléfono la lista de vídeos que has ido añadiendo desde el buscador.	Opens on the phone the list of videos you have been adding from the search.
+Abre en el teléfono los vídeos que has marcado con la estrella en el buscador.	Opens on the phone the videos you have marked with the star in the search.
+Muestra lo que suena en el PC con su avance: se puede ir a cualquier punto, repetir un tramo y hacer que pare sola. También se abre al tocar lo que suena, encima del volumen.	Shows what is playing on the PC with its progress: you can go to any point, loop a section and make it stop by itself. It also opens by tapping what is playing, above the volume.
+Actúa sobre lo que suena en el PC: YouTube, Spotify y otros programas que muestren su avance en Windows.	It acts on what is playing on the PC: YouTube, Spotify and other programs that show their progress in Windows.
+Momento	Moment
+El instante en que toco	The instant I tap
+Un minuto antes	One minute before
+Lista abierta:	Open list:
+Abrir la última lista	Open the last list
+Nombre en la lista	Name in the list
+Por ejemplo, Jugada o Repetir esto. Puedes tener varios botones con nombres distintos.	For example, Play or Repeat this. You can have several buttons with different names.
+Qué minuto apunta	Which minute it notes
+Casi siempre se toca después de que pase algo.	You almost always tap after something happens.
+Mientras grabas o emites con OBS, apunta el minuto en un archivo de texto, uno por grabación. Se guarda junto a tus vídeos de OBS y se llama «Momentos», con la fecha y la hora. Necesita la conexión con OBS.	While you record or stream with OBS, it notes the minute in a text file, one per recording. It is saved next to your OBS videos and is called “Momentos”, with the date and time. It needs the OBS connection.
+Nota	Note
+Al tocar el botón, se lee en el teléfono y puede avanzar sola, como un teleprónter. Las líneas que empiezan por un guion y un espacio, como «- Comprar pan», salen con una casilla para marcarlas. No guardes contraseñas: quedan sin cifrar en config.json.	When you tap the button, it is read on the phone and can scroll by itself, like a teleprompter. Lines that start with a dash and a space, like “- Buy bread”, get a checkbox. Don't store passwords: they stay unencrypted in config.json.
+Pasa textos y enlaces entre el teléfono y el portapapeles del PC, y envía fotos del teléfono a Descargas\\MiDeck. La primera vez, el PC pregunta si permites las fotos. Mientras exista este botón, los teléfonos que autorices pueden leer el texto que tengas copiado en el PC.	Transfers text and links between the phone and the PC clipboard, and sends photos from the phone to Downloads\\MiDeck. The first time, the PC asks whether you allow photos. While this button exists, the phones you authorize can read the text you have copied on the PC.
+Elige una carpeta	Choose a folder
+Crear otra carpeta	Create another folder
+Al tocar el botón se abren los de la carpeta, y abajo aparece una flecha para volver. Para guardar un botón dentro, arrástralo encima de este.	Tapping the button opens the ones in the folder, and an arrow to go back appears at the bottom. To store a button inside, drag it onto this one.
+Ver los botones de la carpeta	See the buttons in the folder
+Suspender	Sleep
+Reiniciar	Restart
+Apagar	Shut down
+Apagar solo la pantalla	Turn off only the screen
+Reiniciar y apagar piden un segundo toque y esperan 30 segundos; suspender espera 5. Durante la espera se cancela en el PC o tocando otra vez el botón. No fuerza el cierre de los programas con cambios sin guardar.	Restart and shut down ask for a second tap and wait 30 seconds; sleep waits 5. During the wait you can cancel on the PC or by tapping the button again. It doesn't force programs with unsaved changes to close.
+Muestra en el teléfono todas tus escenas, el volumen de cada fuente, el directo y la grabación. Se actualiza solo con lo que haya en OBS. Necesita la conexión con OBS configurada.	Shows all your scenes on the phone, the volume of each source, the stream and the recording. It updates by itself with whatever is in OBS. It needs the OBS connection set up.
+Principal	Main
+Segunda	Second
+Tercera	Third
+Muestra la pantalla en el teléfono y la maneja al tocarla. Mientras exista este botón, los teléfonos que autorices pueden ver y manejar el PC entero.	Shows the screen on the phone and controls it when you touch it. While this button exists, the phones you authorize can see and control the whole PC.
+El primero que haya	The first one available
+Puerto MIDI	MIDI port
+Necesita un puerto virtual en el PC, como el del programa gratuito loopMIDI. Actívalo en FL Studio como entrada MIDI.	It needs a virtual port on the PC, like the one from the free program loopMIDI. Turn it on in FL Studio as a MIDI input.
+Usa el teléfono para mover el puntero, hacer clic y escribir en el PC. Mientras exista este botón, los teléfonos que autorices pueden manejar el PC entero.	Use the phone to move the pointer, click and type on the PC. While this button exists, the phones you authorize can control the whole PC.
+Elegir en el teléfono	Choose on the phone
+Déjalo vacío para elegir la señal en el teléfono. En FL Studio, abre ZGameEditor Visualizer y activa «Enable NDI output».	Leave it empty to choose the source on the phone. In FL Studio, open ZGameEditor Visualizer and turn on “Enable NDI output”.
+En este PC falta el componente NDI. Viene con FL Studio y con las herramientas gratuitas de ndi.video.	This PC is missing the NDI component. It comes with FL Studio and with the free tools from ndi.video.
+Ya no está	It is gone
+Encender	Turn on
+Parar todos	Stop all
+Elige un sonido	Choose a sound
+Crea antes un botón de sonido	Create a sound button first
+Elige un contador	Choose a counter
+Crea antes un botón contador	Create a counter button first
+Elige un dispositivo	Choose a device
+Texto que se escribe	Text to type
+Programa o web	Program or website
+Milisegundos	Milliseconds
+Nombre del momento	Name of the moment
+Vacío: quita el mensaje	Empty: removes the message
+Nombre|Cargo, o vacío para quitarlo	Name|Role, or empty to remove it
+si, no, o vacío para alternar	si, no, or empty to toggle
+Detalle del paso	Step details
+Atajo	Shortcut
+Esperar	Wait
+Esperar a OBS	Wait for OBS
+Altavoz o micro	Speaker or mic
+Rótulo de nombre	Name title
+Bloquear	Lock
+Tipo del paso	Step type
+Subir paso	Move step up
+Quitar paso	Remove step
+Añadir paso	Add step
+Micro:	Mic:
+Pasos, en orden	Steps, in order
+Si un paso falla, los siguientes no se hacen y el teléfono dice cuál fue. Con la macro en marcha, otro toque la para. Las esperas se escriben en milisegundos (1000 = 1 segundo) y suman un minuto como máximo. «Grabar pasos» guarda lo que teclees en cualquier programa, pero no los clics del ratón. No escribas contraseñas: quedarían en config.json.	If a step fails, the following ones are not done and the phone says which one it was. While the macro runs, another tap stops it. Waits are written in milliseconds (1000 = 1 second) and add up to one minute at most. “Record steps” saves what you type in any program, but not mouse clicks. Don't type passwords: they would stay in config.json.
+Bandas de color	Color bars
+Oscuro con una línea	Dark with a line
+Esquinas redondas	Rounded corners
+Claro	Light
+Aspecto de los gráficos	Graphics appearance
+Diseño	Design
+Color general	General color
+Lo usan los comentarios del chat, la cuenta atrás y los rótulos que no tengan color propio.	It is used by chat comments, the countdown and titles without their own color.
+Se ve siempre mientras los gráficos estén en la escena. Mejor un PNG con fondo transparente. Con la acción «Logo» puedes ponerlo y quitarlo desde el teléfono.	It is always visible while the graphics are in the scene. Preferably a PNG with a transparent background. With the “Logo” action you can show and hide it from the phone.
+Sitio del logo	Logo position
+Tamaño del logo	Logo size
+Segundos de cada comentario	Seconds for each comment
+Con 0 se queda hasta que lo quites.	With 0 it stays until you remove it.
+Local	Home
+Visitante	Away
+Fútbol	Soccer
+Fútbol sala	Futsal
+Baloncesto	Basketball
+Balonmano	Handball
+Vóley o tenis, sin reloj	Volleyball or tennis, no clock
+Empezar con un deporte	Start with a sport
+Rellena el reloj, los tantos y las partes. Después puedes cambiarlos.	It fills in the clock, the points and the periods. You can change them afterwards.
+Los nombres también se cambian desde el teléfono en cada partido.	Names can also be changed from the phone for each match.
+Reloj	Clock
+Cuenta hacia arriba	Counts up
+Cuenta hacia atrás	Counts down
+Sin reloj	No clock
+Minutos de cada parte	Minutes of each period
+Partes	Periods
+Separadas por comas.	Separated by commas.
+Tantos	Points
+De uno en uno	One at a time
+De 1, 2 y 3	By 1, 2 and 3
+Sitio en la pantalla	Position on screen
+Arriba en el centro	Top center
+Abajo en el centro	Bottom center
+El partido en marcha se guarda aunque se reinicie el PC. Si cambias algo de este botón, empieza uno nuevo.	The match in progress is kept even if the PC restarts. If you change anything in this button, a new one starts.
+Mirando si OBS lo tiene…	Checking whether OBS has it…
+En todas las escenas	In all scenes
+Dirección de los gráficos	Graphics address
+Gráficos añadidos a OBS en	Graphics added to OBS in
+Los gráficos ya estaban en OBS	The graphics were already in OBS
+Añadir a OBS	Add to OBS
+OBS ya tiene cargados los gráficos.	OBS already has the graphics loaded.
+OBS todavía no tiene cargados los gráficos. Añádelos aquí, o crea en OBS una fuente «Navegador» con esa dirección.	OBS doesn't have the graphics loaded yet. Add them here, or create a “Browser” source in OBS with that address.
+Solo en	Only in
+Ponerlo en OBS	Put it in OBS
+Se hace una sola vez y vale para los rótulos, la cuenta atrás, los comentarios y el logo. Se ve en lo que sale de OBS, no en la salida directa del ATEM. La fuente se llama «MiDeck gráficos» y tiene que quedar por encima de las demás.	It is done only once and works for titles, the countdown, comments and the logo. It appears in the OBS output, not in the direct ATEM output. The source is called “MiDeck gráficos” and has to be above the others.
+Elige una fuente	Choose a source
+Solo lee el chat, sin entrar con ninguna cuenta.	It only reads the chat, without signing in with any account.
+Cuánto repite	How much it replays
+Muy lenta (25 %)	Very slow (25 %)
+Lenta (50 %)	Slow (50 %)
+Un poco lenta (75 %)	Slightly slow (75 %)
+Un toque guarda lo último que ha pasado, lo pone al aire en la escena «MiDeck repetición» y vuelve solo a la escena de antes. Otro toque la corta. Activa antes el búfer de repetición: en OBS, Ajustes → Salida → Búfer de repetición, y después «Iniciar búfer de repetición». Dale al menos estos segundos. La repetición sale sin sonido.	One tap saves what just happened, puts it on air in the scene “MiDeck repetición” and returns by itself to the previous scene. Another tap cuts it. First turn on the replay buffer: in OBS, Settings → Output → Replay Buffer, and then “Start Replay Buffer”. Give it at least these seconds. The replay has no sound.
+Pregunta	Question
+Opciones, una por línea	Options, one per line
+Sí\nNo	Yes\nNo
+De 2 a 6. En el chat se vota con el número o con el texto. Cuenta el último voto de cada persona. La pregunta también se puede cambiar en el teléfono.	From 2 to 6. In the chat, people vote with the number or the text. Each person's last vote counts. The question can also be changed on the phone.
+Palabra para participar	Word to take part
+Se apunta quien la escriba sola en el chat mientras la inscripción esté abierta. Quien gana se elige al azar.	Anyone who writes it on its own in the chat while entries are open takes part. The winner is chosen at random.
+Título de la página	Page title
+Envía tu pregunta	Send your question
+El público escanea el código QR y escribe desde su teléfono, sin instalar nada. Tú eliges cuáles salen en pantalla. Solo funciona con quienes estén en la misma wifi que este PC.	The audience scans the QR code and writes from their phone, without installing anything. You choose which ones go on screen. It only works for people on the same Wi-Fi as this PC.
+Frases, una por línea	Phrases, one per line
+Bienvenidos al directo	Welcome to the show
+Pasan por abajo, de derecha a izquierda, y se repiten. Desde el teléfono puedes añadir otras.	They run along the bottom, from right to left, and repeat. You can add others from the phone.
+Nombre del patrocinador	Sponsor name
+Puede haber 30 patrocinadores como mucho	There can be 30 sponsors at most
+Patrocinador	Sponsor
+Añadir logos…	Add logos…
+Mejor en PNG con fondo transparente. Si cambias el nombre, el tiempo contado se conserva.	Preferably PNG with a transparent background. If you change the name, the counted time is kept.
+Segundos de cada logo	Seconds for each logo
+Pequeño	Small
+Mediano	Medium
+Muy grande	Very large
+En el teléfono ves cuánto tiempo ha estado cada uno en pantalla. Solo cuenta mientras OBS tiene los gráficos cargados.	On the phone you see how long each one has been on screen. It only counts while OBS has the graphics loaded.
+Elegirla en el teléfono	Choose it on the phone
+Iris, foco, ganancia, obturador y color. Funciona con cámaras Blackmagic que acepten control desde el ATEM.	Iris, focus, gain, shutter and color. It works with Blackmagic cameras that accept control from the ATEM.
+Key del ATEM	ATEM Key
+Pone y quita el croma, elige la cámara y ajusta los bordes. El ATEM Mini solo tiene el 1.	Shows and hides the chroma key, chooses the camera and adjusts the edges. The ATEM Mini only has number 1.
+Elige en el teléfono qué foto guardada en el ATEM sale por cada reproductor, y ponla al aire o en previo. Las fotos se cargan con ATEM Software Control, en Medios.	Choose on the phone which still stored in the ATEM each media player shows, and put it on air or in preview. Stills are loaded with ATEM Software Control, in Media.
+Dirección de la cámara	Camera address
+La red de la cámara, solo con números. Usa el protocolo VISCA por red.	The camera's network address, only numbers. It uses the VISCA over IP protocol.
+Conexión	Connection
+TCP, puerto 5678 (PTZOptics y parecidas)	TCP, port 5678 (PTZOptics and similar)
+UDP, puerto 52381 (Sony y parecidas)	UDP, port 52381 (Sony and similar)
+Posiciones, una por línea	Positions, one per line
+General\nPrimer plano	Wide\nClose-up
+Hasta 16. Para guardarlas, coloca la cámara y toca «Guardar una posición» en el teléfono. La primera es la posición 1 de la cámara.	Up to 16. To store them, place the camera and tap “Save a position” on the phone. The first one is the camera's position 1.
+Mensajes escritos entre dirección y los puestos: a todos, a dirección o a una persona. Quien está en un puesto o en el intercom los recibe sin tener este botón. Se borran al cerrar MiDeck.	Written messages between the director and the stations: to everyone, to the director or to one person. Anyone in a station or in the intercom receives them without having this button. They are cleared when MiDeck closes.
+Puntos, uno por línea	Items, one per line
+Micrófonos con batería	Microphones with battery
+Todo el equipo ve la misma lista y quién ha marcado cada punto. El botón se enciende cuando está todo hecho.	The whole team sees the same list and who has checked each item. The button lights up when everything is done.
+1 | Plano general\n2 | Primer plano de quien presenta	1 | Wide shot\n2 | Close-up of the presenter
+Planos, uno por línea	Shots, one per line
+Escribe la cámara, una barra | y qué se ve. La cámara es el número de entrada del ATEM, o el nombre de su escena de OBS. Cada puesto ve su plano y cuántos faltan para el siguiente.	Write the camera, a bar | and what it shows. The camera is the ATEM input number, or the name of its OBS scene. Each station sees its shot and how many are left until the next one.
+Un toque empieza a grabar las voces del intercom en Música, carpeta «MiDeck intercom»; otro toque la guarda. Mientras graba, todos los puestos ven el aviso «Se está grabando el intercom». Avisa a tu equipo antes de usarlo.	One tap starts recording the intercom voices in Music, folder “MiDeck intercom”; another tap saves it. While recording, every station sees the notice “The intercom is being recorded”. Tell your team before using it.
+Adelanta o retrasa el sonido de cada fuente de OBS, de 10 en 10 milisegundos, hasta que la voz vaya con los labios.	Moves the sound of each OBS source earlier or later, in steps of 10 milliseconds, until the voice matches the lips.
+Voz	Voice
+La fuente de OBS que se escucha, normalmente el micrófono.	The OBS source it listens to, usually the microphone.
+Música	Music
+La fuente que baja mientras alguien habla.	The source that goes down while someone talks.
+Cuánto baja	How much it goes down
+Un poco	A little
+Bastante	Quite a lot
+Mucho	A lot
+Un toque lo activa y otro lo quita. Lo hace OBS con un filtro propio, así que sigue funcionando aunque cierres MiDeck.	One tap turns it on and another turns it off. OBS does it with its own filter, so it keeps working even if you close MiDeck.
+(ya no existe)	(no longer exists)
+Perfil	Profile
+Cambia todas las páginas de una vez. Los perfiles se crean en la sección «Perfiles», a la izquierda.	Changes all the pages at once. Profiles are created in the “Profiles” section, on the left.
+Busca en los programas instalados y en Escritorio, Documentos, Descargas, Vídeos, Música e Imágenes. Lo que toques se abre en el PC. No abre archivos que ejecuten algo, como .exe o .bat.	Searches installed programs and Desktop, Documents, Downloads, Videos, Music and Pictures. Whatever you tap opens on the PC. It doesn't open files that run something, like .exe or .bat.
+Nombre y apellido\nCargo	First and last name\nRole
+Ana Pérez | Directora\nLuis Soto | Invitado	Ana Pérez | Director\nLuis Soto | Guest
+El color general	The general color
+Un color propio	Its own color
+Color propio	Own color
+Personas	People
+Una en cada línea: nombre, una barra vertical y el cargo. Con una sola persona, el botón pone y quita su rótulo. Con más, abre la lista en el teléfono, donde también se puede escribir otro nombre en el momento.	One per line: name, a vertical bar and the role. With only one person, the button shows and hides their title. With more, it opens the list on the phone, where you can also type another name on the spot.
+Lado	Side
+Escribe el tiempo como 5 o 1:30	Write the time as 5 or 1:30
+Empezamos en	Starting in
+Escena de OBS:	OBS scene:
+, con transición	, with a transition
+(sin conexión)	(not connected)
+En minutos, o minutos:segundos. Un toque la empieza y otro la quita. Al mantener el botón se añade un minuto, si no le pones otra segunda función.	In minutes, or minutes:seconds. One tap starts it and another removes it. Holding the button adds a minute, unless you give it another second function.
+Al llegar a cero	When it reaches zero
+Duración total:	Total duration:
+Nombre del bloque	Block name
+Duración del bloque	Block duration
+del bloque	of the block
+Subir bloque	Move block up
+Quitar bloque	Remove block
+Escena de OBS	OBS scene
+Quitar el nombre	Remove the name
+DSK del ATEM	ATEM DSK
+Añadir bloque	Add block
+Bloques, en orden	Blocks, in order
+Escribe la duración como 5 (minutos) o 1:30. Vacía, el bloque no tiene límite. Al empezar un bloque se cambia a la vez lo que elijas; lo que dejes sin elegir no se toca. «Nombre» pone el rótulo de una persona de tus botones de rótulos. DSK es el rótulo del ATEM con ese número. En el teléfono se pasa de bloque con Siguiente: nunca avanza sola. El presentador y los puestos de cámara ven qué toca ahora y qué viene después.	Write the duration as 5 (minutes) or 1:30. If empty, the block has no limit. When a block starts, everything you choose changes at once; what you leave unchosen isn't touched. “Name” shows the title of a person from your title buttons. DSK is the ATEM title with that number. On the phone you move on with Next: it never advances by itself. The presenter and the camera stations see what is on now and what comes next.
+Solo modificadores	Modifiers only
+Tecla	Key
+Pulsa el atajo… (clic para cancelar)	Press the shortcut… (click to cancel)
+Grabar atajo	Record shortcut
+Atajo actual:	Current shortcut:
+Elige las teclas o graba el atajo.	Choose the keys or record the shortcut.
+Los atajos con la tecla Windows elígelos con los botones: Windows no deja grabarlos.	Choose shortcuts with the Windows key using the buttons: Windows doesn't let them be recorded.
+A previo:	To preview:
+Con transición:	With transition:
+Mostrar DSK 1	Show DSK 1
+Ocultar DSK 1	Hide DSK 1
+Mostrar DSK 1 con fundido	Show DSK 1 with fade
+Ocultar DSK 1 con fundido	Hide DSK 1 with fade
+Mostrar Key 1	Show Key 1
+Ocultar Key 1	Hide Key 1
+Transiciones de 1 segundo	1-second transitions
+Abrir sonido:	Open sound:
+Cerrar sonido:	Close sound:
+Imagen pequeña:	Small image:
+Quitar la imagen pequeña	Remove the small image
+Volver de negro	Come back from black
+Parar la grabación	Stop recording
+Terminar el directo	End the stream
+Encender la repetición	Turn on the replay
+Apagar la repetición	Turn off the replay
+Encender la cámara virtual	Turn on the virtual camera
+Apagar la cámara virtual	Turn off the virtual camera
+Encender el modo estudio	Turn on studio mode
+Apagar el modo estudio	Turn off studio mode
+Empezar o parar la grabación	Start or stop recording
+Empezar o terminar el directo	Start or end the stream
+Pausar o seguir	Pause or resume
+Pasar al aire (estudio)	Go to air (studio)
+Guardar una captura	Save a capture
+Se ejecuta en	Runs in
+Acción enviada	Action sent
+Nueva	New
+Pausa	Break
+Volvemos en	Back in
+Página «	Page “
+» añadida.	” added.
+No se abrirá sola con los programas que ya usa otra página.	It won't open by itself with programs already used by another page.
+Pulsa Guardar para usarla, o Deshacer.	Press Save to use it, or Undo.
+Carpeta eliminada	Folder deleted
+su botón	its button
+. Puedes deshacerlo.	. You can undo it.
+Página eliminada. Puedes deshacerlo.	Page deleted. You can undo it.
+ya está en la página	is already on the page
+Informe copiado	Report copied
+No se pudo copiar. Usa Guardar informe.	It couldn't be copied. Use Save report.
+Informe de MiDeck.txt	MiDeck report.txt
+Ese archivo no es una copia de MiDeck	That file is not a MiDeck backup
+Página guardada en tus descargas. Llévala al otro PC y ábrela allí con «Añadir de un archivo».	Page saved in your downloads. Take it to the other PC and open it there with “Add from a file”.
+páginas añadidas.	pages added.
+Revisa los nombres de las escenas y las cámaras, que pueden ser distintos en este PC. Pulsa Guardar para usarla, o Deshacer.	Check the names of the scenes and cameras, which may be different on this PC. Press Save to use it, or Undo.
+Todavía no hay ninguno. Aparecerán cuando marques momentos o avances la escaleta mientras OBS graba o emite.	There are none yet. They will appear when you mark moments or move through the rundown while OBS records or streams.
+YouTube pide al menos tres capítulos. Escribe los que falten.	YouTube asks for at least three chapters. Write the missing ones.
+Corrige lo que quieras y pégalo en la descripción del vídeo.	Correct anything you like and paste it in the video description.
+Capítulos	Chapters
+Directo o grabación	Stream or recording
+Capítulos copiados	Chapters copied
+Todavía no hay ninguno. Se crea solo al terminar un directo o una grabación de OBS con MiDeck abierto.	There are none yet. One is created automatically at the end of an OBS stream or recording with MiDeck open.
+Imprimir o guardar en PDF	Print or save as PDF
+El navegador no ha dejado copiarlo. Usa «Imprimir o guardar en PDF».	The browser didn't allow copying it. Use “Print or save as PDF”.
+Duración del directo	Stream duration
+Duración de la grabación	Recording duration
+Imágenes perdidas en la emisión	Frames lost in the stream
+, muy bien	, very good
+, aceptable	, acceptable
+, revisa la conexión	, check the connection
+Cambios de escena	Scene changes
+Resumen	Summary
+Incidencias	Incidents
+Ninguna	None
+Momentos y bloques	Moments and blocks
+El navegador ha bloqueado la ventana. Permite las ventanas emergentes de esta página.	The browser blocked the window. Allow pop-ups for this page.
+Informe.	Report.
+Copia guardada en tus descargas	Backup saved in your downloads
+Copia cargada:	Backup loaded:
+Las acciones automáticas llegan desactivadas: revísalas y actívalas.	Automatic actions arrive turned off: check them and turn them on.
+Esa tecla no se puede usar	That key can't be used
+Modo reposo	Standby
+Ajustes	Settings
+Ocultar este aviso	Hide this notice
+Ver lo que suena	See what's playing
+Silenciar el PC	Mute the PC
+Volumen de cada programa	Volume of each program
+Anterior	Previous
+Siguiente	Next
+Señal NDI	NDI source
+Mostrar los controles	Show the controls
+Buscar en YouTube	Search YouTube
+Avance	Progress
+Atrás 10 segundos	Back 10 seconds
+Adelante 10 segundos	Forward 10 seconds
+Ir al minuto	Go to minute
+Escribe o pega un texto o un enlace	Type or paste some text or a link
+Texto	Text
+Enviar fotos al PC	Send photos to the PC
+Bajar las voces	Turn voices down
+Subir las voces	Turn voices up
+Tu nombre (opcional)	Your name (optional)
+Tu nombre	Your name
+Escribe un aviso	Write a notice
+Aviso	Notice
+Escribe el mensaje	Write the message
+Mensaje	Message
+Equipo local	Home team
+Equipo visitante	Away team
+Nombre	Name
+Cargo (opcional)	Title (optional)
+Cargo	Title
+Restar uno	Subtract one
+Sumar uno	Add one
+Letra más pequeña	Smaller text
+Letra más grande	Larger text
+Lo que emite OBS	OBS output
+Escribe en el PC	Type on the PC
+Texto para el PC	Text for the PC
+Atrás	Back
+Botón central	Middle button
+Adelante	Forward
+Opciones del mando	Gamepad options
+Mover y agrandar los controles	Move and resize the controls
+Bloquear la pantalla	Lock the screen
+Mantén pulsado para desbloquear	Hold to unlock
+Instalar en el teléfono	Install on the phone
+Señales	Sources
+Cerrar	Close
+Vídeo y música	Video and music
+Buscar	Search
+Volver	Back
+Mi lista	My list
+Favoritos	Favorites
+Ir a un punto	Go to a point
+Principio	Start
+Repetir un tramo	Loop a section
+Quitar	Remove
+Parar sola	Stop by itself
+Textos y fotos	Text and photos
+Enviar al PC	Send to the PC
+Traer del PC	Get from the PC
+Copiar aquí	Copy here
+Abrir enlace	Open link
+Puesto de cámara	Camera station
+Se está grabando el intercom	The intercom is being recorded
+Toca para decir que lo has visto	Tap to say you have seen it
+Listo	Ready
+Un momento	One moment
+Ayuda	Help
+Cambiar cámara	Change camera
+Mensajes	Messages
+Probar mi voz	Test my voice
+Repetir lo último	Repeat the last one
+Dirección te llama	The director is calling you
+Toca para responder «Listo»	Tap to answer “Ready”
+Hablar desde este teléfono	Talk from this phone
+El navegador solo deja usar el micrófono con una conexión cifrada. La primera vez avisará de que «la conexión no es privada», porque el certificado lo ha creado tu propio PC.	The browser only allows the microphone over an encrypted connection. The first time it will warn that “the connection is not private”, because your own PC created the certificate.
+Toca	Tap
+Continuar	Continue
+En el aviso, toca	In the warning, tap
+Configuración avanzada	Advanced
+Detalles	Details
+Acceder al sitio	Proceed to the site
+Cuando lo pida, permite usar el micrófono.	When asked, allow the microphone.
+Acepta ese aviso solo para MiDeck y en una red de confianza.	Accept that warning only for MiDeck and on a network you trust.
+Ahora no	Not now
+Mensajes del equipo	Team messages
+Enviar	Send
+Quitar el aviso	Clear the notice
+Llamar	Call
+Cerrar su micro	Close their mic
+Dejar abierto	Keep open
+Presentador	Presenter
+Mensaje al presentador	Message to the presenter
+Quitar de la pantalla	Remove from the screen
+Luz de cámara	Camera light
+Solo color	Color only
+Quitar 1	Remove 1
+Equipos	Teams
+Cambiar nombres	Change names
+Partido nuevo	New match
+Otro nombre	Another name
+Poner en pantalla	Put on screen
+Terminar	Finish
+Buscar ATEM	Find ATEM
+Programa	Program
+Previo	Preview
+Palanca	T-bar
+Arrastra hacia la derecha	Drag to the right
+Transición	Transition
+Duración	Duration
+Rótulos y negro	Titles and black
+Macros del ATEM	ATEM macros
+Imagen dentro de imagen	Picture in picture
+Sonido	Sound
+Control del PC	PC control
+Leyendo el PC…	Reading the PC…
+Suena por	Playing through
+Micrófono	Microphone
+Brillo	Brightness
+Programas abiertos	Open programs
+Antes de emitir	Before going live
+Poner a cero	Reset to zero
+Ver lo último	See the latest
+Desmarcar todas las tareas	Uncheck all tasks
+Avanzar solo	Scroll by itself
+Lento	Slow
+Rápido	Fast
+Ventanas	Windows
+Directo	Live
+Grabar	Record
+Pasar al aire	Go to air
+Al hablar, la barra fina del micrófono debería llegar al amarillo sin quedarse en el rojo.	When you speak, the thin microphone bar should reach yellow without staying in red.
+Grabación y cámara	Recording and camera
+Pausar	Pause
+Cámara virtual	Virtual camera
+Repetición	Replay
+Guardar repetición	Save replay
+Capturar lo que está al aire	Capture what is on air
+Se guarda junto a tus grabaciones	It is saved next to your recordings
+Modo estudio	Studio mode
+Preparar antes de emitir	Prepare before going live
+Este teléfono	This phone
+Imágenes en vivo	Live images
+Estado de OBS	OBS status
+Escenas	Scenes
+Elementos	Items
+Más	More
+Teclado	Keyboard
+Atajos	Shortcuts
+Un dedo mueve el puntero y un toque hace clic. Dos dedos: toca para el clic derecho, desliza para desplazarte o pellizca para el zoom. Tres dedos: desliza para cambiar de ventana.	One finger moves the pointer and a tap clicks. Two fingers: tap for a right click, swipe to scroll or pinch to zoom. Three fingers: swipe to switch windows.
+Izquierdo	Left
+Derecho	Right
+Páginas en este teléfono	Pages on this phone
+Toca una para quitarla o ponerla.	Tap one to hide or show it.
+Tamaño de los botones	Button size
+Si no caben todos, la página se desplaza con el dedo.	If they don't all fit, scroll the page with your finger.
+Tema de color	Color theme
+Pasar al reloj de reposo	Go to the standby clock
+Pantalla	Screen
+Al bloquearla quedan solo los botones: no se sale de MiDeck por error. Para desbloquear, mantén pulsado el candado de arriba.	When locked, only the buttons remain, so you can't leave MiDeck by mistake. To unlock, hold the padlock at the top.
+Ratón táctil: velocidad	Touchpad: speed
+Ver los pasos	See the steps
+Versión	Version
+Buscar versión nueva	Check for a new version
+Estos ajustes solo cambian este teléfono. Los botones se cambian en el PC, en la ventana de MiDeck.	These settings only change this phone. Buttons are changed on the PC, in the MiDeck window.
+Ya está instalado	Already installed
+Tócalo para centrar	Tap to center it
+Más pequeño	Smaller
+Más grande	Larger
+Esconder	Hide
+Todo como antes	Everything as before
+Volver a jugar	Back to the game
+Cerrar el mando	Close the gamepad
+Funciona como teclado y ratón: elige esos controles en el juego. Las teclas se cambian en el editor del PC.	It works as a keyboard and mouse: choose those controls in the game. Keys are changed in the PC editor.
+PIN que muestra tu PC	PIN shown on your PC
+Entrar	Enter
+Mira tu PC y pulsa	Look at your PC and press
+Autorizar	Authorize
+. Debe mostrar este número:	. It must show this number:
+Solo hay que hacerlo una vez.	You only need to do this once.
+Activa JavaScript en el navegador.	Turn on JavaScript in the browser.
+(línea	(line
+Se abrirá con el icono de MiDeck. No hace falta escanear el código otra vez.	It will open from the MiDeck icon. You won't need to scan the code again.
+Toca los tres puntos	Tap the three dots
+de Edge.	in Edge.
+Elige	Choose
+Anclar esta página a Inicio	Pin this page to Start
+Si te pregunta, confirma.	If it asks, confirm.
+Compartir	Share
+en Safari.	in Safari.
+Añadir a pantalla de inicio	Add to Home Screen
+Añadir	Add
+La primera vez que lo abras puede pedirte el PIN y otra autorización en el PC.	The first time you open it, it may ask for the PIN and another authorization on the PC.
+Abre el menú	Open the menu
+de Samsung Internet.	of Samsung Internet.
+Añadir página a	Add page to
+Pantalla de inicio	Home screen
+del navegador.	of the browser.
+Crear acceso directo	Create shortcut
+sí	yes
+Bloqueada. Mantén pulsado el candado para desbloquear.	Locked. Hold the padlock to unlock.
+Pantalla desbloqueada	Screen unlocked
+Mantén pulsado el candado para desbloquear	Hold the padlock to unlock
+El del PC	Same as PC
+Automático	Automatic
+Grandes	Large
+Muy grandes	Very large
+Nunca	Never
+Cambiar de página según el programa:	Change page to match the program:
+Mantener la pantalla encendida:	Keep the screen on:
+Bajar el brillo tras 1 minuto:	Dim the screen after 1 minute:
+Precisa	Precise
+Lenta	Slow
+Rápida	Fast
+Avisar de problemas al emitir o grabar:	Warn about problems when streaming or recording:
+Invertir el desplazamiento	Reverse scrolling
+Botones para zurdos	Left-handed buttons
+En iPhone, la dirección solo se esconde si abres MiDeck desde su icono en la pantalla de inicio.	On iPhone, the address bar only hides if you open MiDeck from its icon on the home screen.
+Pantalla completa, sin la dirección:	Full screen, without the address bar:
+Ya estás usando MiDeck desde su icono.	You are already using MiDeck from its icon.
+Añade el icono de MiDeck a la pantalla de inicio.	Add the MiDeck icon to the home screen.
+Abre MiDeck en el teléfono para añadir su icono a la pantalla de inicio.	Open MiDeck on the phone to add its icon to the home screen.
+Hay una versión nueva:	There is a new version:
+Instalar	Install
+en el PC	on the PC
+Sin conexión con el PC	Not connected to the PC
+Mudo	Muted
+no disponible	not available
+Ahora no se puede cambiar	This can't be changed right now
+. Al mantener pulsado:	. Hold for:
+segunda función	second function
+Página	Page
+Tiene que quedar al menos una página	At least one page has to remain
+Carpeta	Folder
+Volver. Estás en	Back. You are in
+Volumen	Volume
+Reproducir	Play
+Silenciar	Mute
+Volumen de	Volume of
+Ningún programa está usando el audio.	No program is using the audio.
+Las fotos se guardan en el PC, en Descargas, carpeta MiDeck.	Photos are saved on the PC, in Downloads, MiDeck folder.
+Copiado en el PC. Pégalo con Ctrl+V.	Copied on the PC. Paste it with Ctrl+V.
+Traído del PC	Received from the PC
+Copiado en el teléfono	Copied on the phone
+Mantén pulsado el texto para copiarlo	Hold the text to copy it
+Envío cancelado	Sending canceled
+Pulsa Permitir en el aviso que ha salido en el PC.	Press Allow in the notice shown on the PC.
+Foto enviada	Photo sent
+Enviadas	Sent
+Enviando foto	Sending photo
+Hay una foto de más de 30 MB.	One photo is over 30 MB.
+. Se cortó la conexión con el PC.	. The connection to the PC was cut.
+Todavía no ha hablado nadie	Nobody has spoken yet
+Se ha perdido el micrófono	The microphone was lost
+Este teléfono no tiene micrófono	This phone has no microphone
+Otra app está usando el micrófono	Another app is using the microphone
+El navegador no deja usar el micrófono. Permítelo en los ajustes de esta página	The browser doesn't allow the microphone. Allow it in this page's settings
+Habla ahora…	Speak now…
+No llega sonido del micrófono	No sound from the microphone
+Escúchate…	Listen to yourself…
+Se te oye bien. Si no te has escuchado, sube el volumen	You can be heard well. If you didn't hear yourself, turn up the volume
+Casi no se te oye. Acércate al micrófono	You can barely be heard. Get closer to the microphone
+Usar el movimiento del teléfono	Use the phone's movement
+El navegador solo deja usar	The browser only allows
+los sensores	the sensors
+el micrófono	the microphone
+con una conexión cifrada. La primera vez avisará de que «la conexión no es privada», porque el certificado lo ha creado tu propio PC.	over an encrypted connection. The first time it will warn that “the connection is not private”, because your own PC created the certificate.
+Vuelve a abrir el mando. Los ajustes que hiciste en él empiezan de cero.	Open the gamepad again. The settings you made in it start from scratch.
+Repetir prueba	Test again
+Volver sin micrófono	Go back without microphone
+Permite usar el micrófono…	Allow the microphone…
+Activar mi micrófono	Turn on my microphone
+Te oyen. Habla	They can hear you. Speak
+Sin conexión	Not connected
+Mantén para hablar a dirección	Hold to talk to the director
+Mantén para hablar	Hold to talk
+Te oye: dirección	Heard by: director
+Te oyen: todos	Heard by: everyone
+Voces:	Voices:
+Cerrar micro	Close mic
+Dirección ha cerrado tu micrófono	The director closed your microphone
+Conectando…	Connecting…
+Esperando la imagen de OBS…	Waiting for the OBS image…
+Abre OBS en el PC para ver aquí lo que sale.	Open OBS on the PC to see its output here.
+Toca para oír	Tap to listen
+Sonido: no	Sound: off
+Sonido: sí	Sound: on
+Aquí no se puede hablar	You can't talk from here
+Este navegador no acepta la conexión cifrada de MiDeck. Vuelve a la normal o prueba con Chrome.	This browser doesn't accept MiDeck's encrypted connection. Go back to the normal one or try Chrome.
+¿Qué cámara llevas? Elige la cámara del ATEM o su escena de OBS.	Which camera do you have? Choose the ATEM camera or its OBS scene.
+Sin conexión con el ATEM ni con OBS.	Not connected to the ATEM or OBS.
+Abre OBS en el PC, o conecta un ATEM desde la ventana de MiDeck.	Open OBS on the PC, or connect an ATEM from the MiDeck window.
+Escena:	Scene:
+Sin cámara: sonido, producción…	No camera: sound, production…
+Equipo	Team
+Al aire:	On air:
+Sin conexión con OBS	Not connected to OBS
+Sin conexión con el ATEM	Not connected to the ATEM
+Esa cámara ya no está	That camera is gone
+En pantalla, sin emitir	On screen, not streaming
+AL AIRE	ON AIR
+EN PREVIO	IN PREVIEW
+Fuera del aire	Off air
+Sin sonido. Habla:	Sound off. Speaking:
+Habla:	Speaking:
+Ensayo.	Rehearsal.
+Después:	Next:
+Último bloque	Last block
+Tu plano:	Your shot:
+Prepara:	Get ready:
+Ya no tienes más planos	You have no more shots
+Es tu último plano	This is your last shot
+Eres quien sigue	You are next
+Faltan	Remaining:
+Hablas por: teléfono	You talk through: phone
+Hablas por: PC	You talk through: PC
+Abriendo el micrófono…	Opening the microphone…
+Mantén para hablar a	Hold to talk to
+las cámaras	the cameras
+el equipo	the team
+esa cámara	that camera
+Llamar a	Call
+Al aire en	On air in
+Al aire en 5	On air in 5
+Parar la cuenta	Stop the countdown
+Al aire en 10	On air in 10
+Llamando	Calling
+Voz probada	Voice tested
+Micro probado	Mic tested
+Micro sin probar	Mic not tested
+Sin micro	No mic
+, sin sonido	, sound off
+Todos	Everyone
+con la voz probada	with voice tested
+Nadie tiene abierto un puesto de cámara	Nobody has a camera station open
+Solo las cámaras	Cameras only
+cámara	camera
+cámaras	cameras
+Solo el equipo sin cámara	Only the team without a camera
+Visto: «	Seen: “
+Sin ver: «	Not seen: “
+Se ha desconectado	Disconnected
+Pide ayuda. Toca para atender	Asking for help. Tap to attend
+Hablando	Speaking
+, micro abierto	, mic open
+Micro abierto.	Mic open.
+Pide un momento	Asks for a moment
+OBS está emitiendo o grabando con tu micrófono abierto. Lo que digas aquí puede oírse en el directo.	OBS is streaming or recording with your microphone open. What you say here may be heard live.
+En directo	Live
+Grabando	Recording
+Ensayo	Rehearsal
+Queda	Left:
+Se acabó el tiempo	Time is up
+Hora	Time
+Escaleta	Rundown
+Toca otra vez para ir aquí	Tap again to go here
+Ensayo ·	Rehearsal ·
+Hay otra escaleta en marcha: al empezar esta, se cambia	Another rundown is running: starting this one replaces it
+Duración prevista	Planned duration
+Atraso de	Behind by
+Adelanto de	Ahead by
+En hora	On time
+No se cambia nada.	Nothing is changed.
+Aquí haría:	Here it would:
+Este bloque no cambia nada	This block changes nothing
+No se pudo hacer todo:	Not everything could be done:
+Empezar	Start
+Ensayar	Rehearse
+Salir	Exit
+Rótulos	Name titles
+En pantalla. Toca para quitarlo	On screen. Tap to remove it
+OBS no está mostrando los gráficos de MiDeck. Añádelos desde el editor, en este mismo botón.	OBS is not showing MiDeck's graphics. Add them from the editor, in this same button.
+En pantalla:	On screen:
+Marcador	Scoreboard
+Parar el reloj	Stop the clock
+Poner en marcha	Start the clock
+Quitar de OBS	Remove from OBS
+Mostrar en OBS	Show in OBS
+En pantalla	On screen
+No se ve en OBS	Not visible in OBS
+¿Poner todo a cero? Toca otra vez	Reset everything to zero? Tap again
+Herramienta	Tool
+¿Seguro? Toca otra vez	Sure? Tap again
+Arriba	Up
+Abajo	Down
+Izquierda	Left
+Derecha	Right
+Acercar	Zoom in
+Alejar	Zoom out
+Código QR	QR code
+Sin leer: «	Not read: “
+No hay ningún mensaje.	There are no messages.
+No hay ninguna pantalla del presentador abierta.	No presenter screen is open.
+Acelera	Speed up
+Más despacio	Slow down
+Habla más alto	Speak louder
+Mira a la cámara	Look at the camera
+Queda 1 minuto	1 minute left
+Termina ya	Wrap up now
+Ver OBS	See OBS
+El PC no da el estado de las cámaras	The PC gives no camera status
+¿Qué cámara o escena sigue este teléfono?	Which camera or scene does this phone follow?
+En pantalla, sin emitir ni grabar	On screen, not streaming or recording
+Fundir a negro	Fade to black
+Mezcla	Mix
+Cortinilla	Wipe
+Seguir	Resume
+Parar	Stop
+Salida auxiliar	Aux output
+Arriba izq.	Top left
+Arriba der.	Top right
+Centro	Center
+Abajo izq.	Bottom left
+Abajo der.	Bottom right
+Pequeña	Small
+Mediana	Medium
+Grande	Large
+Cerrado	Closed
+Abierto	Open
+Con cámara	With camera
+Salida general	Master output
+la salida general	the master output
+Buscando…	Searching…
+Mostrar solo las cámaras	Show only the cameras
+Mostrar todas las fuentes	Show all sources
+Brillo de	Brightness of
+Forzar cierre	Force close
+Forzar el cierre de	Force close
+Perderás lo que no hayas guardado en	You will lose anything unsaved in
+No responde ·	Not responding ·
+No hay altavoces ni auriculares conectados.	No speakers or headphones connected.
+No hay ningún micrófono conectado.	No microphone connected.
+Tus pantallas no dejan cambiar el brillo desde el PC.	Your monitors don't let the PC change their brightness.
+No hay programas abiertos.	No programs open.
+Chat de	Chat of
+Conectando con Twitch…	Connecting to Twitch…
+Canal	Channel
+Cancelar	Cancel
+Conectado. Los mensajes nuevos saldrán aquí.	Connected. New messages will appear here.
+Comprobando…	Checking…
+Bien	Good
+Revisar	Check
+Mal	Bad
+Hay 1 problema que arreglar	There is 1 problem to fix
+Hay	There are
+problemas que arreglar	problems to fix
+Todo listo, pero revisa lo marcado	All ready, but check what is marked
+Todo listo	All ready
+Empezar a grabar	Start recording
+Empezar el directo	Start streaming
+Hay problemas. Toca otra vez para empezar	There are problems. Tap again to start
+Toca otra vez para empezar el directo	Tap again to start streaming
+No hay nada sonando en el PC. Busca un vídeo arriba o pon música, y aparecerá aquí.	Nothing is playing on the PC. Search for a video above or play music, and it will appear here.
+No dice cuánto dura	It doesn't say how long it lasts
+Desde	From
+Desde aquí	From here
+Hasta	To
+Hasta aquí	To here
+Este programa no deja mover el avance.	This program doesn't allow seeking.
+Toca «Desde aquí» donde empieza y «Hasta aquí» donde acaba.	Tap “From here” where it starts and “To here” where it ends.
+Se repite hasta que lo quites.	It repeats until you remove it.
+Ahora toca «Hasta aquí» donde acabe.	Now tap “To here” where it ends.
+Se pondrá en pausa al terminar, sin pasar al siguiente.	It will pause at the end, without going to the next one.
+Se pondrá en pausa dentro de	It will pause in
+Pone en pausa lo que suena.	Pauses what is playing.
+Estos botones ponen delante la ventana de YouTube en el PC.	These buttons bring the YouTube window to the front on the PC.
+Para usarlos, deja a la vista en el PC la pestaña de YouTube.	To use them, leave the YouTube tab visible on the PC.
+Ver en el PC	See on the PC
+Cargando…	Loading…
+Toca un vídeo para abrirlo en el PC, o + para añadirlo a tu lista.	Tap a video to open it on the PC, or + to add it to your list.
+No hay vídeos para «	No videos for “
+». Prueba con otras palabras.	”. Try other words.
+Reproducir todo	Play all
+Vaciar	Empty
+Se ponen uno tras otro en el PC. Toca uno para empezar por él.	They play one after another on the PC. Tap one to start with it.
+Tu lista está vacía. Busca vídeos y toca + para añadirlos.	Your list is empty. Search for videos and tap + to add them.
+Toca un vídeo para abrirlo en el PC.	Tap a video to open it on the PC.
+Aún no tienes favoritos. Busca vídeos y toca la estrella.	No favorites yet. Search for videos and tap the star.
+Abriendo en el PC	Opening on the PC
+Subir en la lista:	Move up in the list:
+Quitar de la lista:	Remove from the list:
+Añadir a la lista:	Add to the list:
+Quitado de tu lista	Removed from your list
+Añadido a tu lista	Added to your list
+Quitar de favoritos:	Remove from favorites:
+Guardar en favoritos:	Save to favorites:
+Quitado de favoritos	Removed from favorites
+Guardado en favoritos	Saved to favorites
+Borrar búsquedas	Clear searches
+Últimas búsquedas en este teléfono	Latest searches on this phone
+Escribe qué quieres buscar	Type what you want to search for
+Búsquedas borradas	Searches cleared
+Abierto en el PC	Opened on the PC
+¿Vaciar la lista?	Empty the list?
+Lista vacía	List emptied
+Al terminar	At the end
+Pantalla completa	Full screen
+Modo cine	Theater mode
+Subtí&shy;tulos	Sub&shy;titles
+Más lento	Slower
+Más rápido	Faster
+Escribe el minuto, por ejemplo 1:30	Type the minute, for example 1:30
+Clic izq.	Left cl.
+Clic der.	Right cl.
+Clic cen.	Mid. cl.
+Rueda ▲	Wheel ▲
+Rueda ▼	Wheel ▼
+Cámara	Camera
+Deslizar el dedo	Swipe with a finger
+Velocidad de la cámara	Camera speed
+Movimientos rápidos	Fast movements
+Igual que los lentos	Same as slow ones
+Giran más	Turn more
+Giran mucho más	Turn much more
+Mientras aprietas LT	While holding LT
+Misma velocidad	Same speed
+Más lenta	Slower
+Mucho más lenta	Much slower
+Suavidad de la cámara	Camera smoothness
+Directa	Direct
+Suave	Smooth
+Muy suave	Very smooth
+Arriba y abajo	Up and down
+Invertido	Inverted
+Joystick de movimiento	Movement joystick
+Menos sensible	Less sensitive
+Más sensible	More sensitive
+Girar a los lados	Turning sideways
+Del todo	All the way
+Poco a poco, para coches	Gradual, for cars
+Empujar el joystick a fondo	Pushing the joystick all the way
+Nada	Nothing
+Mantiene L3 (correr)	Holds L3 (run)
+Apuntar moviendo el teléfono	Aim by moving the phone
+Siempre	Always
+Velocidad al mover el teléfono	Speed when moving the phone
+Sentido al mover el teléfono	Direction when moving the phone
+Lados al revés	Sides reversed
+Alto y bajo al revés	Up and down reversed
+Todo al revés	Everything reversed
+Volante	Wheel
+Inclinar el teléfono	Tilt the phone
+Para girar del todo	To turn all the way
+Inclinar poco	Tilt a little
+Inclinar mucho	Tilt a lot
+Al tocar un botón	When touching a button
+Vibrar	Vibrate
+No vibrar	Don't vibrate
+Para usar el movimiento hace falta la conexión cifrada: toca ⋯ y elígelo otra vez.	Motion needs the encrypted connection: tap ⋯ and choose it again.
+Este teléfono no da datos de movimiento.	This phone gives no motion data.
+Este navegador no tiene sensor de movimiento.	This browser has no motion sensor.
+Sin permiso para el movimiento. Toca ⋯ y elígelo otra vez.	No permission for motion. Tap ⋯ and choose it again.
+Toca ⋯ y elige otra vez el movimiento para dar permiso.	Tap ⋯ and choose motion again to give permission.
+Elegir	Choose
+Joystick izq.	Left joystick
+Joystick der.	Right joystick
+Toca y arrastra	Tap and drag
+Mostrar	Show
+Toca antes un control	Tap a control first
+Midiendo la conexión…	Measuring the connection…
+Conexión con el PC:	Connection to the PC:
+Muy buena.	Very good.
+Buena.	Good.
+Lenta: acércate al router, usa Wi-Fi de 5 GHz o conecta el PC por cable.	Slow: move closer to the router, use 5 GHz Wi-Fi or connect the PC by cable.
+Más rápida	Faster
+Contador	Counter
+Toca otra vez para poner a cero	Tap again to reset to zero
+Velocidad	Speed
+Buscando ventanas…	Looking for windows…
+Toca otra vez para cerrarla	Tap again to close it
+App de Windows	Windows app
+· Delante	· In front
+· Minimizada	· Minimized
+Minimizar	Minimize
+No hay ventanas abiertas en el PC.	There are no open windows on the PC.
+Entra sonido, pero está silenciado	There is sound, but it is muted
+Satura	Clipping
+Sí. Toca para ahorrar batería	Yes. Tap to save battery
+No. Toca para verlas	No. Tap to see them
+Vídeos y música	Videos and music
+Desde el inicio	From the start
+Textos en pantalla	On-screen text
+Texto de	Text of
+Texto cambiado	Text changed
+Dejar como estaba	Leave as it was
+En marcha	Running
+En pausa	Paused
+Parado	Stopped
+, quedan	, left:
+Grabación en pausa	Recording paused
+No estás grabando	You are not recording
+Toca para seguir	Tap to resume
+Toca para pausar	Tap to pause
+No disponible en OBS	Not available in OBS
+Encendida	On
+Apagada	Off
+Actívala en OBS	Turn it on in OBS
+Los últimos segundos	The last seconds
+Enciende la repetición	Turn on the replay
+Encendido	On
+Apagado	Off
+Elementos de	Items of
+Oculto	Hidden
+Esta escena no tiene elementos.	This scene has no items.
+fotogramas por segundo. OBS usa el	frames per second. OBS uses
+% del procesador. Quedan	% of the processor. Left:
+GB para grabar.	GB to record.
+Subida:	Upload:
+OBS no está conectado. En el PC, pulsa «Conectar OBS» en la ventana de MiDeck.	OBS is not connected. On the PC, press “Conectar OBS” in the MiDeck window.
+Toca para empezar	Tap to start
+OBS está intentando reconectar…	OBS is trying to reconnect…
+Se están perdiendo fotogramas.	Frames are being lost.
+Perdidos:	Lost:
+Toca otra vez para confirmar	Tap again to confirm
+Repetición guardada	Replay saved
+Guardada:	Saved:
+Señales NDI	NDI sources
+Buscando señales…	Looking for sources…
+No hay ninguna señal NDI. Actívala en el programa que la emite y vuelve a buscar.	There is no NDI source. Turn it on in the program that sends it and search again.
+En el PC falta el componente NDI. Viene con FL Studio y con las herramientas gratuitas de ndi.video.	The PC is missing the NDI component. It comes with FL Studio and with the free tools from ndi.video.
+Buscar otra vez	Search again
+Sin imagen de «	No image from “
+». Esperando…	”. Waiting…
+Cambiar	Change
+No se ve la pantalla. Puede que el PC esté bloqueado.	The screen can't be seen. The PC may be locked.
+Mando MIDI	MIDI controller
+Ratón táctil	Touchpad
+Copiar	Copy
+Cortar	Cut
+Pegar	Paste
+Sel. todo	Sel. all
+Deshacer	Undo
+Rehacer	Redo
+Guardar	Save
+Ventana	Window
+Cambiar de ventana	Switch window
+Ver todas	See all
+Ver todas las ventanas	See all windows
+Escritorio	Desktop
+Inicio	Start
+Menú Inicio	Start menu
+Recargar	Reload
+Completa	Full
+Pantalla completa en el PC	Full screen on the PC
+Borrar	Delete
+Intro	Enter
+El panel se ha actualizado	The panel has been updated
+Temporizador	Timer
+: se acabó el tiempo	: time is up
+Cierra MiDeck en el PC y ábrelo otra vez.	Close MiDeck on the PC and open it again.
+1 hora	1 hour
+5 minutos	5 minutes
+fotos enviadas	photos sent
+puesto conectado	station connected
+puestos conectados	stations connected
+teclas seguidas	key sequence
+segundos antes	seconds before
+5 segundos	5 seconds
+10 segundos	10 seconds
+15 segundos	15 seconds
+20 segundos	20 seconds
+30 segundos	30 seconds
+5 segundos antes	5 seconds before
+10 segundos antes	10 seconds before
+20 segundos antes	20 seconds before
+30 segundos antes	30 seconds before
+1 conectado ahora.	1 connected now.
+conectados ahora.	connected now.
+1 conectado:	1 connected:
+algo nublado	partly cloudy
+: parada	: stopped
+fotos recibidas	photos received
+texto demasiado largo	text too long
+persona apuntada	person entered
+personas apuntadas	people entered
+10 minutos	10 minutes
+Cámara 1	Camera 1
+Cámara 2	Camera 2
+Cámara 3	Camera 3
+Cámara 4	Camera 4
+Cámara 5	Camera 5
+Cámara 6	Camera 6
+Guardar rep.	Save replay
+Marcar momento	Mark moment
+Grabar intercom	Rec. intercom
+Más alto	Louder
+Mira a cámara	Look at camera
+Queda 1 min	1 min left
+Edición	Edit
+Selección	Selection
+Ir a un chat	Go to a chat
+Metrónomo	Metronome
+Pestaña ant.	Prev. tab
+Pestaña sig.	Next tab
+Capa nueva	New layer
+Duplicar capa	Duplicate layer
+Para web	For web
+Quitar hueco	Ripple delete
+Ir a archivo	Go to file
+Buscar todo	Find all
+Punto parada	Breakpoint
+Barra lateral	Sidebar
+Atrás 10 s	Back 10 s
+Adelante 10 s	Forward 10 s
+Parar al final	Stop at the end
+Subtítulos	Subtitles
+Abrir YouTube	Open YouTube
+Jugador 1	Player 1
+Jugador 2	Player 2
+lunes	Monday
+martes	Tuesday
+jueves	Thursday
+viernes	Friday
+domingo	Sunday
+Clásico	Classic
+Medianoche	Midnight
+Bosque	Forest
+Violeta	Violet
+Grafito	Graphite
+Noche roja	Red night
+persona	person
+personas	people
+voto	vote
+votos	votes
+Vota en el chat con el número.	Vote in the chat with the number.
+Votación cerrada.	Poll closed.
+Enviada. ¡Gracias!	Sent. Thank you!
+No se pudo enviar	It couldn't be sent
+Tu pregunta	Your question
+Otro teléfono usa este mismo mando. Para jugar dos, abre en cada uno un mando con teclas distintas.	Another phone is using this same gamepad. For two players, open a gamepad with different keys on each one.
+Idioma	Language
+No responde:	Not responding:
+Mensaje para	Message to
+mirar	check
+Cuchilla	Blade
+Borrador	Eraser
+Canales	Channels
+Comandos	Commands
+Descargas	Downloads
+Deseleccionar	Deselect
+Disparos	Shooter
+Editar	Edit
+Ejecutar	Run
+Empezamos	Starting
+Ensordecer	Deafen
+Entrega	Deliver
+Escalar	Scale
+Escribir	Type
+Explorador	Explorer
+Exportar	Export
+Extensiones	Extensions
+Extruir	Extrude
+Formatear	Format
+Frente	Front
+Gol	Goal
+Historial	History
+Importar	Import
+Jugada	Play
+Mano	Hand
+Pincel	Brush
+Plataformas	Platformer
+Play/Pausa	Play/Pause
+Reabrir	Reopen
+Recortar	Crop
+Rotar	Rotate
+Transformar	Transform
+Planos	Shots
+@Dirección	Director
+@dirección	director
+¡Tiempo!	Time!

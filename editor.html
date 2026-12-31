@@ -15,6 +15,7 @@ button:disabled { opacity: .4; cursor: default; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 input:not([type=checkbox]):not([type=color]), select, textarea { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 textarea { min-height: 84px; resize: vertical; }
+header #lang { width: auto; margin-left: auto; }
 header { display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; flex-wrap: wrap; }
 h1 { font-size: 18px; font-weight: 600; }
 #status { flex: 1; color: var(--soft); min-width: 160px; }
@@ -107,6 +108,7 @@ summary { cursor: pointer; padding: 6px 0; }
 <header>
   <h1>Editor de MiDeck</h1>
   <span id="status" role="status">Cargando…</span>
+  <select id="lang" aria-label="Idioma"><option value="">Español</option><option value="en">English</option></select>
   <button id="wopen" title="Conectar el teléfono y empezar">Asistente</button>
   <button id="undo" disabled title="Ctrl+Z">Deshacer</button>
   <button id="save" class="primary" disabled title="Ctrl+S">Guardar</button>
@@ -141,6 +143,11 @@ summary { cursor: pointer; padding: 6px 0; }
       <summary>Cámara del ATEM según la escena</summary>
       <p class="hint" style="margin:6px 0 10px">Al cambiar de escena en OBS, el ATEM pone la cámara que elijas aquí.</p>
       <div id="link"></div>
+    </details>
+    <details id="profbox">
+      <summary>Perfiles</summary>
+      <p class="hint" style="margin:6px 0 10px">Cada perfil tiene sus propias páginas, acciones automáticas, gráficos y marca. Por ejemplo, Iglesia, Deportes y Podcast.</p>
+      <div id="profiles"></div>
     </details>
     <details>
       <summary>Página Favoritos</summary>
@@ -180,6 +187,7 @@ summary { cursor: pointer; padding: 6px 0; }
       <summary>Teléfonos y funciones</summary>
       <p class="hint" style="margin:6px 0 10px">Elige para qué es cada teléfono: camarógrafo, dirección, presentador… Se aplica al momento, sin pulsar Guardar.</p>
       <div id="phones"></div>
+      <div class="f" style="margin-top:16px"><div class="lab">Entrar con un código QR</div><div id="entry"></div></div>
     </details>
     <details id="diagbox">
       <summary>Diagnóstico</summary>
@@ -212,7 +220,12 @@ summary { cursor: pointer; padding: 6px 0; }
 'use strict';
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff4d5e', '#ff9f43', '#f5b83d', '#3ecf8e', '#4da3ff', '#8b93ff', '#f2f3f5'];
-const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS', visor: 'Ver vídeo NDI en el teléfono', tiempo: 'Temporizador', info: 'Mostrar información', raton: 'Ratón y teclado táctil', pantalla: 'Ver y tocar la pantalla del PC', midi: 'Mando MIDI (FL Studio)', panelobs: 'Panel de OBS completo', atem: 'Controlar el ATEM (cámaras)', panelatem: 'Panel del ATEM completo', luz: 'Luz de cámara (tally)', puesto: 'Puesto de cámara (camarógrafos)', intercom: 'Intercom con las cámaras', escaleta: 'Escaleta (orden del programa)', rotulos: 'Rótulos con nombre y cargo (OBS)', marcador: 'Marcador de un partido (OBS)', inicio: 'Cuenta atrás para el público (OBS)', logo: 'Poner o quitar el logo (OBS)', realizacion: 'Realización automática (cambia sola de cámara)', presentador: 'Pantalla del presentador', mensaje: 'Mensaje al presentador', ventanas: 'Ver las ventanas abiertas', control: 'Control del PC (sonido, brillo, programas)', salida: 'Cambiar altavoces o micrófono', brillo: 'Cambiar el brillo del monitor', enviar: 'Pasar textos y fotos', nota: 'Ver una nota o lista de tareas', audio: 'Reproducir un sonido', contador: 'Contador', nivel: 'Deslizador (volumen o brillo)', revisar: 'Comprobación antes de emitir', momento: 'Marcar un momento de la grabación', chat: 'Leer el chat de Twitch', video: 'Vídeo y música (YouTube)', mando: 'Mando de juegos', carpeta: 'Abrir una carpeta de botones', energia: 'Suspender, reiniciar o apagar' };
+const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS', visor: 'Ver vídeo NDI en el teléfono', tiempo: 'Temporizador', info: 'Mostrar información', raton: 'Ratón y teclado táctil', pantalla: 'Ver y tocar la pantalla del PC', midi: 'Mando MIDI (FL Studio)', panelobs: 'Panel de OBS completo', atem: 'Controlar el ATEM (cámaras)', panelatem: 'Panel del ATEM completo', luz: 'Luz de cámara (tally)', puesto: 'Puesto de cámara (camarógrafos)', intercom: 'Intercom con las cámaras', escaleta: 'Escaleta (orden del programa)', rotulos: 'Rótulos con nombre y cargo (OBS)', marcador: 'Marcador de un partido (OBS)', inicio: 'Cuenta atrás para el público (OBS)', logo: 'Poner o quitar el logo (OBS)', realizacion: 'Realización automática (cambia sola de cámara)', presentador: 'Pantalla del presentador', mensaje: 'Mensaje al presentador', ventanas: 'Ver las ventanas abiertas', control: 'Control del PC (sonido, brillo, programas)', salida: 'Cambiar altavoces o micrófono', brillo: 'Cambiar el brillo del monitor', enviar: 'Pasar textos y fotos', nota: 'Ver una nota o lista de tareas', audio: 'Reproducir un sonido', contador: 'Contador', nivel: 'Deslizador (volumen o brillo)', revisar: 'Comprobación antes de emitir', momento: 'Marcar un momento de la grabación', chat: 'Leer el chat de Twitch', video: 'Vídeo y música (YouTube)', mando: 'Mando de juegos', carpeta: 'Abrir una carpeta de botones', energia: 'Suspender, reiniciar o apagar',
+  repite: 'Repetición a cámara lenta (OBS)', votacion: 'Votación del chat de Twitch', sorteo: 'Sorteo en el chat de Twitch', preguntas: 'Preguntas del público (con QR)', cinta: 'Texto en movimiento (OBS)', patrocinadores: 'Patrocinadores (logos que rotan)', ajustecamara: 'Ajustes de cámara por el ATEM', croma: 'Croma del ATEM', fotosatem: 'Fotos del ATEM', ptz: 'Cámara robotizada (PTZ)', mensajes: 'Mensajes del equipo', listaequipo: 'Lista de comprobación del equipo', planos: 'Plan de planos', grabaintercom: 'Grabar el intercom', retardo: 'Ajustar voz e imagen (OBS)', bajamusica: 'Bajar la música al hablar (OBS)', perfil: 'Cambiar de perfil', buscador: 'Buscar archivos y programas' };
+// La lista de acciones, por temas. Lo que falte aquí sale al final.
+const GROUPS = { 'PC': ['teclas', 'abrir', 'texto', 'macro', 'audio', 'nota', 'contador', 'tiempo', 'info', 'nivel', 'microfono', 'salida', 'brillo', 'bloquear', 'energia'], 'Usar el PC desde el teléfono': ['raton', 'pantalla', 'control', 'ventanas', 'buscador', 'enviar', 'video', 'mando', 'midi', 'visor'], 'OBS': ['obs', 'panelobs', 'repite', 'retardo', 'bajamusica', 'momento', 'revisar'], 'Gráficos y público': ['rotulos', 'marcador', 'cinta', 'patrocinadores', 'inicio', 'logo', 'votacion', 'sorteo', 'preguntas', 'chat'], 'ATEM y cámaras': ['atem', 'panelatem', 'realizacion', 'ajustecamara', 'croma', 'fotosatem', 'ptz'], 'Equipo': ['puesto', 'intercom', 'luz', 'mensajes', 'planos', 'listaequipo', 'grabaintercom', 'escaleta', 'presentador', 'mensaje'], 'Panel': ['carpeta', 'perfil'] };
+// Valor inicial e icono de cada herramienta.
+const TOOLS = { repite: ['10:50', 'girar'], votacion: ['\n¿Qué prefieres?\nSí\nNo', 'grafica'], sorteo: ['\n!sorteo', 'trofeo'], preguntas: ['', 'chat'], cinta: ['2\nEscribe aquí tu mensaje', 'siguiente'], patrocinadores: ['10\nbd\n12', 'marca'], ajustecamara: ['', 'foto'], croma: ['1', 'recorte'], fotosatem: ['', 'escena'], ptz: ['tcp\n\nGeneral\nPrimer plano', 'mover'], mensajes: ['', 'chat'], listaequipo: ['Micrófonos con batería\nCámaras con tarjeta\nOBS grabando', 'lista'], planos: ['1|Plano general\n2|Primer plano', 'lista'], grabaintercom: ['', 'grabar'], retardo: ['', 'voz'], bajamusica: ['\n\n2', 'musica'], perfil: ['', 'cubo'], buscador: ['', 'buscar'] };
 // Plantillas: programas que las activan y botones "Nombre|icono|color|atajo".
 const NAMED = ['escena', 'preparar', 'silenciar', 'elemento', 'mostrar', 'texto', 'video', 'reiniciar', 'pararvideo', 'filtro', 'recargar'];
 const ARROW = ' \u2192 '; // separa los dos datos de "mostrar" y "texto"
@@ -237,9 +250,10 @@ const TEMPLATES = {
   'Mandos': [[], [...PADMORE, 'Disparos|juego|0|mando:disparos', 'Carreras|juego|1|mando:carreras', 'Plataformas|juego|3|mando:plataformas', 'Roblox|juego|5|mando:roblox']],
   'Control ATEM': [['ATEM Software Control.exe'], ['Cámara 1|foto|0|atem:programa:1', 'Cámara 2|foto|0|atem:programa:2', 'Cámara 3|foto|0|atem:programa:3', 'Cámara 4|foto|0|atem:programa:4', 'Cámara 5|foto|0|atem:programa:5', 'Cámara 6|foto|0|atem:programa:6', 'CUT|recorte|2|atem:cut', 'AUTO|girar|2|atem:auto', 'Rótulo|escena|0|atem:dsk:1', 'Negro|noche|0|atem:negro', 'Panel ATEM|mezcla|4|panelatem:', 'Luz de cámara|vivo|0|luz:']],
   'Control OBS': [['obs64.exe'], ['Directo|vivo|0|obs:stream', 'Grabar|grabar|0|obs:grabar', 'Pausar|reloj|0|obs:pausa', 'Repetición|girar|2|obs:repeticion', 'Guardar rep.|guardar|2|obs:guardar', 'Cámara virtual|ojo|3|obs:camara', 'Modo estudio|escena|4|obs:estudio', 'Pasar al aire|siguiente|3|obs:pasar', 'Marcar momento|marca|2|momento:10:', 'Panel OBS|mezcla|4|panelobs:']],
-  'Equipo': [[], ['Puesto|foto|3|puesto:', 'Intercom|voz|0|intercom:', 'Luz de cámara|vivo|0|luz:', 'Presentador|escritorio|4|presentador:', 'Mensaje|chat|4|mensaje:']],
+  'Equipo': [[], ['Puesto|foto|3|puesto:', 'Intercom|voz|0|intercom:', 'Luz de cámara|vivo|0|luz:', 'Presentador|escritorio|4|presentador:', 'Mensaje|chat|4|mensaje:', 'Mensajes|chat|2|mensajes:', 'Planos|lista|1|planos:', 'Comprobar|marca|3|listaequipo:', 'Grabar intercom|grabar|0|grabaintercom:']],
+  'Público': [[], ['Votación|grafica|4|votacion:', 'Sorteo|trofeo|2|sorteo:', 'Preguntas|chat|3|preguntas:', 'Texto|siguiente|1|cinta:', 'Patrocinadores|marca|5|patrocinadores:']],
   'Gráficos': [[], ['Rótulos|chat|3|rotulos:', 'Empezamos|reloj|1|inicio:300', 'Pausa|reloj|4|inicio:600', 'Logo|ojo|5|logo:']],
-  'Deportes': [[], ['Marcador|trofeo|1|marcador:', 'Rótulos|chat|3|rotulos:', 'Empezamos|reloj|4|inicio:600', 'Repetición|girar|2|obs:guardar', 'Gol|marca|0|momento:10:Gol', 'Jugada|marca|3|momento:10:Jugada']],
+  'Deportes': [[], ['Marcador|trofeo|1|marcador:', 'Rótulos|chat|3|rotulos:', 'Empezamos|reloj|4|inicio:600', 'Repetición|girar|2|repite:', 'Gol|marca|0|momento:10:Gol', 'Jugada|marca|3|momento:10:Jugada']],
   'Presentador': [[], ['Pantalla|escritorio|4|presentador:', 'Escribir|teclado|4|mensaje:', 'Acelera|siguiente|2|mensaje:Acelera', 'Más despacio|anterior|2|mensaje:Más despacio', 'Más alto|subir|2|mensaje:Habla más alto', 'Mira a cámara|ojo|2|mensaje:Mira a la cámara', 'Queda 1 min|reloj|1|mensaje:Queda 1 minuto', 'Termina ya|apagar|0|mensaje:Termina ya', '5 minutos|reloj|3|tiempo:5', '10 minutos|reloj|3|tiempo:10']],
   'Blender': [['blender.exe'], ['Mover|mover|4|G', 'Rotar|girar|4|R', 'Escalar|escala|4|S', 'Editar|cubo|1|Tab', 'Extruir|subir|1|E', 'Duplicar|copiar|1|Shift+D', 'Frente|ojo|3|Num1', 'Lado|ojo|3|Num3', 'Arriba|ojo|3|Num7', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S', 'Render|vivo|0|F12']],
   'DaVinci Resolve': [['Resolve.exe'], ['Play|play|3|Espacio', 'Selección|mover|4|A', 'Cuchilla|recorte|4|B', 'Cortar|recorte|0|Ctrl+B', 'Entrada|anterior|1|I', 'Salida|siguiente|1|O', 'Marcador|chat|2|M', 'Edición|lista|5|Shift+4', 'Color|ojo|5|Shift+6', 'Entrega|descargar|5|Shift+8', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S']],
@@ -252,16 +266,19 @@ const TEMPLATES = {
   'YouTube': [[], ['Buscar|buscar|0|video:buscar', 'Mi lista|lista|3|video:lista', 'Favoritos|marca|4|video:favoritos', 'Panel|mezcla|0|video:', 'Atrás 10 s|anterior|4|video:atras:10', 'Adelante 10 s|siguiente|4|video:adelante:10', 'Play/Pausa|play|3|PlayPausa', 'Principio|deshacer|4|video:inicio', 'Parar al final|reloj|2|video:alfin', 'Completa|escala|1|video:completa', 'Modo cine|escritorio|1|video:cine', 'Subtítulos|chat|1|video:subtitulos', 'Más lento|anterior|5|video:lento', 'Más rápido|siguiente|5|video:rapido', 'Abrir YouTube|web|0|abrir:https://www.youtube.com']],
   'Zoom': [['Zoom.exe'], ['Micrófono|micro|0|Alt+A', 'Cámara|ojo|4|Alt+V', 'Compartir|escena|3|Alt+S', 'Mano|subir|2|Alt+Y', 'Grabar|grabar|0|Alt+R', 'Salir|candado|0|Alt+Q']]
 };
-const MODS = ['Ctrl', 'Shift', 'Alt', 'Win'];
-const KEYS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)),
-  'Enter', 'Esc', 'Tab', 'Espacio', 'Backspace', 'Supr', 'Insert', 'Inicio', 'Fin', 'RePag', 'AvPag', 'Izquierda', 'Arriba', 'Derecha', 'Abajo',
-  'ImprPant', 'BloqDespl', 'Punto', 'Coma', ...Array.from({ length: 10 }, (_, i) => 'Num' + i), 'NumPunto', 'NumMas', 'NumMenos', 'NumPor', 'NumEntre', 'Menu',
-  'PlayPausa', 'Siguiente', 'Anterior', 'Detener', 'Silencio', 'SubirVolumen', 'BajarVolumen'];
-const CODES = { Escape: 'Esc', Space: 'Espacio', Delete: 'Supr', Home: 'Inicio', End: 'Fin', PageUp: 'RePag', PageDown: 'AvPag', ArrowLeft: 'Izquierda', ArrowUp: 'Arriba',
-  ArrowRight: 'Derecha', ArrowDown: 'Abajo', PrintScreen: 'ImprPant', ScrollLock: 'BloqDespl', Period: 'Punto', Comma: 'Coma', NumpadDecimal: 'NumPunto', NumpadAdd: 'NumMas', NumpadSubtract: 'NumMenos', NumpadMultiply: 'NumPor', NumpadDivide: 'NumEntre', ContextMenu: 'Menu', NumpadEnter: 'Enter' };
+// Los nombres de las teclas se guardan así en config.json, también en inglés.
+/*=*/ const MODS = ['Ctrl', 'Shift', 'Alt', 'Win'];
+/*=*/ const KEYS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...Array.from({ length: 24 }, (_, i) => 'F' + (i + 1)),
+  /*=*/ 'Enter', 'Esc', 'Tab', 'Espacio', 'Backspace', 'Supr', 'Insert', 'Inicio', 'Fin', 'RePag', 'AvPag', 'Izquierda', 'Arriba', 'Derecha', 'Abajo',
+  /*=*/ 'ImprPant', 'BloqDespl', 'Punto', 'Coma', ...Array.from({ length: 10 }, (_, i) => 'Num' + i), 'NumPunto', 'NumMas', 'NumMenos', 'NumPor', 'NumEntre', 'Menu',
+  /*=*/ 'PlayPausa', 'Siguiente', 'Anterior', 'Detener', 'Silencio', 'SubirVolumen', 'BajarVolumen'];
+/*=*/ const CODES = { Escape: 'Esc', Space: 'Espacio', Delete: 'Supr', Home: 'Inicio', End: 'Fin', PageUp: 'RePag', PageDown: 'AvPag', ArrowLeft: 'Izquierda', ArrowUp: 'Arriba',
+  /*=*/ ArrowRight: 'Derecha', ArrowDown: 'Abajo', PrintScreen: 'ImprPant', ScrollLock: 'BloqDespl', Period: 'Punto', Comma: 'Coma', NumpadDecimal: 'NumPunto', NumpadAdd: 'NumMas', NumpadSubtract: 'NumMenos', NumpadMultiply: 'NumPor', NumpadDivide: 'NumEntre', ContextMenu: 'Menu', NumpadEnter: 'Enter' };
 // Nombres alternativos que también acepta config.json
-const ALIAS = { space: 'Espacio', delete: 'Supr', home: 'Inicio', end: 'Fin', pageup: 'RePag', pagedown: 'AvPag', left: 'Izquierda', up: 'Arriba', right: 'Derecha', down: 'Abajo', printscreen: 'ImprPant', scrolllock: 'BloqDespl' };
+/*=*/ const ALIAS = { space: 'Espacio', delete: 'Supr', home: 'Inicio', end: 'Fin', pageup: 'RePag', pagedown: 'AvPag', left: 'Izquierda', up: 'Arriba', right: 'Derecha', down: 'Abajo', printscreen: 'ImprPant', scrolllock: 'BloqDespl' };
 
+/*=*/ const KEYEN = { Espacio: 'Space', Supr: 'Delete', Inicio: 'Home', Fin: 'End', RePag: 'Page Up', AvPag: 'Page Down', Izquierda: 'Left', Arriba: 'Up', Derecha: 'Right', Abajo: 'Down', ImprPant: 'Print Screen', BloqDespl: 'Scroll Lock', Punto: '.', Coma: ',', NumPunto: 'Num .', NumMas: 'Num +', NumMenos: 'Num -', NumPor: 'Num *', NumEntre: 'Num /', PlayPausa: 'Play/Pause', Siguiente: 'Next track', Anterior: 'Previous track', Detener: 'Stop', Silencio: 'Mute', SubirVolumen: 'Volume up', BajarVolumen: 'Volume down' };
+const keyName = k => document.documentElement.lang === 'en' && KEYEN[k] || k;
 let cfg, version, saved = '', history = [], page = 0, sel = -1, apps = null, recording = null, lastEdit = '';
 
 function el(tag, props, ...kids) {
@@ -320,7 +337,7 @@ const buttons = () => cfg.paginas[page].botones;
 
 // Acciones automáticas: se guardan en cfg.automaticas y se editan en el panel de la derecha.
 let auto = -1;
-const AUTO = { escena: 'Cambiar de escena en OBS', grabar: 'Empezar a grabar en OBS', parar: 'Dejar de grabar en OBS', repeticion: 'Encender la repetición de OBS', silenciarmic: 'Silenciar el micrófono', activarmic: 'Activar el micrófono', silenciar: 'Silenciar el PC', sonido: 'Activar el sonido del PC', avisos: 'Silenciar los avisos de Windows', avisossi: 'Activar el sonido de los avisos', atem: 'Controlar el ATEM (cámaras)', volumen: 'Poner el volumen del PC', audio: 'Reproducir un sonido', abrir: 'Abrir programa o web', macro: 'Macro (varios pasos)', bloquear: 'Bloquear el PC', suspender: 'Suspender el PC', apagar: 'Apagar el PC' };
+const AUTO = { escena: 'Cambiar de escena en OBS', grabar: 'Empezar a grabar en OBS', parar: 'Dejar de grabar en OBS', repeticion: 'Encender la repetición de OBS', silenciarmic: 'Silenciar el micrófono', activarmic: 'Activar el micrófono', silenciar: 'Silenciar el PC', sonido: 'Activar el sonido del PC', avisos: 'Silenciar los avisos de Windows', avisossi: 'Activar el sonido de los avisos', atem: 'Controlar el ATEM (cámaras)', repite: 'Repetición a cámara lenta (OBS)', bajamusica: 'Poner o quitar que la música baje al hablar', perfil: 'Cambiar de perfil', volumen: 'Poner el volumen del PC', audio: 'Reproducir un sonido', abrir: 'Abrir programa o web', macro: 'Macro (varios pasos)', bloquear: 'Bloquear el PC', suspender: 'Suspender el PC', apagar: 'Apagar el PC' };
 const DAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'], DAYNAMES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const autos = () => cfg.automaticas || [];
 const OBS_WHEN = { graba: 'Al empezar a grabar en OBS', nograba: 'Al dejar de grabar en OBS', emite: 'Al empezar el directo', noemite: 'Al terminar el directo', escenaobs: 'Al cambiar de escena en OBS' };
@@ -375,6 +392,28 @@ async function drawCopies() {
   } catch (e) { status(e.message, true); }
 }
 // Para qué se usa cada teléfono. Va aparte de los botones: se guarda en telefonos.json, y al momento.
+// Perfiles: el que se usa está en config.json; los demás, guardados en la carpeta «perfiles».
+async function drawProfiles(d) {
+  if (!$('profbox').open) return;
+  try { d = d || await api('perfiles'); } catch (e) { return status(e.message, true); }
+  const go = async (o, done) => { try { const r = await api('perfiles', JSON.stringify(o), version); if (o.que === 'usar') return location.reload(); await drawProfiles(r); status(done); } catch (e) { status(e.message, true); } };
+  const name = el('input', { maxLength: 24, placeholder: 'Nombre, por ejemplo Deportes' }), how = select({ si: 'Copia del actual', '': 'Vacío' }, 'si', () => {}); name.setAttribute('aria-label', 'Nombre del perfil nuevo'); how.setAttribute('aria-label', 'Cómo empieza');
+  $('profiles').replaceChildren(...d.lista.map(p => { let sure = false; const now = p === d.actual, del = el('button', { type: 'button', className: 'danger', onclick: () => { if (!sure) { sure = true; del.textContent = 'Pulsa otra vez'; setTimeout(() => { sure = false; del.textContent = 'Eliminar'; }, 4000); return; } go({ que: 'borrar', nombre: p }, 'Perfil eliminado'); } }, 'Eliminar');
+    return el('div', { className: 'step' }, el('b', { style: 'flex:1' }, p), ...(now ? [el('span', { className: 'hint' }, 'En uso')] : [el('button', { type: 'button', onclick: () => { if (text() !== saved) return status('Guarda antes los cambios de este perfil', true); go({ que: 'usar', nombre: p }); } }, 'Usar'), del])); }),
+    el('div', { className: 'row' }, name, how, el('button', { type: 'button', onclick: () => go({ que: 'nuevo', nombre: name.value, copia: how.value === 'si' }, 'Perfil creado. Pulsa «Usar» para cambiar a él.') }, 'Crear')));
+}
+$('lang').value = document.documentElement.lang === 'en' ? 'en' : '';
+$('lang').onchange = () => { if (cfg && text() !== saved) { $('lang').value = document.documentElement.lang === 'en' ? 'en' : ''; return status('Guarda antes los cambios', true); } document.cookie = 'idioma=' + $('lang').value + ';path=/;max-age=31536000;SameSite=Lax'; location.reload(); };
+$('profbox').addEventListener('toggle', () => drawProfiles());
+// Código QR para que cada persona entre ya con su función.
+async function drawEntry() {
+  const pic = el('img', { alt: 'Código QR para entrar con esta función', hidden: true, style: 'width:200px;border-radius:8px' }), note = el('p', { className: 'hint', role: 'status' });
+  const look = async () => { if (!who.value) { pic.hidden = true; note.textContent = ''; return; } try { const d = await api('entrada/' + who.value); pic.src = d.qr; pic.hidden = false; note.textContent = 'Escanéalo con ese teléfono. El PC pedirá permiso con «' + who.selectedOptions[0].textContent + '» ya elegido.'; } catch (e) { pic.hidden = true; note.textContent = e.message; } };
+  const who = el('select', { onchange: look }, el('option', { value: '' }, 'Elige una función')); who.setAttribute('aria-label', 'Función para el código QR');
+  $('entry').replaceChildren(who, pic, note);
+  try { const d = await api('telefonos'); for (const f of d.funciones) { who.append(el('option', { value: f.id }, f.nombre)); if (f.id === 'camara') for (const x of (await atemSources()).filter(x => x.camara !== false)) who.append(el('option', { value: 'camara-' + x.id }, f.nombre + ', ' + x.nombre)); } } catch { }
+}
+$('phonebox').addEventListener('toggle', () => { if ($('phonebox').open) drawEntry(); });
 async function drawPhones(d, open) {
   if (!$('phonebox').open) return;
   try { d = d || await api('telefonos'); } catch (e) { return status(e.message, true); }
@@ -528,7 +567,7 @@ function drawAuto(side) {
     p.onchange = () => { let v = p.value.trim().replace(/^"|"$/g, '').split(/[\\/]/).pop(); if (v && !/\.exe$/i.test(v)) v += '.exe'; if (v !== a.programa) change(() => a.programa = v, k + 'p'); p.value = v; };
     parts.push(field('Programa', p, 'Si está abierto, aparece en la lista. Lo que ya estuviera abierto al arrancar MiDeck no cuenta como recién abierto.'));
   }
-  parts.push(field('Qué hace', select(AUTO, a.tipo, v => redo(() => { a.tipo = v; if (v === 'macro') a.valor = []; else if (v === 'volumen') a.valor = '30'; else if (v === 'atem') a.valor = 'programa:1'; else if (v === 'escena' || v === 'abrir' || v === 'audio') a.valor = ''; else delete a.valor; })),
+  parts.push(field('Qué hace', select(AUTO, a.tipo, v => redo(() => { a.tipo = v; if (v === 'macro') a.valor = []; else if (TOOLS[v]) a.valor = TOOLS[v][0]; else if (v === 'volumen') a.valor = '30'; else if (v === 'atem') a.valor = 'programa:1'; else if (v === 'escena' || v === 'abrir' || v === 'audio') a.valor = ''; else delete a.valor; })),
     { avisos: 'Quita el sonido de los avisos y notificaciones de Windows. Los mensajes siguen saliendo en pantalla. Crea otra acción que lo active al terminar.', suspender: 'Avisa en el PC un minuto antes, para que puedas cancelarlo.', apagar: 'Avisa en el PC un minuto antes, para que puedas cancelarlo. No fuerza el cierre de los programas con cambios sin guardar.', repeticion: 'Activa antes el búfer de repetición en los ajustes de salida de OBS.', grabar: 'Si ya está grabando, no cambia nada.' }[a.tipo]));
   if (a.tipo === 'escena') {
     const s = el('input', { value: a.valor || '', oninput: () => change(() => a.valor = s.value, k + 'v') }); s.setAttribute('list', 'scenes'); loadObs();
@@ -536,7 +575,7 @@ function drawAuto(side) {
   } else if (a.tipo === 'volumen') {
     const s = el('input', { type: 'number', min: 0, max: 100, value: a.valor, oninput: () => change(() => a.valor = s.value, k + 'v') });
     parts.push(field('Volumen, de 0 a 100', s));
-  } else if (a.tipo === 'abrir' || a.tipo === 'macro' || a.tipo === 'audio' || a.tipo === 'atem') parts.push(...action(a, k));
+  } else if (a.tipo === 'abrir' || a.tipo === 'macro' || a.tipo === 'audio' || a.tipo === 'atem' || TOOLS[a.tipo]) parts.push(...action(a, k));
   if (a.tipo === 'macro') parts.push(el('p', { className: 'hint', style: 'margin-bottom:18px' }, 'Los atajos y textos irán a la ventana que esté activa en ese momento.'));
   const last = el('p', { className: 'hint', style: 'margin-bottom:18px' }, '');
   api('automaticas').then(d => { last.textContent = d[a.id] ? 'Última vez: ' + d[a.id] + '.' : 'Todavía no se ha ejecutado desde que se abrió MiDeck.'; }).catch(() => {});
@@ -694,7 +733,9 @@ function select(options, value, onchange) {
 
 function typeSelect(b, extra) {
   const types = { ...TYPES }; if (extra) delete types.nivel;
-  return select(types, b.tipo, v => { change(() => { b.tipo = v; if (v === 'nivel') { b.valor = 'volumen'; delete b.largo; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'subir'; } else if (v === 'revisar') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'carpeta') { b.valor = newFolder(b.texto); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'carpeta'; } else if (v === 'nota') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'chat') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'mando') { b.valor = PADS.disparos[1].slice(); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'juego'; } else if (v === 'video') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'play'; } else if (v === 'momento') { b.valor = '10:'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'marca'; } else if (v === 'atem') { b.valor = 'programa:1'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'panelatem') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'puesto') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'intercom') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'voz'; } else if (v === 'escaleta') { b.valor = ['60\nSaludo', '300\nContenido', '60\nDespedida']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'logo') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'ojo'; } else if (v === 'rotulos') { b.valor = ['8\n\nizq']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'marcador') { b.valor = newScore(); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'trofeo'; } else if (v === 'inicio') { b.valor = '300\nEmpezamos en\n'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'reloj'; } else if (v === 'realizacion') { b.valor = '10:corte:atem:orden'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'girar'; } else if (v === 'presentador') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'mensaje') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'luz') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'vivo'; } else if (v === 'brillo') { b.valor = '80'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'control') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'salida') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'contador') { b.valor = Math.random().toString(36).slice(2, 10).padEnd(8, '0') + ':'; delete b.largo; } else if (v === 'audio') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'info') b.valor = 'cpu'; else if (v === 'energia') b.valor = 'suspender'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; tidy(); }); drawSide(); });
+  const left = { ...types }, s = el('select', {}, ...Object.entries(GROUPS).map(([g, l]) => { const o = el('optgroup', { label: g }); l.forEach(k => { if (k in left) { o.append(el('option', { value: k }, left[k])); delete left[k]; } }); return o; }), ...Object.entries(left).map(([v, t]) => el('option', { value: v }, t)));
+  const then = f => { s.value = b.tipo; s.onchange = () => f(s.value); return s; };
+  return then(v => { change(() => { b.tipo = v; if (TOOLS[v]) { b.valor = TOOLS[v][0]; if (b.icono === 'app' || b.icono === 'auto') b.icono = TOOLS[v][1]; } else if (v === 'nivel') { b.valor = 'volumen'; delete b.largo; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'subir'; } else if (v === 'revisar') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'carpeta') { b.valor = newFolder(b.texto); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'carpeta'; } else if (v === 'nota') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'chat') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'mando') { b.valor = PADS.disparos[1].slice(); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'juego'; } else if (v === 'video') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'play'; } else if (v === 'momento') { b.valor = '10:'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'marca'; } else if (v === 'atem') { b.valor = 'programa:1'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'panelatem') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'puesto') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'intercom') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'voz'; } else if (v === 'escaleta') { b.valor = ['60\nSaludo', '300\nContenido', '60\nDespedida']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'logo') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'ojo'; } else if (v === 'rotulos') { b.valor = ['8\n\nizq']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'marcador') { b.valor = newScore(); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'trofeo'; } else if (v === 'inicio') { b.valor = '300\nEmpezamos en\n'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'reloj'; } else if (v === 'realizacion') { b.valor = '10:corte:atem:orden'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'girar'; } else if (v === 'presentador') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'mensaje') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'luz') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'vivo'; } else if (v === 'brillo') { b.valor = '80'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'control') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'salida') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'contador') { b.valor = Math.random().toString(36).slice(2, 10).padEnd(8, '0') + ':'; delete b.largo; } else if (v === 'audio') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'info') b.valor = 'cpu'; else if (v === 'energia') b.valor = 'suspender'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; tidy(); }); drawSide(); });
 }
 // Segunda función: se guarda en b.largo con su propio nombre, tipo y valor.
 function second(b, i) {
@@ -955,6 +996,7 @@ function action(b, i) {
     if (num) out.push(field('Número', select({ 1: '1', 2: '2', 3: '3', 4: '4' }, n, v => change(() => b.valor = k + ':' + v))));
     return out;
   }
+  if (TOOLS[b.tipo]) return tool(b, i);
   if (b.tipo === 'escaleta') return rundown(b, i);
   if (b.tipo === 'rotulos') return titles(b, i);
   if (b.tipo === 'marcador') return scoreboard(b, i);
@@ -1187,6 +1229,43 @@ function graphicSource() {
   look(); api('obs').then(d => scene.append(...d.escenas.map(v => el('option', { value: v }, 'Solo en ' + v)))).catch(() => {});
   return field('Ponerlo en OBS', el('div', {}, el('div', { className: 'step' }, scene, add), url, note), 'Se hace una sola vez y vale para los rótulos, la cuenta atrás, los comentarios y el logo. Se ve en lo que sale de OBS, no en la salida directa del ATEM. La fuente se llama «MiDeck gráficos» y tiene que quedar por encima de las demás.');
 }
+// Formularios de las herramientas del teléfono. El valor es un texto con un dato en cada línea.
+const soundSelect = (now, set) => { const s = el('select', { onchange: () => set(s.value) }, el('option', { value: now }, now || 'Abre OBS para elegirla')); api('obs').then(o => { if (!o.fuentes.length) return; const v = s.value; s.replaceChildren(...(o.fuentes.includes(v) ? [] : [el('option', { value: v }, v ? v + ' (no está en OBS)' : 'Elige una fuente')]), ...o.fuentes.map(x => el('option', { value: x }, x))); s.value = v; }).catch(() => {}); return s; };
+function tool(b, i) {
+  if (typeof b.valor !== 'string') b.valor = TOOLS[b.tipo][0];
+  const t = b.tipo, v = b.valor.split('\n'), put = (list, key) => change(() => { b.valor = list.join('\n'); }, key && key + i), set = (k, x, key) => { v[k] = String(x); put(v, key); };
+  const say = (text) => el('p', { className: 'hint', style: 'margin-bottom:18px' }, text), line = (k, o) => { const e = el('input', { value: v[k] || '', ...o, oninput: () => set(k, e.value.replace(/\n/g, ' '), t + k) }); return e; };
+  const lines = (from, rows, hint, most) => { const e = el('textarea', { rows, value: v.slice(from).join('\n'), oninput: () => put([...v.slice(0, from), ...e.value.split('\n').map(x => x.trim().slice(0, most)).filter(Boolean)], t + 'l') }); e.placeholder = hint; return e; };
+  const channel = () => { const e = el('input', { value: v[0], maxLength: 60, placeholder: 'Por ejemplo, micanal', oninput: () => set(0, e.value.trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?twitch\.tv\//, '').replace(/[@\/ ].*$/, ''), t + '0') }); return field('Canal de Twitch', e, 'Solo lee el chat, sin entrar con ninguna cuenta.'); };
+  const secs = (k, min, max) => { const e = el('input', { type: 'number', min, max, value: v[k], oninput: () => { const n = Math.round(Number(e.value)); if (n >= min && n <= max) set(k, n, t + k); } }); return e; };
+  if (t === 'repite') {
+    const [s, p] = b.valor.split(':'), both = (a, c) => { change(() => b.valor = a + ':' + c); drawSide(); };
+    return [field('Cuánto repite', select({ 5: '5 segundos', 10: '10 segundos', 15: '15 segundos', 20: '20 segundos', 30: '30 segundos', ...({ 5: 1, 10: 1, 15: 1, 20: 1, 30: 1 }[s] ? {} : { [s]: s + ' segundos' }) }, s, x => both(x, p))), field('Velocidad', select({ 25: 'Muy lenta (25 %)', 50: 'Lenta (50 %)', 75: 'Un poco lenta (75 %)', 100: 'Normal', ...({ 25: 1, 50: 1, 75: 1, 100: 1 }[p] ? {} : { [p]: p + ' %' }) }, p, x => both(s, x))),
+      say('Un toque guarda lo último que ha pasado, lo pone al aire en la escena «MiDeck repetición» y vuelve solo a la escena de antes. Otro toque la corta. Activa antes el búfer de repetición: en OBS, Ajustes → Salida → Búfer de repetición, y después «Iniciar búfer de repetición». Dale al menos estos segundos. La repetición sale sin sonido.')];
+  }
+  if (t === 'votacion') return [channel(), field('Pregunta', line(1, { maxLength: 80 })), field('Opciones, una por línea', lines(2, 5, 'Sí\nNo', 30), 'De 2 a 6. En el chat se vota con el número o con el texto. Cuenta el último voto de cada persona. La pregunta también se puede cambiar en el teléfono.'), graphicStyle(), graphicSource()];
+  if (t === 'sorteo') return [channel(), field('Palabra para participar', line(1, { maxLength: 30 }), 'Se apunta quien la escriba sola en el chat mientras la inscripción esté abierta. Quien gana se elige al azar.'), graphicStyle(), graphicSource()];
+  if (t === 'preguntas') return [field('Título de la página', line(0, { maxLength: 60, placeholder: 'Envía tu pregunta' }), 'El público escanea el código QR y escribe desde su teléfono, sin instalar nada. Tú eliges cuáles salen en pantalla. Solo funciona con quienes estén en la misma wifi que este PC.'), graphicStyle(), graphicSource()];
+  if (t === 'cinta') return [field('Frases, una por línea', lines(1, 6, 'Bienvenidos al directo', 200), 'Pasan por abajo, de derecha a izquierda, y se repiten. Desde el teléfono puedes añadir otras.'), field('Velocidad', select({ 1: 'Lenta', 2: 'Normal', 3: 'Rápida' }, v[0], x => set(0, x))), graphicStyle(), graphicSource()];
+  if (t === 'patrocinadores') {
+    const box = el('div'), all = () => v.slice(3).map(x => x.split('|')), save = (l, key) => { v.splice(3, v.length, ...l.map(x => x.join('|'))); put(v, key); };
+    const draw = () => box.replaceChildren(...all().map(([id, name], n) => { const pic = el('img', { alt: '', style: 'height:36px;max-width:90px;object-fit:contain' }), e = el('input', { value: name, maxLength: 40, style: 'flex:1;width:auto', oninput: () => { if (!e.value.trim()) return; const l = all(); l[n][1] = e.value.replace(/[|\n]/g, ' '); save(l, 'pat' + n); } }), del = el('button', { type: 'button', className: 'danger', onclick: () => { const l = all(); l.splice(n, 1); save(l); draw(); } }, 'Quitar'); e.setAttribute('aria-label', 'Nombre del patrocinador'); picture(id).then(p => { if (p) pic.src = p; }); return el('div', { className: 'step' }, pic, e, del); }));
+    const file = el('input', { type: 'file', accept: 'image/*', hidden: true, multiple: true }); file.onchange = async () => { const fs = [...file.files]; file.value = ''; for (const f of fs) try { const id = await sendImage(f, 512), l = all(); if (l.length >= 30) throw new Error('Puede haber 30 patrocinadores como mucho'); l.push([id, f.name.replace(/\.[^.]*$/, '').replace(/[|\n]/g, ' ').trim().slice(0, 40) || 'Patrocinador']); save(l); } catch (e) { status(e.message, true); } draw(); };
+    draw(); return [field('Logos', el('div', {}, box, el('button', { type: 'button', onclick: () => file.click() }, 'Añadir logos…'), file), 'Mejor en PNG con fondo transparente. Si cambias el nombre, el tiempo contado se conserva.'), field('Segundos de cada logo', secs(0, 3, 600)), field('Sitio', select({ ai: 'Arriba a la izquierda', ad: 'Arriba a la derecha', bi: 'Abajo a la izquierda', bd: 'Abajo a la derecha' }, v[1], x => set(1, x))), field('Tamaño', select({ 8: 'Pequeño', 12: 'Mediano', 18: 'Grande', 26: 'Muy grande', ...({ 8: 1, 12: 1, 18: 1, 26: 1 }[v[2]] ? {} : { [v[2]]: v[2] + ' %' }) }, v[2], x => set(2, x))), say('En el teléfono ves cuánto tiempo ha estado cada uno en pantalla. Solo cuenta mientras OBS tiene los gráficos cargados.'), graphicSource()];
+  }
+  if (t === 'ajustecamara') { const s = el('select', { onchange: () => change(() => b.valor = s.value) }), fill = l => { s.replaceChildren(el('option', { value: '' }, 'Elegirla en el teléfono'), ...(b.valor && !l.some(x => String(x.id) === b.valor) ? [el('option', { value: b.valor }, 'Cámara ' + b.valor)] : []), ...l.map(x => el('option', { value: x.id }, x.nombre))); s.value = b.valor; }; fill([]); atemSources().then(l => fill(l.filter(x => x.camara !== false && x.id > 0 && x.id <= 40))); return [field('Cámara', s, 'Iris, foco, ganancia, obturador y color. Funciona con cámaras Blackmagic que acepten control desde el ATEM.')]; }
+  if (t === 'croma') return [field('Key del ATEM', select({ 1: '1', 2: '2', 3: '3', 4: '4' }, b.valor, x => change(() => b.valor = x)), 'Pone y quita el croma, elige la cámara y ajusta los bordes. El ATEM Mini solo tiene el 1.')];
+  if (t === 'fotosatem') return [say('Elige en el teléfono qué foto guardada en el ATEM sale por cada reproductor, y ponla al aire o en previo. Las fotos se cargan con ATEM Software Control, en Medios.')];
+  if (t === 'ptz') return [field('Dirección de la cámara', line(1, { placeholder: '192.168.1.88', maxLength: 15 }), 'La red de la cámara, solo con números. Usa el protocolo VISCA por red.'), field('Conexión', select({ tcp: 'TCP, puerto 5678 (PTZOptics y parecidas)', udp: 'UDP, puerto 52381 (Sony y parecidas)' }, v[0], x => set(0, x))), field('Posiciones, una por línea', lines(2, 6, 'General\nPrimer plano', 24), 'Hasta 16. Para guardarlas, coloca la cámara y toca «Guardar una posición» en el teléfono. La primera es la posición 1 de la cámara.')];
+  if (t === 'mensajes') return [say('Mensajes escritos entre dirección y los puestos: a todos, a dirección o a una persona. Quien está en un puesto o en el intercom los recibe sin tener este botón. Se borran al cerrar MiDeck.')];
+  if (t === 'listaequipo') return [field('Puntos, uno por línea', lines(0, 8, 'Micrófonos con batería', 100), 'Todo el equipo ve la misma lista y quién ha marcado cada punto. El botón se enciende cuando está todo hecho.')];
+  if (t === 'planos') { const e = el('textarea', { rows: 9, placeholder: '1 | Plano general\n2 | Primer plano de quien presenta', value: v.map(x => x.split('|').join(' | ').replace('  ', ' ')).join('\n'), oninput: () => put(e.value.split('\n').map(l => { const k = l.indexOf('|'); return k < 0 ? '' : l.slice(0, k).trim().slice(0, 40) + '|' + l.slice(k + 1).trim().slice(0, 100); }).filter(l => /^[^|]+\|.+/.test(l)).slice(0, 200), 'planos') }); return [field('Planos, uno por línea', e, 'Escribe la cámara, una barra | y qué se ve. La cámara es el número de entrada del ATEM, o el nombre de su escena de OBS. Cada puesto ve su plano y cuántos faltan para el siguiente.')]; }
+  if (t === 'grabaintercom') return [say('Un toque empieza a grabar las voces del intercom en Música, carpeta «MiDeck intercom»; otro toque la guarda. Mientras graba, todos los puestos ven el aviso «Se está grabando el intercom». Avisa a tu equipo antes de usarlo.')];
+  if (t === 'retardo') return [say('Adelanta o retrasa el sonido de cada fuente de OBS, de 10 en 10 milisegundos, hasta que la voz vaya con los labios.')];
+  if (t === 'bajamusica') return [field('Voz', soundSelect(v[0], x => set(0, x)), 'La fuente de OBS que se escucha, normalmente el micrófono.'), field('Música', soundSelect(v[1], x => set(1, x)), 'La fuente que baja mientras alguien habla.'), field('Cuánto baja', select({ 1: 'Un poco', 2: 'Bastante', 3: 'Mucho' }, v[2], x => set(2, x))), say('Un toque lo activa y otro lo quita. Lo hace OBS con un filtro propio, así que sigue funcionando aunque cierres MiDeck.')];
+  if (t === 'perfil') { const s = el('select', { onchange: () => change(() => b.valor = s.value) }, el('option', { value: b.valor }, b.valor || 'Elige uno')); api('perfiles').then(d => { s.replaceChildren(...(d.lista.includes(b.valor) ? [] : [el('option', { value: b.valor }, b.valor ? b.valor + ' (ya no existe)' : 'Elige uno')]), ...d.lista.map(x => el('option', { value: x }, x))); s.value = b.valor; }); return [field('Perfil', s, 'Cambia todas las páginas de una vez. Los perfiles se crean en la sección «Perfiles», a la izquierda.')]; }
+  return [say('Busca en los programas instalados y en Escritorio, Documentos, Descargas, Vídeos, Música e Imágenes. Lo que toques se abre en el PC. No abre archivos que ejecuten algo, como .exe o .bat.')];
+}
 function titles(b, i) {
   if (!Array.isArray(b.valor) || !b.valor.length) b.valor = ['8\n\nizq'];
   let [secs, color, side] = b.valor[0].split('\n');
@@ -1257,7 +1336,7 @@ function shortcut(b) {
   const box = el('div', {}), c = parseCombo(b.valor), show = el('p', { className: 'hint' });
   const put = () => { change(() => b.valor = [...MODS.filter(m => c.mods.has(m)), c.key].filter(Boolean).join('+')); draw(); };
   const mods = MODS.map(m => { const e = el('button', { type: 'button', onclick: () => { c.mods.has(m) ? c.mods.delete(m) : c.mods.add(m); put(); } }, m); return e; });
-  const key = select({ '': 'Solo modificadores', ...Object.fromEntries(KEYS.map(k => [k, k])) }, c.key, v => { c.key = v; put(); }); key.setAttribute('aria-label', 'Tecla');
+  const key = select({ '': 'Solo modificadores', ...Object.fromEntries(KEYS.map(k => [k, keyName(k)])) }, c.key, v => { c.key = v; put(); }); key.setAttribute('aria-label', 'Tecla');
   const rec = el('button', { type: 'button', onclick: () => {
     if (recording) return stopRecording();
     rec.textContent = 'Pulsa el atajo… (clic para cancelar)';
@@ -1302,7 +1381,7 @@ function addTemplate(name) {
   // Un programa solo puede abrir una página: se respeta la que ya lo tenga.
   const used = new Set(cfg.paginas.flatMap(p => p.programas || []).map(x => x.toLowerCase())), free = exes.filter(x => !used.has(x.toLowerCase()));
   change(() => {
-    const p = { nombre: name.slice(0, 20), botones: list.map(s => { const [texto, icono, c, valor] = s.split('|'); const o = /^(obs|panelobs|atem|panelatem|luz|puesto|intercom|momento|presentador|mensaje|tiempo|rotulos|marcador|inicio|logo|video|mando|abrir):(.*)/.exec(valor), n = { texto, icono, color: COLORS[c], tipo: o ? o[1] : 'teclas', valor: o ? o[2] : valor }; if (n.tipo === 'rotulos') n.valor = ['8\n\nizq']; if (n.tipo === 'marcador') n.valor = newScore(); if (n.tipo === 'mando') n.valor = PADS[n.valor][1].slice(); if (n.tipo === 'inicio') n.valor += '\n' + (n.texto === 'Pausa' ? 'Volvemos en' : 'Empezamos en') + '\n'; if (n.valor === 'stream' || n.valor === 'negro') n.confirmar = true; return n; }) };
+    const p = { nombre: name.slice(0, 20), botones: list.map(s => { const [texto, icono, c, valor] = s.split('|'); const o = /^(obs|panelobs|atem|panelatem|luz|puesto|intercom|momento|presentador|mensaje|tiempo|rotulos|marcador|inicio|logo|video|mando|abrir|repite|votacion|sorteo|preguntas|cinta|patrocinadores|ajustecamara|croma|fotosatem|mensajes|listaequipo|planos|grabaintercom|retardo|buscador):(.*)/.exec(valor), n = { texto, icono, color: COLORS[c], tipo: o ? o[1] : 'teclas', valor: o ? o[2] : valor }; if (TOOLS[n.tipo]) n.valor = TOOLS[n.tipo][0]; if (n.tipo === 'rotulos') n.valor = ['8\n\nizq']; if (n.tipo === 'marcador') n.valor = newScore(); if (n.tipo === 'mando') n.valor = PADS[n.valor][1].slice(); if (n.tipo === 'inicio') n.valor += '\n' + (n.texto === 'Pausa' ? 'Volvemos en' : 'Empezamos en') + '\n'; if (n.valor === 'stream' || n.valor === 'negro') n.confirmar = true; return n; }) };
     if (free.length) p.programas = free;
     page = normalPages(); cfg.paginas.splice(page, 0, p); sel = -1;
   });
@@ -1368,6 +1447,7 @@ async function pack(c) {
   const take = async n => { const png = await picture(n); if (png) (c.imagenes = c.imagenes || {})[n] = png; };
   for (const b of c.paginas.flatMap(p => p.botones)) if ((b.icono || '').startsWith('img:')) await take(b.icono.slice(4));
   if (c.graficos && c.graficos.logo) await take(c.graficos.logo);
+  for (const b of allOf(c.paginas)) if (b.tipo === 'patrocinadores') for (const x of String(b.valor).split('\n').slice(3)) await take(x.split('|')[0]);
   if (c.marca && c.marca.logo) await take(c.marca.logo);
   for (const o of withSounds([...c.paginas.flatMap(p => p.botones.flatMap(b => b.largo ? [b, b.largo] : [b])), ...(c.automaticas || [])])) if (o.tipo === 'audio' && o.valor && o.valor !== 'parar') { const n = o.valor.split(':')[0]; if (!(c.sonidos && c.sonidos[n])) try { (c.sonidos = c.sonidos || {})[n] = (await api('sonido/' + n)).datos; } catch {} }
 }
@@ -1385,7 +1465,7 @@ async function readCopy(f) { try { return JSON.parse((await f.text()).replace(/^
 $('pout').onclick = async () => {
   const top = cfg.paginas[page], list = [top], add = p => links(p).forEach(id => { const n = folderPage(id); if (n >= 0 && !list.includes(cfg.paginas[n])) { list.push(cfg.paginas[n]); add(cfg.paginas[n]); } }); add(top);
   const c = JSON.parse(JSON.stringify({ pagina: true, paginas: list })); delete c.paginas[0].carpeta;
-  if (cfg.graficos && allOf(c.paginas).some(b => /^(rotulos|marcador|inicio|chat|logo)$/.test(b.tipo))) c.graficos = JSON.parse(JSON.stringify(cfg.graficos));
+  if (cfg.graficos && allOf(c.paginas).some(b => /^(rotulos|marcador|inicio|chat|logo|votacion|sorteo|preguntas|cinta)$/.test(b.tipo))) c.graficos = JSON.parse(JSON.stringify(cfg.graficos));
   await pack(c); download(c, 'Página ' + (top.nombre || 'sin nombre').replace(/[\\/:*?"<>|]/g, ' ').trim());
   status('Página guardada en tus descargas. Llévala al otro PC y ábrela allí con «Añadir de un archivo».');
 };
@@ -1472,6 +1552,7 @@ async function loadCopy(c, own) {
     normal(c);
     await unpack(c);
     // El puerto y la contraseña de OBS son de este PC: se conservan.
+    if (cfg.perfil) c.perfil = cfg.perfil; else delete c.perfil;
     if (cfg.puerto === undefined) delete c.puerto; else c.puerto = cfg.puerto;
     if (cfg.obs.clave !== undefined) c.obs.clave = cfg.obs.clave; else delete c.obs.clave;
     // Nada debe ejecutarse solo por cargar un archivo.

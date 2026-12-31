@@ -31,29 +31,36 @@ class Pruebas
         if (args.Length > 0 && args[0] == "--mideck")
             return (int)typeof(Program).GetMethod("Main", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new[] { "--local", "--oculto" } });
         Console.OutputEncoding = Encoding.UTF8;
-        // Las del ATEM van a la vez que las demás, en otra carpeta y con otros puertos.
-        bool atem = args.Length > 0 && args[0] == "--atem"; Process other = null; string said = "";
+        // Van en cuatro partes a la vez, cada una en su carpeta y con sus puertos.
+        bool atem = args.Length > 0 && args[0] == "--atem", tools = args.Length > 0 && args[0] == "--util", studio = args.Length > 0 && args[0] == "--obs"; var others = new List<Process>(); var said = new[] { "", "", "" };
         if (atem) { Port = 18798; ObsPort = 4468; }
-        else
+        else if (tools) { Port = 18797; ObsPort = 4469; }
+        else if (studio) { Port = 18796; ObsPort = 4470; }
+        else foreach (int i in new[] { 0, 1, 2 })
         {
-            string to = Path.Combine(Dir, "atem"); Directory.CreateDirectory(to);
+            string to = Path.Combine(Dir, Part[i]); Directory.CreateDirectory(to);
             foreach (string f in new[] { "Pruebas.exe", "index.html", "editor.html", "iconos.js" }) File.Copy(Path.Combine(Dir, f), Path.Combine(to, f), true);
-            other = Process.Start(new ProcessStartInfo(Path.Combine(to, "Pruebas.exe"), "--atem") { UseShellExecute = false, WorkingDirectory = to, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 });
-            other.OutputDataReceived += (o, e) => { if (e.Data != null) said += e.Data + "\r\n"; }; other.BeginOutputReadLine();
+            var other = Process.Start(new ProcessStartInfo(Path.Combine(to, "Pruebas.exe"), "--" + Part[i]) { UseShellExecute = false, WorkingDirectory = to, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 });
+            other.OutputDataReceived += (o, e) => { if (e.Data != null) said[i] += e.Data + "\r\n"; }; other.BeginOutputReadLine(); others.Add(other);
         }
         Prepare();
         Process deck = null;
         try
         {
-            if (!atem) Pages();
+            if (!atem && !tools && !studio) Pages();
             deck = Process.Start(new ProcessStartInfo(Path.Combine(Dir, "Pruebas.exe"), "--mideck") { UseShellExecute = false, WorkingDirectory = Dir, RedirectStandardOutput = true });
             deck.OutputDataReceived += delegate { }; deck.BeginOutputReadLine();
             if (!Until(10, () => Get("/api/botones").Code == 200)) { Test("MiDeck se abre", () => false); return End(); }
             if (atem) { WithAtem(); return End(); }
-            Access(); Settings(); BackUps(); Favourites(); Films(); Searches(); Links(); Pads(); PhoneRights(); Brands(); WithObs(); Diaries();
-            other.WaitForExit();
-            var sum = Regex.Match(said, "(\\d+) bien, (\\d+) mal"); Console.Write(sum.Success ? said.Substring(0, sum.Index).TrimEnd() + "\r\n" : said);
-            if (sum.Success) { good += int.Parse(sum.Groups[1].Value); bad += int.Parse(sum.Groups[2].Value); } else Test("las pruebas del ATEM terminan", () => false);
+            if (tools) { Tools(); Languages(); return End(); }
+            if (studio) { WithObs(); Diaries(); return End(); }
+            Access(); Settings(); BackUps(); Favourites(); Films(); Searches(); Links(); Pads(); PhoneRights(); Brands();
+            for (int i = 0; i < 3; i++)
+            {
+                others[i].WaitForExit();
+                var sum = Regex.Match(said[i], "(\\d+) bien, (\\d+) mal"); Console.Write(sum.Success ? said[i].Substring(0, sum.Index).TrimEnd() + "\r\n" : said[i]);
+                if (sum.Success) { good += int.Parse(sum.Groups[1].Value); bad += int.Parse(sum.Groups[2].Value); } else Test("las pruebas de la parte " + Part[i] + " terminan", () => false);
+            }
         }
         finally { if (deck != null && !deck.HasExited) { deck.Kill(); deck.WaitForExit(5000); } }
         return End();
@@ -69,7 +76,7 @@ class Pruebas
     static int End()
     {
         Console.WriteLine();
-        if (Port == 18798) { Console.WriteLine(good + " bien, " + bad + " mal"); return 0; }
+        if (Port != 18799) { Console.WriteLine(good + " bien, " + bad + " mal"); return 0; }
         Console.WriteLine(bad == 0 ? "Todo bien: " + good + " pruebas." : "FALLAN " + bad + " de " + (good + bad) + " pruebas.");
         return bad == 0 ? 0 : 1;
     }
@@ -92,15 +99,17 @@ class Pruebas
     }
 
     // ---- Datos de ejemplo
+    static readonly string[] Part = { "atem", "util", "obs" };
     static string FirstConfig; const string Other = "fedcba98765432100123456789abcdef";
     static void Prepare()
     {
-        foreach (string f in new[] { "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt", "control.log", "config.respaldo.json", "contadores.json", "capitulos.json", "informes.json", "marcador.json", "falso-media.txt" }) File.Delete(Path.Combine(Dir, f));
+        foreach (string f in new[] { "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt", "control.log", "config.respaldo.json", "contadores.json", "capitulos.json", "informes.json", "marcador.json", "falso-media.txt", "herramientas.json", "abierto.txt" }) File.Delete(Path.Combine(Dir, f));
+        foreach (string f in new[] { "perfiles", "intercom", "buscar" }) if (Directory.Exists(Path.Combine(Dir, f))) Directory.Delete(Path.Combine(Dir, f), true);
         if (Directory.Exists(Path.Combine(Dir, "copias"))) foreach (string f in Directory.GetFiles(Path.Combine(Dir, "copias"), "????-??-??.json")) File.Delete(f);
         Func<string, string> print = p => { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(p))).Replace("-", "").ToLowerInvariant(); };
         File.WriteAllText(Path.Combine(Dir, "pin.txt"), "123456");
         File.WriteAllText(Path.Combine(Dir, "telefonos.json"), "{\"telefonos\":[{\"id\":\"" + print(Phone) + "\",\"nombre\":\"Prueba\",\"visto\":\"\",\"fotos\":false},{\"id\":\"" + print(Other) + "\",\"nombre\":\"Otro\",\"visto\":\"\",\"fotos\":false}]}");
-        FirstConfig = "{\"puerto\":" + Port + ",\"avisarVersiones\":false,\"obs\":{\"direccion\":\"ws://127.0.0.1:" + ObsPort + "\",\"clave\":\"clave-de-prueba\"},\"paginas\":[" +
+        FirstConfig = "{\"puerto\":" + Port + ",\"avisarVersiones\":false,\"chatPrueba\":" + (Port == 18797 ? 6677 : 6667) + ",\"obs\":{\"direccion\":\"ws://127.0.0.1:" + ObsPort + "\",\"clave\":\"clave-de-prueba\"},\"paginas\":[" +
             "{\"nombre\":\"General\",\"botones\":[" + Counter(1) + "," + Counter(2) + "," + Counter(3) + "," + Counter(4) + "," + Counter(5) + ",{\"texto\":\"Mal\",\"tipo\":\"abrir\",\"valor\":\"C:\\\\no-existe-123.exe\"},{\"texto\":\"Mas\",\"tipo\":\"carpeta\",\"valor\":\"c1\"}]}," +
             "{\"nombre\":\"Directo\",\"botones\":[{\"texto\":\"Juego\",\"tipo\":\"obs\",\"valor\":\"preparar:Juego\"},{\"texto\":\"Final\",\"tipo\":\"obs\",\"valor\":\"preparar:Final\"},{\"texto\":\"Micro\",\"tipo\":\"nivel\",\"valor\":\"obs:Micro\"},{\"texto\":\"Nada\",\"tipo\":\"nivel\",\"valor\":\"obs:No existe\"}," +
             "{\"texto\":\"Empezar\",\"tipo\":\"macro\",\"valor\":[\"esperarobs\",\"obs:escena:Juego\",\"esperar:200\",\"obs:grabar:si\"]}]}," +
@@ -501,10 +510,10 @@ class Pruebas
         Func<string, int> job = f => Editor("POST", "telefonos", "{\"id\":\"" + id + "\",\"funcion\":\"" + f + "\"}").Code;
         Func<string> tools = () => string.Join(",", Program.Items(Program.Items(Ask("GET", "/api/botones", null, him).Data, "paginas")[0], "botones").ConvertAll(b => Json.Str(b, "texto")).ToArray());
         Func<string, bool> enters = p => { using (var s = new Seat(Port, "/api/" + p, "{\"pin\":\"123456\",\"telefono\":\"" + Other + "\",\"camara\":\"equipo\"}", false)) return Until(3, () => s.Now.Count > 0) && s["error"] == ""; };
-        Test("función: camarógrafo trae sus herramientas y abre su puesto, sin preparar páginas", () => { if (job("camara") != 200) return false; var d = Ask("GET", "/api/botones", null, him).Data; return names() == "Camarógrafo" && tools() == "Mi cámara,Luz de cámara" && Json.Str(d, "funcion") == "camara" && Json.Str(d, "abrir") == "puesto" && PageNames() == all; });
+        Test("función: camarógrafo trae sus herramientas y abre su puesto, sin preparar páginas", () => { if (job("camara") != 200) return false; var d = Ask("GET", "/api/botones", null, him).Data; return names() == "Camarógrafo" && tools() == "Mi cámara,Luz de cámara,Mensajes" && Json.Str(d, "funcion") == "camara" && Json.Str(d, "abrir") == "puesto" && PageNames() == all; });
         Test("función: sus botones funcionan y conservan el número de los demás", () => { var b = Program.Items(Program.Items(Ask("GET", "/api/botones", null, him).Data, "paginas")[0], "botones")[0]; return Ask("POST", "/api/pulsar/" + Json.Str(b, "id"), "", him).Body.Contains("puesto") && Post("/api/pulsar/" + Json.Str(b, "id"), "").Code == 400 && ask("POST", "/api/pulsar/" + one, "") == 400 && ask("GET", "/api/estado", null) == 200 && IdOf("General", "Cuenta 1") == one; });
         Test("función: el camarógrafo entra en su puesto y en nada más", () => { if (!enters("puesto") || enters("voz") || enters("raton")) return false; foreach (string p in new[] { "obs", "atem", "control", "intercom", "presentador", "mensaje", "media", "youtube" }) if (ask("GET", "/api/" + p, null) != 400) return false; return ask("GET", "/api/luz", null) == 200; });
-        Test("función: dirección tiene intercom y paneles, pero no el PC", () => job("direccion") == 200 && tools() == "Intercom,OBS,ATEM,Mensaje,Comprobar" && ask("GET", "/api/intercom", null) == 200 && ask("GET", "/api/revisar", null) == 200 && enters("voz") && !enters("raton") && ask("GET", "/api/control", null) == 400 && ask("POST", "/api/volumen/10", "") == 400);
+        Test("función: dirección tiene intercom y paneles, pero no el PC", () => job("direccion") == 200 && tools() == "Intercom,OBS,ATEM,Mensaje,Comprobar,Mensajes" && ask("GET", "/api/intercom", null) == 200 && ask("GET", "/api/revisar", null) == 200 && enters("voz") && !enters("raton") && ask("GET", "/api/control", null) == 400 && ask("POST", "/api/volumen/10", "") == 400);
         Test("función: presentador y sonido abren lo suyo", () => job("presentador") == 200 && ask("GET", "/api/presentador", null) == 200 && ask("GET", "/api/intercom", null) == 400 && job("equipo") == 200 && Json.Str(Ask("GET", "/api/botones", null, him).Data, "abrir") == "equipo" && enters("puesto") && ask("GET", "/api/presentador", null) == 400);
         Test("función: se guarda, cambia la versión del panel y rechaza una inventada", () => { string v = Json.Str(Ask("GET", "/api/estado", null, him).Data, "version"); return job("jefe") == 400 && job("camara") == 200 && Json.Str(Ask("GET", "/api/estado", null, him).Data, "version") != v && File.ReadAllText(Path.Combine(Dir, "telefonos.json"), Encoding.UTF8).Contains("\"funcion\":\"camara\""); });
         Test("función: al leer otra vez el archivo la conserva", () => { Phones.Load(); List<string> p; bool s; return Phones.RoleOf(id) != null && Phones.RoleOf(id).Id == "camara" && Phones.Limited(id, out p, out s) && p.Count == 0 && !s; });
@@ -838,6 +847,7 @@ class Pruebas
         Test("rótulos: también en una macro", () => { Press("General", "Mac"); bool on = Json.Str(pic(), "nombre") == "Leo" && Json.Str(pic(), "on") == "True"; Post("/api/rotulos/" + people, "{\"quitar\":true}"); return on; });
         Test("cuenta atrás: se ve en OBS y en el botón, y al llegar a cero cambia de cámara", () => { tell("programa:1"); Press("General", "Inicio"); var d = pic(); return Json.Str(d, "texto") == "Ya casi" && int.Parse(Json.Str(d, "cuenta")) > 3500 && Lit("General", "Inicio") && Json.Str(now(), "programa") == "1" && Until(7, () => Json.Str(now(), "programa") == "2") && Until(4, () => Json.Str(pic(), "cuenta") == "-1"); });
         Test("cuenta atrás: mantener añade un minuto y otro toque la quita sin cambiar nada", () => { Press("General", "Inicio"); bool more = Post("/api/pulsar/" + IdOf("General", "Inicio") + "/largo", "").Code == 200 && int.Parse(Json.Str(pic(), "cuenta")) > 60000; Press("General", "Inicio"); return more && Json.Str(pic(), "cuenta") == "-1" && Post("/api/pulsar/" + IdOf("General", "Inicio") + "/largo", "").Code == 400; });
+        CamTools(atem, now);
         Func<string, bool> moveTo = a => Change(c => c["atem"] = Json.Parse("{\"direccion\":\"" + a + "\"}"));
         atem.Stop();
         Test("si se corta, el teléfono avisa y la luz no se queda en rojo", () => Until(9, () => Get("/api/estado").Body.Contains("Se perdió la conexión con el ATEM")) && Json.Str(Get("/api/luz").Data, "conectado") == "False" && lamp(1) == "falta");
@@ -848,6 +858,135 @@ class Pruebas
         atem.Stop();
         Test("sin dirección no hay luz", () => moveTo("") && Until(8, () => Get("/api/estado").Data["atem"] == null));
     }
+
+    // ---- Herramientas del teléfono
+    static void AddButton(string text, string type, string value) { Change(c => { var g = ((dynamic)c["paginas"])[0]; var l = new List<object>(Program.Items((Dictionary<string, object>)g, "botones").ToArray()); l.Add(new Dictionary<string, object> { { "texto", text }, { "tipo", type }, { "valor", value } }); g["botones"] = l.ToArray(); }); }
+    static string Util(string text) { return Json.Str(Press("General", text).Data, "util"); }
+    static Answer Tell(string key, params object[] kv) { var d = new Dictionary<string, object>(); for (int i = 0; i < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1]; return Post("/api/util/" + key, Json.Write(d)); }
+    static bool Shows(string key, string text) { return Get("/api/util/" + key).Body.Contains(text); }
+    static Dictionary<string, object> Over(string k) { return Json.Obj(Json.Obj(Get("/grafico/estado").Data, "mas"), k); }
+
+    static void CamTools(FakeAtem atem, Func<Dictionary<string, object>> now)
+    {
+        Console.WriteLine("Herramientas del ATEM");
+        AddButton("Aju", "ajustecamara", ""); AddButton("Cro", "croma", "1"); AddButton("Fot", "fotosatem", "");
+        string aj = Util("Aju"), cr = Util("Cro"), fo = Util("Fot"); Func<string> last = () => { lock (atem.Log) return atem.Log.Count == 0 ? "" : atem.Log[atem.Log.Count - 1]; };
+        Test("ajustes de cámara: se leen los valores de la cámara", () => { var b = Get("/api/util/" + aj).Body; return b.Contains("Ganancia") && b.Contains("\"n\":6,") && b.Contains("Iris") && b.Contains("0.5") && b.Contains("5600") && b.Contains("1/50") && !b.Contains("Contraste"); });
+        Test("ajustes de cámara: el iris va con decimales y la ganancia en dB", () => { Tell(aj, "que", "pon", "cual", 0, "cam", 1, "valor", 0.25); bool a = last() == "CCmd 01-00-03-00-80-00-00-00-00-01-00-00-00-00-00-00-02-00-00-00-00-00-00-00"; Tell(aj, "que", "pon", "cual", 2, "cam", 1, "valor", 99); return a && last().StartsWith("CCmd 01-01-0D-00-01-00-00-01-00-00-00-00-00-00-00-00-24-"); });
+        Test("ajustes de cámara: el tinte no cambia la temperatura", () => { Tell(aj, "que", "pon", "cual", 4, "cam", 1, "valor", -3); return last().StartsWith("CCmd 01-01-02-00-02-00-00-00-00-02-00-00-00-00-00-00-15-E0-FF-FD-"); });
+        Test("ajustes de cámara: obturador, enfoque automático y cámara sin datos", () => { Tell(aj, "que", "obturador", "n", 100, "cam", 1); bool a = last().Contains("CCmd 01-01-05-00-03-00-00-00-00-00-00-01-00-00-00-00-00-00-27-10"); bool b = Tell(aj, "que", "foco", "cam", 1).Code == 200 && last().StartsWith("CCmd 01-00-01-00-00-"); Tell(aj, "que", "camara", "n", 2); bool c = Shows(aj, "no da datos"); Tell(aj, "que", "camara", "n", 1); return a && b && c && Tell(aj, "que", "pon", "cual", 5, "cam", 1, "valor", 1).Code == 400 && Tell(aj, "que", "pon", "cual", 0, "cam", 1, "valor", "x").Code == 400; });
+        Test("croma: avisa si el Key no está preparado, lo prepara, lo pone y lo quita", () => { Tell(cr, "que", "tipo"); bool a = Until(2, () => Shows(cr, "Poner el croma")); Tell(cr, "que", "ver"); bool b = Until(2, () => Lit("General", "Cro")); Tell(cr, "que", "ver"); return a && b && Until(2, () => !Lit("General", "Cro")); });
+        Test("croma: se elige la cámara y cada ajuste cambia solo el suyo", () => { Tell(cr, "que", "camara", "n", 3); bool a = last().StartsWith("CKeF 00-00-00-03"); Tell(cr, "que", "pon", "cual", 1, "valor", 35.5); bool b = last().StartsWith("CACK 00-02-00-00-00-00-01-63-00-00") && Until(2, () => Shows(cr, "35.5")); Tell(cr, "que", "pon", "cual", 0, "valor", 900); return a && b && last().StartsWith("CACK 00-01-00-00-03-E8") && Shows(cr, "35.5"); });
+        Test("fotos: se ven por su nombre, se elige una y sale al aire", () => { bool a = Shows(fo, "Portada") && Shows(fo, "Foto 5"); Tell(fo, "que", "pon", "n", 0, "foto", 4); bool b = last().StartsWith("MPSS 03-00-01-04"); Tell(fo, "que", "aire", "n", 0); return a && b && Until(2, () => Json.Str(now(), "programa") == "3010") && Tell(fo, "que", "pon", "n", 0, "foto", 9).Code == 400; });
+        AddButton("Pt", "ptz", "udp\n127.0.0.1\nAltar\nCoro"); AddButton("Pt2", "ptz", "tcp\n127.0.0.1\nA");
+        using (var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 52381)))
+        {
+            udp.Client.ReceiveTimeout = 1500; Func<string> hear = () => { var from = new IPEndPoint(IPAddress.Any, 0); return BitConverter.ToString(udp.Receive(ref from), 8); }; string pt = Util("Pt");
+            Test("cámara robotizada: va a una posición y la guarda", () => { Tell(pt, "que", "va", "n", 1); string a = hear(); Tell(pt, "que", "guardar"); bool b = Shows(pt, "quieres cambiar"); Tell(pt, "que", "va", "n", 0); return a == "81-01-04-3F-02-02-FF" && b && hear() == "81-01-04-3F-01-01-FF" && !Shows(pt, "quieres cambiar") && Tell(pt, "que", "va", "n", 7).Code == 400; });
+            Test("cámara robotizada: se mueve, y se para sola si el teléfono calla", () => { Tell(pt, "que", "mueve", "x", -1, "y", 0, "z", 0); string a = hear(), b = hear(); string c = hear(); return a == "81-01-06-01-0C-0A-01-03-FF" && b == "81-01-06-01-01-01-03-03-FF" && c == "81-01-04-07-00-FF"; });
+        }
+        Test("cámara robotizada: por TCP, y lo dice si no responde", () =>
+        {
+            string pt = Util("Pt2"); var t = new TcpListener(IPAddress.Loopback, 5678); t.Start();
+            try { Tell(pt, "que", "centro"); using (var c = t.AcceptTcpClient()) { var b = new byte[5]; int n = c.GetStream().Read(b, 0, 5); if (n != 5 || BitConverter.ToString(b) != "81-01-06-04-FF") return false; } } finally { t.Stop(); }
+            Tell(pt, "que", "centro"); var e = Tell(pt, "que", "centro"); return e.Code == 400 && e.Body.Contains("no responde");
+        });
+        Test("una dirección de cámara de fuera de la red se rechaza", () => { var c = Config(); ((dynamic)c["paginas"])[0]["botones"][0] = Json.Parse("{\"texto\":\"x\",\"tipo\":\"ptz\",\"valor\":\"tcp\n8.8.8.8\nA\"}"); return Save(c).Code == 400; });
+    }
+
+    static Answer In(string lang, string method, string path, string body, bool editor)
+    {
+        var h = Me; if (lang != "") h["Cookie"] = "idioma=" + lang; if (editor) h["X-Editor"] = "1"; return Ask(method, path, body, h);
+    }
+    static void Languages()
+    {
+        Console.WriteLine("Idiomas");
+        Test("idioma: en español si no se elige otro", () => { var p = Get("/").Body; return p.Contains("lang=\"es\"") && p.Contains(">Cerrar<"); });
+        Test("idioma: el panel se sirve en inglés", () => { var p = In("en", "GET", "/", null, false).Body; return p.Contains("lang=\"en\"") && p.Contains(">Close<") && !p.Contains(">Cerrar<"); });
+        Test("idioma: un idioma desconocido se queda en español", () => Get("/").Body == In("xx", "GET", "/", null, false).Body);
+        AddButton("Cerrar", "listaequipo", "Guardar"); string key = Util("Cerrar");
+        Test("idioma: los nombres de tus botones y páginas no se traducen", () => { var b = In("en", "GET", "/api/botones", null, false).Body; return b.Contains("\"texto\":\"Cerrar\"") && b.Contains("\"nombre\":\"Directo\"") && In("en", "GET", "/api/util/" + key, null, false).Body.Contains("\"titulo\":\"Cerrar\""); });
+        Test("idioma: el editor recibe la configuración sin tocar", () => In("en", "GET", "/api/editor/config", null, true).Body.Contains("\"texto\":\"Cerrar\""));
+        Test("idioma: los errores salen en inglés y en español", () => { string id = IdOf("General", "Mal").ToString(); var e = In("en", "POST", "/api/pulsar/" + id, "", false); var s = Post("/api/pulsar/" + id, ""); return e.Code == 400 && s.Code == 400 && e.Body != s.Body && !Accent.IsMatch(e.Body); });
+    }
+    static readonly System.Text.RegularExpressions.Regex Accent = new System.Text.RegularExpressions.Regex("[áéíóúñ¿¡]");
+    static void Tools()
+    {
+        Console.WriteLine("Herramientas del teléfono");
+        foreach (string b in new[] { "repite|1:50", "repite|10:5", "votacion|micanal\n¿?\nSolo una", "votacion|mi canal\nA\nB\nC", "sorteo|micanal\n", "cinta|9\nHola", "patrocinadores|10\nbd\n12\n../pin|X", "croma|5", "ptz|tcp\n\nA", "listaequipo|", "planos|sin barra", "bajamusica|Micro\nMicro\n2", "bajamusica|Micro\nIntro\n9", "perfil|../x", "perfil|con" })
+            Test("se rechaza un valor que no vale: " + b.Replace("\n", " / "), () => { var p = b.Split(new[] { '|' }, 2); var c = Config(); ((dynamic)c["paginas"])[0]["botones"][0] = Json.Parse("{\"texto\":\"x\",\"tipo\":\"" + p[0] + "\",\"valor\":\"" + p[1] + "\"}"); return Save(c).Code == 400; });
+        var obs = new FakeObs(ObsPort, "clave-de-prueba"); Until(8, () => Json.Str(Get("/api/estado").Data, "obs") == "True");
+        AddButton("Rep", "repite", "5:50");
+        Test("repetición: explica cómo activar el búfer si está parado", () => { var a = Press("General", "Rep"); return a.Code == 400 && a.Body.Contains("Búfer de repetición") && !Lit("General", "Rep"); });
+        obs.Buffer = true; obs.Scene = "Cámara";
+        Test("repetición: sale a cámara lenta, con los últimos segundos, y vuelve sola", () => { bool a = Press("General", "Rep").Code == 200 && Until(4, () => obs.Scene == "MiDeck repetición"); string at = obs.Cursor; bool lit = Lit("General", "Rep"); return a && lit && at == "15000" && Json.Str(obs.Clip, "speed_percent") == "50" && Json.Str(obs.Clip, "local_file") == "C:/rep1.mp4" && obs.Fit == "1280" && Until(5, () => obs.Scene == "Cámara") && !Lit("General", "Rep"); });
+        Test("repetición: otro toque la corta", () => { Press("General", "Rep"); bool a = Until(4, () => obs.Scene == "MiDeck repetición"); Press("General", "Rep"); return a && obs.Scene == "Cámara" && Json.Str(obs.Clip, "local_file") == "C:/rep2.mp4"; });
+        Test("repetición: si cambias de escena mientras tanto, no te la quita", () => { Press("General", "Rep"); bool a = Until(4, () => obs.Scene == "MiDeck repetición"); obs.Scene = "Juego"; return a && Until(5, () => !Lit("General", "Rep")) && obs.Scene == "Juego"; });
+        using (var chat = new FakeChat(6677))
+        {
+            AddButton("Vot", "votacion", "micanal\n¿Qué jugamos?\nCarreras\nFútbol"); AddButton("Sor", "sorteo", "micanal\n!yo"); string vo = Util("Vot"), so = Util("Sor");
+            Test("votación: no sale nada en OBS hasta empezarla", () => Over("voto") == null && Shows(vo, "Todavía no ha empezado"));
+            Test("votación: cuenta un voto por persona, el último, con número o texto", () =>
+            {
+                Tell(vo, "que", "abre"); if (!Until(6, () => chat.Ready)) return false; Thread.Sleep(200); chat.Say("ana", "1", "1"); chat.Say("ana", "2", "2"); chat.Say("luis", "3", "fútbol"); chat.Say("eva", "4", "!1"); chat.Say("sol", "5", "hola 1"); chat.Say("leo", "6", "9");
+                return Until(3, () => Json.Str(Over("voto"), "n") == "3") && Get("/grafico/estado").Body.Contains("[[\"Carreras\",33],[\"Fútbol\",67]]") && Lit("General", "Vot");
+            });
+            Test("votación: cerrada ya no cuenta, y se cambia la pregunta desde el teléfono", () => { Tell(vo, "que", "cierra"); chat.Say("pau", "7", "1"); Thread.Sleep(500); bool a = Json.Str(Over("voto"), "n") == "3" && Json.Str(Over("voto"), "abierta") == "False"; bool b = Tell(vo, "que", "cambia", "p", "¿Seguimos?", "o", "Sí, No, Quizá").Code == 200 && Json.Str(Over("voto"), "q") == "¿Seguimos?" && Shows(vo, "Quizá"); Tell(vo, "que", "ver"); return a && b && Over("voto") == null && Tell(vo, "que", "cambia", "p", "x", "o", "Una").Code == 400; });
+            Test("sorteo: se apunta quien escribe la palabra, una vez, y no gana dos veces", () =>
+            {
+                Tell(so, "que", "abre"); Thread.Sleep(300); foreach (string w in new[] { "ana", "luis", "ana" }) chat.Say(w, "s" + w, "!YO"); chat.Say("eva", "s4", "yo"); if (!Until(3, () => Json.Str(Over("sorteo"), "n") == "2")) return false;
+                Tell(so, "que", "saca"); string a = Json.Str(Over("sorteo"), "gana"); Tell(so, "que", "saca"); string b = Json.Str(Over("sorteo"), "gana"); return a != b && (a == "ana" || a == "luis") && (b == "ana" || b == "luis") && Tell(so, "que", "saca").Code == 400;
+            });
+        }
+        AddButton("Pre", "preguntas", "Pregunta al coro"); string pr = Util("Pre"), door = ""; Func<string, string, Answer> crowd = (m, b) => Ask(m, door, b, new Dictionary<string, string>());
+        Test("preguntas: cerradas, la página no deja enviar", () => { door = "/p/abc234"; return crowd("GET", null).Code == 404 && crowd("POST", "{\"texto\":\"hola hola\"}").Code == 404; });
+        Test("preguntas: al abrir, el público entra sin PIN y solo a su página", () => { var m = Regex.Match(Tell(pr, "que", "abre").Body, "http://127.0.0.1:18797(/p/[a-z0-9]{6})\""); door = m.Groups[1].Value; var a = crowd("GET", null); return m.Success && a.Code == 200 && a.Body.Contains("Pregunta al coro") && !a.Body.Contains("123456") && Ask("GET", "/api/botones", null, new Dictionary<string, string>()).Code == 401; });
+        Test("preguntas: llega como texto, y hay que esperar entre una y otra", () => { var a = crowd("POST", "{\"texto\":\"<b>¿Hora?</b>\n\u0007\",\"nombre\":\"Ana\"}"); var b = crowd("POST", "{\"texto\":\"otra más\"}"); return a.Code == 200 && b.Code == 400 && Shows(pr, "Ana") && !Shows(pr, "otra más"); });
+        Test("preguntas: no sale en pantalla hasta que la eliges, y se quita", () => { Func<string> up = () => Json.Str(Get("/grafico/estado").Data, "dice"); bool a = up() == ""; Tell(pr, "que", "saca", "n", 1); bool b = up() == "<b>¿Hora?</b>"; Tell(pr, "que", "calla"); return a && b && up() == ""; });
+        Test("preguntas: el código QR sale en OBS y al cerrar se quita", () => { Tell(pr, "que", "qr"); bool a = Json.Str(Over("qr"), "png").StartsWith("data:image/png") && Json.Str(Over("qr"), "texto") == "Pregunta al coro"; Tell(pr, "que", "cierra"); return a && Over("qr") == null && crowd("GET", null).Code == 404; });
+        AddButton("Cin", "cinta", "2\nHola a todos\nGracias"); string ci = Util("Cin");
+        Test("texto en movimiento: se pone, se añade y se quita una frase", () => { Tell(ci, "que", "ver"); bool a = Lit("General", "Cin") && Json.Str(Over("cinta"), "v") == "2"; string n = Json.Str(Over("cinta"), "n"); Tell(ci, "que", "mas", "texto", "Última\nhora"); bool b = Json.Str(Over("cinta"), "n") != n && Get("/grafico/estado").Body.Contains("Última hora"); bool c = Tell(ci, "que", "menos", "n", 0, "era", "otra").Code == 400 && Tell(ci, "que", "menos", "n", 0, "era", "Hola a todos").Code == 200; Tell(ci, "que", "ver"); return a && b && c && Over("cinta") == null; });
+        string id = ""; using (var bmp = new System.Drawing.Bitmap(4, 4)) using (var ms = new MemoryStream()) { bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png); id = Json.Str(Editor("POST", "imagen", "data:image/png;base64," + Convert.ToBase64String(ms.ToArray())).Data, "nombre"); }
+        AddButton("Pat", "patrocinadores", "3\nbd\n12\n" + id + "|Panadería\n0123456789abcdef|Bar"); string pa = Util("Pat");
+        Test("patrocinadores: rotan y se cuenta el tiempo que se ven", () => { Tell(pa, "que", "ver"); bool a = Json.Str(Over("patro"), "id") == id; for (int i = 0; i < 16; i++) { Over("patro"); Thread.Sleep(200); } bool b = Json.Str(Over("patro"), "id") == "0123456789abcdef"; var rows = Program.Items(Get("/api/util/" + pa).Data, "filas"); return a && b && Json.Str(rows.Find(r => Json.Str(r, "v") == "Panadería"), "s").TrimStart('2', '3') == " s" && Json.Str(rows.Find(r => Json.Str(r, "v") == "Bar"), "c") == "aire"; });
+        Test("patrocinadores: el logo se sirve, otra imagen no, y los tiempos se ponen a cero", () => { bool a = Get("/grafico/logo/" + id).Body.Contains("data:image/png") && Get("/grafico/logo/aaaaaaaaaaaaaaaa").Code == 404; Tell(pa, "que", "ver"); Tell(pa, "que", "cero"); return a && Over("patro") == null && Shows(pa, "\"0 s\""); });
+        AddButton("Ret", "retardo", ""); AddButton("Baj", "bajamusica", "Micro\nIntro\n2"); string re = Util("Ret");
+        Test("voz e imagen: se retrasa el sonido y vuelve a cero", () => { bool a = Shows(re, "Micro: 0 ms"); Tell(re, "que", "mas", "cual", "Micro", "n", 50); Tell(re, "que", "mas", "cual", "Micro", "n", -10); bool b = obs.Offset == 40 && Shows(re, "Micro: 40 ms"); Tell(re, "que", "cero", "cual", "Micro"); return a && b && obs.Offset == 0 && Tell(re, "que", "mas", "cual", "Otra", "n", 5).Code == 400; });
+        Test("la música baja al hablar: crea el filtro, se enciende y se quita", () => { Press("General", "Baj"); bool a = obs.DuckAt == "Intro/compressor_filter" && Json.Str(obs.Duck, "sidechain_source") == "Micro" && Until(3, () => Lit("General", "Baj")); Press("General", "Baj"); return a && !obs.DuckOn && Until(3, () => !Lit("General", "Baj")); });
+        AddButton("Pu", "puesto", ""); AddButton("Ic", "intercom", ""); AddButton("Lis", "listaequipo", "Micros\nTarjetas"); AddButton("Pla", "planos", "obs:Juego|Saludo\nCámara|Detalle\nJuego|Cierre"); AddButton("Gra", "grabaintercom", "");
+        Func<string, string, string, string> hi = (p, cam, who) => "{\"pin\":\"123456\",\"telefono\":\"" + p + "\",\"camara\":\"" + cam + "\",\"nombre\":\"" + who + "\"}";
+        using (var ana = new Seat(Port, "/api/puesto", hi(Phone, "obs:Juego", "Ana"), false)) using (var luis = new Seat(Port, "/api/puesto", hi(Other, "equipo", "Luis"), false))
+        {
+            Until(4, () => ana["camara"] != "" && luis["camara"] != ""); string li = Util("Lis"), pl = Util("Pla");
+            Func<Seat, string, string> mail = (s, k) => Json.Str(Json.Obj(s.Now, "correo"), k);
+            Test("mensajes: llega a todos menos a quien lo escribe, con su nombre", () => { Tell("mensajes", "que", "manda", "a", "", "texto", "Cinco minutos"); return Until(2, () => mail(luis, "texto") == "Cinco minutos" && mail(luis, "quien") == "Ana") && Json.Obj(ana.Now, "correo") == null; });
+            Test("mensajes: a una persona, sin decir la clave de su teléfono", () => { var b = Get("/api/util/mensajes").Body; string to = Regex.Match(b, "\"v\":\"Luis\"[^}]*\"q\":\\{\"que\":\"para\",\"a\":\"(\\d+)\"").Groups[1].Value; bool a = to != "" && Tell("mensajes", "que", "manda", "a", to, "texto", "Baja el eco").Code == 200 && Until(2, () => mail(luis, "texto") == "Baja el eco"); return a && !Regex.IsMatch(Get("/api/util/mensajes").Body, "[0-9a-f]{32}") && Tell("mensajes", "que", "manda", "a", "99", "texto", "x").Code == 400 && Tell("mensajes", "que", "manda", "a", "", "texto", " ").Code == 400; });
+            Test("lista: todos la ven, con quién marcó cada punto, y se enciende al acabar", () => { Tell(li, "que", "marca", "cual", "Micros", "si", true); bool a = Shows(li, "Ana, ") && !Lit("General", "Lis"); Tell(li, "que", "marca", "cual", "Tarjetas", "si", true); bool b = Lit("General", "Lis"); Tell(li, "que", "cero"); return a && b && !Lit("General", "Lis") && Tell(li, "que", "marca", "cual", "Otra", "si", true).Code == 400; });
+            Test("planos: cada puesto ve el suyo y cuántos faltan", () => { Func<string, string> mine = k => Json.Str(Json.Obj(ana.Now, "planos"), k); bool z = Json.Obj(ana.Now, "planos") == null; Tell(pl, "que", "ir", "n", 0); bool a = Until(2, () => mine("ahora") == "Saludo" && mine("sigue") == "Cierre" && mine("faltan") == "2"); Tell(pl, "que", "ir", "n", 1); bool b = Until(2, () => mine("ahora") == "" && mine("faltan") == "1") && Json.Obj(luis.Now, "planos") == null; Tell(pl, "que", "ir", "n", 2); bool c = Until(2, () => mine("ahora") == "Cierre" && mine("faltan") == "-1"); Tell(pl, "que", "fin"); return z && a && b && c && Until(2, () => Json.Obj(ana.Now, "planos") == null); });
+            Test("grabar el intercom: todos ven el aviso y las voces quedan en un WAV", () =>
+            {
+                bool a = !(bool)ana.Now["graba"] && Press("General", "Gra").Code == 200 && Until(2, () => (bool)ana.Now["graba"] && (bool)luis.Now["graba"]); luis.Speak(12000, 25); Thread.Sleep(500); Press("General", "Gra"); bool b = Until(2, () => !(bool)ana.Now["graba"]);
+                var f = Directory.GetFiles(Path.Combine(Dir, "intercom")); var w = File.ReadAllBytes(f[0]); int top = 0, loud = 0; for (int i = 44; i + 1 < w.Length; i += 2) { int s = Math.Abs((int)BitConverter.ToInt16(w, i)); top = Math.Max(top, s); if (s > 11000) loud++; }
+                return a && b && f.Length == 1 && Encoding.ASCII.GetString(w, 0, 4) == "RIFF" && BitConverter.ToInt32(w, 40) == w.Length - 44 && BitConverter.ToInt32(w, 24) == 24000 && top == 12000 && loud > 22000 && loud <= 24000;
+            });
+        }
+        string home = Path.Combine(Dir, "buscar"); Directory.CreateDirectory(Path.Combine(home, "Año")); foreach (string f in new[] { "Canción nueva.txt", "Año\\Guion canción.docx", "cancion.exe", "cancion.bat", "cancion.lnk" }) File.WriteAllText(Path.Combine(home, f), "x");
+        AddButton("Bus", "buscador", ""); string bu = Util("Bus");
+        Test("buscador: encuentra sin acentos y no enseña programas ni scripts de tus carpetas", () => { Get("/api/util/" + bu); bool a = Until(4, () => !Shows(bu, "Preparando")); var b = Tell(bu, "que", "busca", "texto", "CANCION").Body; return a && b.Contains("Canción nueva.txt") && b.Contains("Guion canción.docx") && !b.Contains(".exe") && !b.Contains(".bat") && !b.Contains(".lnk") && !b.Contains("buscar\\\\"); });
+        Test("buscador: abre lo elegido, y solo lo que salió en la lista", () => { string one = Regex.Match(Get("/api/util/" + bu).Body, "nueva.txt[^]]*\"cual\":\"([^\"]+)\"").Groups[1].Value; return Tell(bu, "que", "abre", "cual", one).Code == 200 && File.ReadAllText(Path.Combine(Dir, "abierto.txt")).EndsWith("Canción nueva.txt") && Tell(bu, "que", "abre", "cual", "C:\\Windows\\notepad.exe").Code == 400; });
+        Func<string, string, bool, Answer> prof = (q, n, copy) => Editor("POST", "perfiles", Json.Write(new Dictionary<string, object> { { "que", q }, { "nombre", n }, { "copia", copy } }));
+        Test("perfiles: se crea uno vacío y otro copiado, sin nombres raros", () => prof("nuevo", "Deportes", false).Code == 200 && prof("nuevo", "Copia", true).Code == 200 && prof("nuevo", "deportes", false).Code == 400 && prof("nuevo", "..\\x", false).Code == 400 && Editor("GET", "perfiles", null).Body.Contains("\"actual\":\"Principal\""));
+        Test("perfiles: un botón cambia todas las páginas, y vuelve sin perder nada", () => { AddButton("Dep", "perfil", "Deportes"); string was = Get("/api/botones").Body.Replace(Json.Str(Get("/api/botones").Data, "version"), ""); var a = Press("General", "Dep"); bool b = a.Code == 200 && !Get("/api/botones").Body.Contains("Cuenta 1") && Lit("General", "Volver") == false; Press("General", "Volver"); return b && Get("/api/botones").Body.Replace(Json.Str(Get("/api/botones").Data, "version"), "") == was && Lit("General", "Dep") == false; });
+        Test("perfiles: el que se usa no se elimina, y uno que ya no existe lo dice", () => { Config(); bool a = prof("borrar", "Principal", false).Code == 400 && prof("borrar", "Deportes", false).Code == 200; var b = Press("General", "Dep"); return a && b.Code == 400 && b.Body.Contains("ya no existe"); });
+        Test("entrada con QR: hay uno por función, y no se inventa ninguna", () => Editor("GET", "entrada/camara-3", null).Body.Contains("data:image/png") && Editor("GET", "entrada/direccion", null).Code == 200 && Editor("GET", "entrada/jefe", null).Code == 400 && Editor("GET", "entrada/camara-x", null).Code == 400);
+        Test("con función: tiene los mensajes y la lista del equipo, pero no lo demás", () =>
+        {
+            Func<string, bool> give = f => Editor("POST", "telefonos", "{\"id\":\"" + Sha(Phone) + "\",\"funcion\":\"" + f + "\"}").Code == 200; string li = Tool.Key("listaequipo", "Micros\nTarjetas"), vo = Tool.Key("votacion", "micanal\n¿Qué jugamos?\nCarreras\nFútbol"), pe = Tool.Key("perfil", "Deportes");
+            bool a = give("camara") && Get("/api/util/mensajes").Code == 200 && Get("/api/util/" + li).Code == 200 && Get("/api/util/" + vo).Code == 400 && Get("/api/util/" + pe).Code == 400; bool b = give("direccion") && Get("/api/util/" + vo).Code == 200 && Get("/api/util/" + pe).Code == 400 && Get("/api/util/" + bu).Code == 400; bool c = give("presentador") && Get("/api/util/mensajes").Code == 400; return give("") && a && b && c;
+        });
+        obs.Stop();
+    }
+    static string Sha(string p) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(p))).Replace("-", "").ToLowerInvariant(); }
 
     static void Diaries()
     {
@@ -891,6 +1030,8 @@ class FakeAtem
     }
     void Tell(string name, params byte[] d) { var p = new byte[8 + d.Length]; p[1] = (byte)p.Length; Encoding.ASCII.GetBytes(name, 0, 4, p, 4); d.CopyTo(p, 8); Raw(1, 0, ++id, p); }
     public void Light(byte source, byte state) { Tell("TlSr", 0, 1, 0, source, state, 0, 0, 0); }
+    readonly byte[] chroma = new byte[22]; void Chroma() { var d = new byte[24]; chroma.CopyTo(d, 2); Tell("KACk", d); }
+    void Still(byte n, string name) { var d = new byte[24 + Math.Max(4, name.Length)]; d[3] = n; d[4] = 1; d[23] = (byte)name.Length; Encoding.ASCII.GetBytes(name).CopyTo(d, 24); Tell("MPfe", d); }
     void Input(byte n) { var d = new byte[36]; d[1] = n; Encoding.ASCII.GetBytes("Cam " + n, 0, 5, d, 2); d[34] = 1; d[35] = 1; Tell("InPr", d); }
 
     void Turn()
@@ -906,6 +1047,9 @@ class FakeAtem
             Tell("VidM", 6, 0, 0, 0); Input(1); Input(2); Input(3); Tell("PrgI", 0, 0, 0, 1); Tell("PrvI", 0, 0, 0, 2); Tell("TrSS", 0, 0, 1, 0, 1, 0, 0, 0);
             Tell("TMxP", 0, 25, 0, 0); Tell("DskS", 0, 0, 0, 0, 0, 0, 0, 0); Tell("AuxS", 0, 0, 0, 1); Tell("MRPr", 0, 0, 0xff, 0xff);
             Tell("MPrp", 0, 1, 0, 0, 0, 0, 0, 0); Tell("MPrp", 0, 2, 1, 0, 0, 7, 0, 0, 69, 110, 116, 114, 97, 100, 97, 0); Tell("InCm", 1, 0, 0, 0);
+            Tell("CCdP", 1, 1, 13, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0); Tell("CCdP", 1, 0, 3, 0x80, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0);
+            Tell("CCdP", 1, 1, 2, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0x15, 0xe0, 0, 5, 0, 0, 0, 0); Tell("CCdP", 1, 1, 5, 3, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0x4e, 0x20, 0, 0, 0, 0);
+            Still(0, "Portada"); Still(4, ""); Tell("MPCE", 0, 1, 0, 0); Chroma(); var pic = new byte[36]; pic[0] = 0x0b; pic[1] = 0xc2; Encoding.ASCII.GetBytes("Foto").CopyTo(pic, 2); pic[32] = 4; pic[34] = 1; pic[35] = 1; Tell("InPr", pic);
         }
         if ((f & 1) == 0) return;
         int num = b[10] << 8 | b[11]; Raw(16, num, 0, new byte[0]);
@@ -919,6 +1063,9 @@ class FakeAtem
         else if (name == "CKeF") { fill[0] = b[22]; fill[1] = b[23]; Key(); }
         else if (name == "CKTp") { kind[0] = b[23]; Key(); }
         else if (name == "CKDV") { Array.Copy(b, 28, place, 0, 20); Key(); }
+        else if (name == "CCmd") { var d = new byte[24]; d[0] = b[20]; d[1] = b[21]; d[2] = b[22]; d[3] = b[24]; Array.Copy(b, 26, d, 4, 2); Array.Copy(b, 28, d, 6, 2); Array.Copy(b, 30, d, 8, 2); Array.Copy(b, 36, d, 16, 8); if (d[3] != 0) Tell("CCdP", d); }
+        else if (name == "MPSS") Tell("MPCE", b[21], b[22], b[23], 0);
+        else if (name == "CACK") { for (int i = 0; i < 11; i++) if (((b[20] << 8 | b[21]) & 1 << i) != 0) { chroma[i * 2] = b[24 + i * 2]; chroma[i * 2 + 1] = b[25 + i * 2]; } Chroma(); }
         else if (name == "CKOn") Tell("KeOn", 0, b[21], b[22], 0);
         else if (name == "MAct") { if (b[22] == 0) Tell("MRPr", 1, 0, b[20], b[21]); else Tell("MRPr", 0, 0, 0xff, 0xff); }
         else if (name == "CTMx") Tell("TMxP", 0, b[21], 0, 0);
@@ -971,9 +1118,11 @@ class Seat : IDisposable
 // Lo justo del chat de Twitch: acepta a quien entra y manda las líneas que se le digan.
 class FakeChat : IDisposable
 {
-    readonly TcpListener port = new TcpListener(IPAddress.Loopback, 6667); Stream who; public volatile bool Ready;
-    public FakeChat()
+    readonly TcpListener port; Stream who; public volatile bool Ready;
+    public FakeChat() : this(6667) { }
+    public FakeChat(int n)
     {
+        port = new TcpListener(IPAddress.Loopback, n);
         port.Start();
         new Thread(delegate() { try { while (true) { var c = port.AcceptTcpClient(); var s = c.GetStream(); var b = new byte[2000]; string got = ""; while (!got.Contains("JOIN")) got += Encoding.ASCII.GetString(b, 0, s.Read(b, 0, b.Length)); who = s; Line("@x=1 :tmi.twitch.tv ROOMSTATE #micanal"); Ready = true; } } catch (Exception) { } }) { IsBackground = true }.Start();
     }
@@ -989,6 +1138,7 @@ class FakeObs
     public volatile bool Studio, Recording, Live, Muted, Empty;
     public double Volume = 1, Free = 200000;
     public volatile string Media = "", Text = "x", Shot = "";
+    public volatile bool Buffer, DuckOn; public volatile string Saved = "", Cursor = "", Fit = "", DuckAt = ""; public volatile Dictionary<string, object> Clip, Duck; public volatile int Offset; int saves; DateTime shown = DateTime.MinValue;
     public string Url = "", Wide = ""; public List<string> Placed = new List<string>();
     public volatile bool FilterOn, Logo; public volatile int Reloads, Pictures;
     readonly HttpListener web = new HttpListener();
@@ -1050,6 +1200,26 @@ class FakeObs
                 ok = false; return null;
             }
             if (t == "GetVideoSettings") return D("baseWidth", 1280, "baseHeight", 720);
+            if (t == "GetReplayBufferStatus") return D("outputActive", Buffer);
+            if (t == "SaveReplayBuffer") { ok = Buffer; Saved = "C:/rep" + ++saves + ".mp4"; return D(); }
+            if (t == "GetLastReplayBufferReplay") { ok = Buffer; return D("savedReplayPath", Saved); }
+            if (t == "CreateScene") { Scenes.Add(scene); return D(); }
+            if (t == "SetSceneItemTransform") { Fit = Json.Str(Json.Obj(q, "sceneItemTransform"), "boundsWidth"); return D(); }
+            if (input == "MiDeck repetición vídeo")
+            {
+                if (t == "CreateInput" || t == "SetInputSettings") { Clip = Json.Obj(q, "inputSettings"); shown = DateTime.MinValue; return D("sceneItemId", 5); }
+                if (t == "GetMediaInputStatus") { if (Scene == "MiDeck repetición" && shown == DateTime.MinValue) shown = DateTime.UtcNow; return D("mediaDuration", 20000, "mediaState", shown != DateTime.MinValue && (DateTime.UtcNow - shown).TotalSeconds > 1.2 ? "OBS_MEDIA_STATE_ENDED" : "OBS_MEDIA_STATE_PLAYING"); }
+                if (t == "SetMediaInputCursor") { Cursor = Json.Str(q, "mediaCursor"); return D(); }
+                ok = Clip != null; return D();
+            }
+            if (Json.Str(q, "filterName").StartsWith("MiDeck"))
+            {
+                if (t == "CreateSourceFilter") { Duck = Json.Obj(q, "filterSettings"); DuckOn = true; DuckAt = Json.Str(q, "sourceName") + "/" + Json.Str(q, "filterKind"); return D(); }
+                if (t == "SetSourceFilterEnabled") DuckOn = (bool)q["filterEnabled"];
+                ok = Duck != null && DuckAt.StartsWith(Json.Str(q, "sourceName") + "/"); return D("filterEnabled", DuckOn);
+            }
+            if (t == "GetInputAudioSyncOffset") { ok = input == "Micro"; return D("inputAudioSyncOffset", Offset); }
+            if (t == "SetInputAudioSyncOffset") { ok = input == "Micro"; Offset = Convert.ToInt32(q["inputAudioSyncOffset"]); return D(); }
             if (input != "" && Array.IndexOf(new[] { "Micro", "Intro", "Rótulo", "Alertas" }, input) < 0) { ok = false; return null; }
             switch (t)
             {

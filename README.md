@@ -56,6 +56,19 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Pone en pantalla el comentario del chat de Twitch que elijas, y tu logo, con cuatro diseños y tu color.
 - Prepara los capítulos de YouTube a partir de la escaleta y de los momentos marcados.
 - Lleva páginas de botones a otro PC en un archivo, sin tocar las que ya tenga.
+- Repite a cámara lenta los últimos segundos, con el búfer de repetición de OBS, y vuelve sola a la escena anterior.
+- Hace votaciones y sorteos con el chat de Twitch, y muestra el resultado en OBS.
+- Recibe preguntas del público con un código QR, para los teléfonos de la misma Wi-Fi. No se publica ninguna sin que la elijas.
+- Pasa un texto en movimiento por abajo y rota los logos de tus patrocinadores, con el tiempo que ha salido cada uno.
+- Ajusta desde el teléfono las cámaras Blackmagic conectadas al ATEM: enfoque, iris, ganancia, color y obturador. También el croma y las fotos del ATEM.
+- Mueve cámaras PTZ que usen VISCA por red y guarda sus posiciones.
+- El equipo se envía mensajes escritos, comparte una lista de comprobación y sigue un plan de planos. Cada camarógrafo ve cuál le toca y cuál viene después.
+- Da un código QR por función: quien lo escanea ya llega como camarógrafo, sonido, dirección o presentador.
+- Graba el intercom para repasarlo. Mientras graba, todos los puestos lo avisan.
+- Corrige el retardo entre la voz y la imagen, y baja sola la música de OBS cuando alguien habla.
+- Guarda varios perfiles, con sus páginas y su marca, y cambia de uno a otro con un botón.
+- Busca archivos y programas del PC y los abre desde el teléfono.
+- El panel del teléfono y el editor están también en inglés.
 - Cada persona prueba su voz antes de empezar, y quien dirige ve quién la tiene lista.
 - Cambia sola entre varias cámaras o escenas, y se para en cuanto alguien elige otra a mano.
 - Tiene una pantalla para quien presenta, con la hora, el tiempo en directo, los temporizadores y los mensajes que le envía el equipo.
@@ -111,13 +124,13 @@ El [manual en PDF](docs/manual.pdf) lo explica paso a paso, con solución de pro
 
 Descarga o clona el repositorio y ejecuta `Compilar.cmd`. Crea `MiDeck.exe` y un `config.json` con los botones de ejemplo. `CrearInstalador.cmd` crea además `Instalar-MiDeck.exe`.
 
-`Probar.cmd` pasa las pruebas automáticas, en menos de un minuto. Usa una copia aparte, con un OBS y un ATEM simulados: no pulsa teclas, no cambia el sonido y no toca el MiDeck que tengas instalado.
+`Probar.cmd` pasa las pruebas automáticas, en un minuto, más o menos. Usa una copia aparte, con un OBS y un ATEM simulados: no pulsa teclas, no cambia el sonido y no toca el MiDeck que tengas instalado.
 
 ## Cambiar los botones
 
 Pulsa **Cambiar los botones** en la ventana de MiDeck o abre `http://127.0.0.1:8765/editor` en el PC.
 
-Para controlar OBS o un mezclador ATEM, pulsa **Conectar OBS** o **Conectar ATEM** en esa misma ventana y sigue los pasos. El control del ATEM se ha probado con un equipo simulado, todavía no con uno real: haz una prueba antes de un directo.
+Para controlar OBS o un mezclador ATEM, pulsa **Conectar OBS** o **Conectar ATEM** en esa misma ventana y sigue los pasos. El control del ATEM, de sus cámaras y de las cámaras PTZ se ha probado con equipos simulados, todavía no con unos reales: haz una prueba antes de un directo.
 
 ![Editor de MiDeck](docs/editor.png)
 
@@ -131,11 +144,12 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 - Solo atiende direcciones de red privada.
 - El teléfono solo puede pulsar botones ya configurados, salvo que añadas el ratón táctil o la pantalla del PC: con ellos puede manejar el PC entero. El botón de ventanas abiertas enseña sus títulos y permite cerrarlas. El de pasar textos y fotos permite leer el texto copiado en el PC, salvo lo que un gestor de contraseñas marque como privado; guardar fotos necesita además tu permiso en el PC. El de control del PC permite forzar el cierre de programas. El editor únicamente responde desde el propio PC.
 - La grabación de macros solo se inicia desde el editor, muestra un aviso mientras dura, se detiene al minuto y no guarda nada hasta que pulsas **Guardar**. No escribas contraseñas mientras grabas.
+- La página de preguntas del público no pide PIN, pero solo sirve para enviar una pregunta y deja de funcionar al cerrarlas. El botón de buscar archivos muestra los nombres de lo que hay en tus carpetas y permite abrirlo en el PC.
 - El clima se consulta en [Open-Meteo](https://open-meteo.com/) con la posición aproximada de la ciudad que elijas, y solo si creas un botón de clima.
-- El chat se lee de Twitch con una conexión cifrada y anónima, y solo si creas un botón de chat y lo abres.
+- El chat se lee de Twitch con una conexión cifrada y anónima, y solo si usas un botón de chat, de votación o de sorteo.
 - La conexión normal es HTTP sin cifrar. Para usar el micrófono del teléfono hay otra cifrada, con un certificado que crea cada PC. Usa MiDeck en tu red de casa, no en redes públicas.
 
-`pin.txt`, `config.json`, `config.respaldo.json`, `telefonos.json`, `seguro.pfx`, `notas.json`, `contadores.json`, `obs.json`, `atem.json`, `usos.json`, `registro.txt`, `registro.anterior.txt` y las carpetas `imagenes`, `sonidos`, `contadores` y `copias` pueden contener datos privados y están excluidos de Git.
+`pin.txt`, `config.json`, `config.respaldo.json`, `telefonos.json`, `seguro.pfx`, `notas.json`, `contadores.json`, `obs.json`, `atem.json`, `usos.json`, `herramientas.json`, `registro.txt`, `registro.anterior.txt` y las carpetas `imagenes`, `sonidos`, `contadores`, `copias` y `perfiles` pueden contener datos privados y están excluidos de Git.
 
 ## Archivos
 
@@ -147,6 +161,7 @@ MiDeck puede pulsar teclas y abrir programas en tu PC, así que conviene saber c
 | `index.html` | Panel del teléfono, compatible con navegadores antiguos |
 | `editor.html` | Editor visual |
 | `iconos.js` | Iconos que comparten el panel y el editor |
+| `ingles.txt` | Textos en inglés |
 | `config.ejemplo.json` | Botones de ejemplo |
 | `Probar.cmd` y `pruebas` | Pruebas automáticas |
 
