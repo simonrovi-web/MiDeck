@@ -32,6 +32,7 @@ var ICONS = {
   pegar: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2h6v4H9zM9 12h6M9 16h4"/>',
   mezcla: '<path d="M6 3v18M12 3v18M18 3v18M4 8h4M10 15h4M16 10h4"/>',
   lista: '<path d="M3 6h12M7 12h14M3 18h9"/>',
+  trofeo: '<path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v1a4 4 0 0 0 4 4M17 5h4v1a4 4 0 0 1-4 4M12 14v4M8 21h8M9 18h6"/>',
   piano: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16M15 4v16M9 4v9M15 4v9"/>',
   ojo: '<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>',
   mover: '<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',

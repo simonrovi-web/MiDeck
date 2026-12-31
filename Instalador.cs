@@ -13,12 +13,12 @@ using WF = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Instalador de MiDeck")]
 [assembly: AssemblyProduct("MiDeck")]
-[assembly: AssemblyVersion("7.6.0.0")]
-[assembly: AssemblyFileVersion("7.6.0.0")]
+[assembly: AssemblyVersion("8.0.0.0")]
+[assembly: AssemblyFileVersion("8.0.0.0")]
 
 static class Setup
 {
-    public const string Version = "7.6.0";
+    public const string Version = "8.0.0";
 #if PRUEBA
     const string Id = "MiDeck prueba"; // para probar sin tocar una instalación real
 #else
@@ -28,7 +28,7 @@ static class Setup
     const string UninstallKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + Id;
     const string Uninstaller = "Desinstalar.exe", Res = "app/", New = ".nuevo";
     // Datos del usuario: nunca se sobrescriben y solo se borran si lo pide.
-    static readonly string[] Data = { "config.json", "pin.txt", "config.respaldo.json", "telefonos.json", "seguro.pfx", "graficos.txt", "notas.json", "youtube.json", "contadores.json", "capitulos.json", "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt" };
+    static readonly string[] Data = { "config.json", "pin.txt", "config.respaldo.json", "telefonos.json", "seguro.pfx", "graficos.txt", "notas.json", "youtube.json", "contadores.json", "capitulos.json", "informes.json", "marcador.json", "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt" };
     static readonly string[] Folders = { "imagenes", "sonidos", "contadores", "copias" };
 
     public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Id);
@@ -204,7 +204,7 @@ static class Setup
         // rmdir sin /s solo quita la carpeta si ha quedado vacía.
         string un = Path.Combine(Dir, Uninstaller);
         if (File.Exists(un))
-            Process.Start(new ProcessStartInfo("cmd.exe", "/d /c \"ping -n 4 127.6.0.1 >nul & del \"" + un + "\" & rmdir \"" + Dir + "\"\"")
+            Process.Start(new ProcessStartInfo("cmd.exe", "/d /c \"ping -n 4 128.0.0.1 >nul & del \"" + un + "\" & rmdir \"" + Dir + "\"\"")
             { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
     }
 

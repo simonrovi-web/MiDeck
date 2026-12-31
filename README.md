@@ -41,13 +41,15 @@ Convierte un teléfono que ya no usas en un panel de botones para tu PC con Wind
 - Ejecuta acciones automáticas al abrir o cerrar un programa, a una hora, o cuando OBS empieza a grabar, termina el directo o cambia de escena, o al poner una cámara al aire en el ATEM.
 - Prepara una escena de OBS con un toque y la emite con otro.
 - Comprueba antes de emitir el micrófono, la escena, el espacio libre, internet, los teléfonos conectados y el ATEM.
-- Elige qué páginas puede usar cada teléfono, por ejemplo solo el intercom para un camarógrafo.
+- Da a cada teléfono una función: camarógrafo, sonido o producción, dirección o presentador. Abre su pantalla sin preparar páginas. También puedes elegir páginas concretas.
 - Diagnóstico: dice qué falla (red, firewall, OBS, ATEM, botones) y cómo arreglarlo.
 - Asistente de bienvenida: conecta el teléfono, OBS y el ATEM paso a paso y añade las páginas que necesites.
 - Pon tu marca: nombre, logo y color en el panel, la pantalla de reposo y, si quieres, el icono del teléfono.
+- Marcador de un partido en OBS, con tantos, reloj y partes, que se lleva desde uno o varios teléfonos.
+- Informe al terminar cada directo o grabación: duración, incidencias, escenas y momentos, para imprimir o guardar en PDF.
 - Pone en el ATEM la cámara que elijas para cada escena de OBS.
 - Convierte un teléfono en la luz de una cámara (tally): muestra lo que sale de OBS, con el borde rojo al aire y verde en previo.
-- Intercom para todo el equipo: cada persona habla y oye a los demás desde su teléfono. Los camarógrafos ven además la imagen final de OBS, su luz de cámara, los avisos y la cuenta atrás.
+- Intercom para todo el equipo: cada persona habla y oye a los demás desde su teléfono. Los camarógrafos ven además la imagen final de OBS, su luz de cámara, los avisos y la cuenta atrás. Se puede hablar solo a un grupo o solo con dirección, llamar a quien no contesta, cerrar micros olvidados y repetir la última frase. La voz va comprimida y la imagen se adapta al número de teléfonos, para no saturar la Wi-Fi.
 - Lleva la escaleta del programa: un toque pasa de bloque y cambia a la vez la cámara, la escena y los rótulos. El presentador y los camarógrafos ven qué toca, qué sigue y cuánto queda.
 - Ensaya la escaleta con sus tiempos, sin tocar el ATEM ni OBS.
 - Pone en OBS rótulos animados con el nombre y el cargo de cada persona, desde una lista, y una cuenta atrás de inicio para el público.

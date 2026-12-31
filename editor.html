@@ -97,8 +97,9 @@ summary { cursor: pointer; padding: 6px 0; }
 .wuses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; } @media (max-width: 560px) { .wuses { grid-template-columns: 1fr; } } .wuses .check { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; } .wuses input { flex: none; } .wuses small { display: block; color: var(--soft); }
 .wlink { display: flex; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); min-height: 62px; } .wlink > b { width: 70px; } .wlink > div { flex: 1; } #wiz .wlink .wstate { margin: 0; }
 #wfoot { display: flex; gap: 10px; align-items: center; padding: 14px 28px 18px; } #wcount { flex: 1; color: var(--soft); font-size: 14px; } #werr { padding: 0 28px; color: var(--bad); }
+.rep { width: 100%; border-collapse: collapse; } .rep td { padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; } .rep td:first-child { width: 48%; } #reports h3 { margin: 14px 0 2px; font-size: 15px; }
 #phonebox, #diagbox { scroll-margin-top: 80px; } #phones input[type=radio] { flex: none; width: 18px; height: 18px; min-width: 0; margin: 0; padding: 0; }
-#phones details { border: 1px solid #2a2e35; border-radius: 8px; padding: 4px 12px; margin-bottom: 8px; } #phones summary small { color: var(--soft); font-size: 13px; margin-left: 8px; } #phones .f { margin: 10px 0 14px; } #phones .check + .check { margin-top: 8px; }
+#phones .phone { border: 1px solid #2a2e35; border-radius: 8px; padding: 12px 12px 4px; margin-bottom: 10px; } #phones .phone > label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--text, #f2f3f5); } #phones .phone > select { width: 100%; } #phones .phone small { color: var(--soft); font-size: 13px; font-weight: 400; margin-left: 8px; } #phones .phone .hint { margin: 8px 0; } #phones .f { margin: 10px 0 14px; } #phones .check + .check { margin-top: 8px; }
 .mictest { height: 8px; margin: 10px 0 6px; border-radius: 4px; background: #2a2e35; overflow: hidden; } .mictest i { display: block; width: 0; height: 8px; background: #3ecf8e; }
 </style>
 </head>
@@ -170,9 +171,14 @@ summary { cursor: pointer; padding: 6px 0; }
       <p class="hint" style="margin:6px 0 10px">Salen de los bloques de la escaleta y de los momentos que marcas mientras OBS graba o emite.</p>
       <div id="chapters"></div>
     </details>
+    <details id="repbox">
+      <summary>Informes de tus directos</summary>
+      <p class="hint" style="margin:6px 0 10px">Al terminar cada directo o grabación: duración, incidencias, escenas y momentos.</p>
+      <div id="reports"></div>
+    </details>
     <details id="phonebox">
-      <summary>Teléfonos y permisos</summary>
-      <p class="hint" style="margin:6px 0 10px">Elige qué puede usar cada teléfono. Se aplica al momento, sin pulsar Guardar arriba.</p>
+      <summary>Teléfonos y funciones</summary>
+      <p class="hint" style="margin:6px 0 10px">Elige para qué es cada teléfono: camarógrafo, dirección, presentador… Se aplica al momento, sin pulsar Guardar.</p>
       <div id="phones"></div>
     </details>
     <details id="diagbox">
@@ -206,7 +212,7 @@ summary { cursor: pointer; padding: 6px 0; }
 'use strict';
 const $ = id => document.getElementById(id);
 const COLORS = ['#ff4d5e', '#ff9f43', '#f5b83d', '#3ecf8e', '#4da3ff', '#8b93ff', '#f2f3f5'];
-const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS', visor: 'Ver vídeo NDI en el teléfono', tiempo: 'Temporizador', info: 'Mostrar información', raton: 'Ratón y teclado táctil', pantalla: 'Ver y tocar la pantalla del PC', midi: 'Mando MIDI (FL Studio)', panelobs: 'Panel de OBS completo', atem: 'Controlar el ATEM (cámaras)', panelatem: 'Panel del ATEM completo', luz: 'Luz de cámara (tally)', puesto: 'Puesto de cámara (camarógrafos)', intercom: 'Intercom con las cámaras', escaleta: 'Escaleta (orden del programa)', rotulos: 'Rótulos con nombre y cargo (OBS)', inicio: 'Cuenta atrás para el público (OBS)', logo: 'Poner o quitar el logo (OBS)', realizacion: 'Realización automática (cambia sola de cámara)', presentador: 'Pantalla del presentador', mensaje: 'Mensaje al presentador', ventanas: 'Ver las ventanas abiertas', control: 'Control del PC (sonido, brillo, programas)', salida: 'Cambiar altavoces o micrófono', brillo: 'Cambiar el brillo del monitor', enviar: 'Pasar textos y fotos', nota: 'Ver una nota o lista de tareas', audio: 'Reproducir un sonido', contador: 'Contador', nivel: 'Deslizador (volumen o brillo)', revisar: 'Comprobación antes de emitir', momento: 'Marcar un momento de la grabación', chat: 'Leer el chat de Twitch', video: 'Vídeo y música (YouTube)', mando: 'Mando de juegos', carpeta: 'Abrir una carpeta de botones', energia: 'Suspender, reiniciar o apagar' };
+const TYPES = { teclas: 'Atajo de teclado', abrir: 'Abrir programa o web', texto: 'Escribir un texto', macro: 'Macro (varios pasos)', microfono: 'Silenciar el micrófono', bloquear: 'Bloquear el PC', obs: 'Controlar OBS', visor: 'Ver vídeo NDI en el teléfono', tiempo: 'Temporizador', info: 'Mostrar información', raton: 'Ratón y teclado táctil', pantalla: 'Ver y tocar la pantalla del PC', midi: 'Mando MIDI (FL Studio)', panelobs: 'Panel de OBS completo', atem: 'Controlar el ATEM (cámaras)', panelatem: 'Panel del ATEM completo', luz: 'Luz de cámara (tally)', puesto: 'Puesto de cámara (camarógrafos)', intercom: 'Intercom con las cámaras', escaleta: 'Escaleta (orden del programa)', rotulos: 'Rótulos con nombre y cargo (OBS)', marcador: 'Marcador de un partido (OBS)', inicio: 'Cuenta atrás para el público (OBS)', logo: 'Poner o quitar el logo (OBS)', realizacion: 'Realización automática (cambia sola de cámara)', presentador: 'Pantalla del presentador', mensaje: 'Mensaje al presentador', ventanas: 'Ver las ventanas abiertas', control: 'Control del PC (sonido, brillo, programas)', salida: 'Cambiar altavoces o micrófono', brillo: 'Cambiar el brillo del monitor', enviar: 'Pasar textos y fotos', nota: 'Ver una nota o lista de tareas', audio: 'Reproducir un sonido', contador: 'Contador', nivel: 'Deslizador (volumen o brillo)', revisar: 'Comprobación antes de emitir', momento: 'Marcar un momento de la grabación', chat: 'Leer el chat de Twitch', video: 'Vídeo y música (YouTube)', mando: 'Mando de juegos', carpeta: 'Abrir una carpeta de botones', energia: 'Suspender, reiniciar o apagar' };
 // Plantillas: programas que las activan y botones "Nombre|icono|color|atajo".
 const NAMED = ['escena', 'preparar', 'silenciar', 'elemento', 'mostrar', 'texto', 'video', 'reiniciar', 'pararvideo', 'filtro', 'recargar'];
 const ARROW = ' \u2192 '; // separa los dos datos de "mostrar" y "texto"
@@ -233,6 +239,7 @@ const TEMPLATES = {
   'Control OBS': [['obs64.exe'], ['Directo|vivo|0|obs:stream', 'Grabar|grabar|0|obs:grabar', 'Pausar|reloj|0|obs:pausa', 'Repetición|girar|2|obs:repeticion', 'Guardar rep.|guardar|2|obs:guardar', 'Cámara virtual|ojo|3|obs:camara', 'Modo estudio|escena|4|obs:estudio', 'Pasar al aire|siguiente|3|obs:pasar', 'Marcar momento|marca|2|momento:10:', 'Panel OBS|mezcla|4|panelobs:']],
   'Equipo': [[], ['Puesto|foto|3|puesto:', 'Intercom|voz|0|intercom:', 'Luz de cámara|vivo|0|luz:', 'Presentador|escritorio|4|presentador:', 'Mensaje|chat|4|mensaje:']],
   'Gráficos': [[], ['Rótulos|chat|3|rotulos:', 'Empezamos|reloj|1|inicio:300', 'Pausa|reloj|4|inicio:600', 'Logo|ojo|5|logo:']],
+  'Deportes': [[], ['Marcador|trofeo|1|marcador:', 'Rótulos|chat|3|rotulos:', 'Empezamos|reloj|4|inicio:600', 'Repetición|girar|2|obs:guardar', 'Gol|marca|0|momento:10:Gol', 'Jugada|marca|3|momento:10:Jugada']],
   'Presentador': [[], ['Pantalla|escritorio|4|presentador:', 'Escribir|teclado|4|mensaje:', 'Acelera|siguiente|2|mensaje:Acelera', 'Más despacio|anterior|2|mensaje:Más despacio', 'Más alto|subir|2|mensaje:Habla más alto', 'Mira a cámara|ojo|2|mensaje:Mira a la cámara', 'Queda 1 min|reloj|1|mensaje:Queda 1 minuto', 'Termina ya|apagar|0|mensaje:Termina ya', '5 minutos|reloj|3|tiempo:5', '10 minutos|reloj|3|tiempo:10']],
   'Blender': [['blender.exe'], ['Mover|mover|4|G', 'Rotar|girar|4|R', 'Escalar|escala|4|S', 'Editar|cubo|1|Tab', 'Extruir|subir|1|E', 'Duplicar|copiar|1|Shift+D', 'Frente|ojo|3|Num1', 'Lado|ojo|3|Num3', 'Arriba|ojo|3|Num7', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S', 'Render|vivo|0|F12']],
   'DaVinci Resolve': [['Resolve.exe'], ['Play|play|3|Espacio', 'Selección|mover|4|A', 'Cuchilla|recorte|4|B', 'Cortar|recorte|0|Ctrl+B', 'Entrada|anterior|1|I', 'Salida|siguiente|1|O', 'Marcador|chat|2|M', 'Edición|lista|5|Shift+4', 'Color|ojo|5|Shift+6', 'Entrega|descargar|5|Shift+8', 'Deshacer|deshacer|2|Ctrl+Z', 'Guardar|guardar|2|Ctrl+S']],
@@ -367,31 +374,37 @@ async function drawCopies() {
     } }, name(c.dia), el('span', {}, c.botones + (c.botones === 1 ? ' botón' : ' botones') + ' en ' + c.paginas + (c.paginas === 1 ? ' página' : ' páginas')))));
   } catch (e) { status(e.message, true); }
 }
-// Qué puede usar cada teléfono. Va aparte de los botones: se guarda en telefonos.json.
+// Para qué se usa cada teléfono. Va aparte de los botones: se guarda en telefonos.json, y al momento.
 async function drawPhones(d, open) {
   if (!$('phonebox').open) return;
   try { d = d || await api('telefonos'); } catch (e) { return status(e.message, true); }
-  if (!d.telefonos.length) return $('phones').replaceChildren(el('p', {}, 'Todavía no hay ninguno autorizado.'));
+  if (!d.telefonos.length) return $('phones').replaceChildren(el('p', {}, 'Todavía no hay ninguno autorizado. Al conectar uno, el aviso del PC te deja elegir su función.'));
+  const send = async (o, done, keep) => { try { await drawPhones(await api('telefonos', JSON.stringify(o)), keep); status(done); return true; } catch (e) { status(e.message, true); return false; } };
   $('phones').replaceChildren(...d.telefonos.map(t => {
-    const id = t.id.slice(0, 8), name = el('input', { id: 'n' + id, value: t.nombre, maxLength: 32 }), mine = t.paginas.filter(p => d.paginas.includes(p));
-    const radio = (v, text) => { const i = el('input', { type: 'radio', name: 'r' + id, checked: t.todo === v, onchange: () => { box.hidden = v; } }); return [i, el('label', { className: 'check' }, i, text)]; };
-    const [all, allRow] = radio(true, 'Todo'), [, someRow] = radio(false, 'Solo algunas páginas');
-    const pages = [...new Set(d.paginas)].map(p => el('input', { type: 'checkbox', value: p, checked: mine.includes(p) })), sound = el('input', { type: 'checkbox', checked: !t.todo && t.sonido });
-    const box = el('div', { className: 'f', hidden: t.todo }, el('div', { className: 'lab' }, 'Páginas'), ...pages.map(i => el('label', { className: 'check' }, i, i.value + ((n => n > 1 ? ' (' + n + ' páginas con ese nombre)' : '')(d.paginas.filter(p => p === i.value).length)))),
-      el('p', { className: 'hint' }, 'Con cada página van sus carpetas. Si tiene el ratón táctil o la pantalla del PC, ese teléfono puede manejar el PC entero.'),
-      el('div', { className: 'lab', style: 'margin-top:14px' }, 'Además'), el('label', { className: 'check' }, sound, 'Volumen, música y YouTube'));
-    let sure = false;
+    const id = t.id.slice(0, 8), mine = t.paginas.filter(p => d.paginas.includes(p)), now = open === t.id ? 'paginas' : t.funcion;
+    const about = v => v === '' ? 'Usa todas tus páginas y botones.' : v === 'paginas' ? 'Solo ve las páginas que marques.' : d.funciones.find(f => f.id === v).que;
+    const what = el('p', { className: 'hint' }, about(now));
+    const role = el('select', { id: 'f' + id, onchange: async () => {
+      what.textContent = about(role.value); box.hidden = role.value !== 'paginas';
+      if (role.value !== 'paginas' && !await send({ id: t.id, funcion: role.value }, t.nombre + ': ' + role.selectedOptions[0].textContent)) drawPhones();
+    } }, el('option', { value: '' }, 'Todo MiDeck'), ...d.funciones.map(f => el('option', { value: f.id }, f.nombre)), el('option', { value: 'paginas' }, 'Páginas elegidas…'));
+    role.value = now;
+    const pages = [...new Set(d.paginas)].map(p => el('input', { type: 'checkbox', value: p, checked: mine.includes(p) })), sound = el('input', { type: 'checkbox', checked: t.funcion === 'paginas' && t.sonido });
     const save = el('button', { type: 'button', className: 'primary', onclick: async () => {
       save.disabled = true;
-      try { const n = await api('telefonos', JSON.stringify({ id: t.id, nombre: name.value, todo: all.checked, paginas: pages.filter(i => i.checked).map(i => i.value), sonido: sound.checked })); await drawPhones(n, t.id); status('Permisos guardados'); }
-      catch (e) { status(e.message, true); save.disabled = false; }
-    } }, 'Guardar permisos');
-    const out = el('button', { type: 'button', className: 'danger', onclick: async () => {
+      if (!await send({ id: t.id, nombre: t.nombre, todo: false, paginas: pages.filter(i => i.checked).map(i => i.value), sonido: sound.checked }, 'Páginas guardadas')) save.disabled = false;
+    } }, 'Guardar páginas');
+    const box = el('div', { className: 'f', hidden: now !== 'paginas' }, el('div', { className: 'lab' }, 'Páginas'), ...pages.map(i => el('label', { className: 'check' }, i, i.value + ((n => n > 1 ? ' (' + n + ' páginas con ese nombre)' : '')(d.paginas.filter(p => p === i.value).length)))),
+      el('p', { className: 'hint' }, 'Con cada página van sus carpetas. Si tiene el ratón táctil o la pantalla del PC, ese teléfono puede manejar el PC entero.'),
+      el('div', { className: 'lab', style: 'margin-top:14px' }, 'Además'), el('label', { className: 'check' }, sound, 'Volumen, música y YouTube'), el('div', { className: 'row', style: 'margin-top:12px' }, save));
+    const name = el('input', { id: 'n' + id, value: t.nombre, maxLength: 32, onchange: () => { if (name.value.trim()) send({ id: t.id, nombre: name.value }, 'Nombre guardado'); else name.value = t.nombre; } });
+    let sure = false;
+    const out = el('button', { type: 'button', className: 'danger', onclick: () => {
       if (!sure) { sure = true; out.textContent = 'Pulsa otra vez para quitarlo'; setTimeout(() => { sure = false; out.textContent = 'Quitar acceso'; }, 4000); return; }
-      try { await drawPhones(await api('telefonos', JSON.stringify({ id: t.id, quitar: true }))); status('Acceso quitado'); } catch (e) { status(e.message, true); }
+      send({ id: t.id, quitar: true }, 'Acceso quitado');
     } }, 'Quitar acceso');
-    return el('details', { open: open === t.id || d.telefonos.length === 1 }, el('summary', {}, t.nombre, el('small', {}, (t.ahora ? 'Conectado ahora' : 'Último uso: ' + (t.visto ? new Date(t.visto + 'T12:00').toLocaleDateString('es') : 'nunca')) + (t.todo ? '' : mine.length ? ' · ' + mine.join(', ') : ' · Sin páginas'))),
-      el('div', { className: 'f' }, el('label', { htmlFor: 'n' + id }, 'Nombre'), name), el('div', { className: 'f' }, el('div', { className: 'lab' }, 'Puede usar'), allRow, someRow), box, el('div', { className: 'row', style: 'margin-bottom:10px' }, save, out));
+    return el('div', { className: 'phone' }, el('label', { htmlFor: 'f' + id }, t.nombre, el('small', {}, t.ahora ? 'Conectado ahora' : 'Último uso: ' + (t.visto ? new Date(t.visto + 'T12:00').toLocaleDateString('es') : 'nunca'))), role, what, box,
+      el('details', {}, el('summary', {}, 'Nombre y acceso'), el('div', { className: 'f' }, el('label', { htmlFor: 'n' + id }, 'Nombre'), name), el('div', { className: 'row', style: 'margin-bottom:10px' }, out)));
   }));
 }
 // Tu marca: nombre, logo y color del panel. Se guarda en cfg.marca. Lo usan su sección y el asistente.
@@ -419,7 +432,7 @@ function drawBrand() { if ($('brandbox').open) $('brand').replaceChildren(...bra
 // Asistente de bienvenida. Cada paso se puede saltar, y lo que añade se puede deshacer.
 const USES = [
   ['Control OBS', 'Grabar o emitir con OBS', 'obs'], ['Control ATEM', 'Cambiar de cámara con un ATEM', 'atem'], ['Equipo', 'Hablar con los camarógrafos y avisarles', ''], ['Gráficos', 'Poner rótulos, logo y cuenta atrás en OBS', 'obs'],
-  ['Presentador', 'Enviar avisos a quien presenta', ''], ['YouTube', 'Buscar y controlar vídeos de YouTube', ''], ['Mandos', 'Jugar con el teléfono como mando', ''], ['Zoom', 'Hacer videollamadas con Zoom', '']
+  ['Deportes', 'Poner el marcador de un partido en OBS', 'obs'], ['Presentador', 'Enviar avisos a quien presenta', ''], ['YouTube', 'Buscar y controlar vídeos de YouTube', ''], ['Mandos', 'Jugar con el teléfono como mando', ''], ['Zoom', 'Hacer videollamadas con Zoom', '']
 ];
 let wizStep = 0, wizTimer, wizWant = new Set(), wizAdded = [];
 const wizLinks = () => ['obs', 'atem'].filter(k => USES.some(u => u[2] === k && (wizWant.has(u[0]) || hasPage(u[0]))));
@@ -460,7 +473,7 @@ function drawWizard() {
     watch(d => rows.forEach(r => { r.s.replaceChildren(state(d[r.k], d[r.k] ? 'Conectado' : 'Sin conexión')); r.b.hidden = d[r.k]; }));
   } else if (wizStep === 3) box.replaceChildren(el('h2', {}, 'Ponle tu marca'), p('Es opcional. Se ve en la pantalla de reposo y, si el teléfono está tumbado, arriba.'), ...brandForm());
   else box.replaceChildren(el('h2', {}, 'Todo listo'), p(wizAdded.length ? 'Páginas añadidas: ' + wizAdded.join(', ') + '.' : 'No se ha añadido ninguna página.'), el('ul', {},
-    el('li', {}, 'Desliza el dedo en el teléfono para cambiar de página.'), el('li', {}, 'Para cambiar un botón, elígelo aquí, en el editor, y pulsa Guardar.'), el('li', {}, 'Si algo no funciona, abre «Diagnóstico»: dice qué falla y cómo arreglarlo.'), el('li', {}, 'En «Teléfonos y permisos» eliges qué puede usar cada teléfono.')));
+    el('li', {}, 'Desliza el dedo en el teléfono para cambiar de página.'), el('li', {}, 'Para cambiar un botón, elígelo aquí, en el editor, y pulsa Guardar.'), el('li', {}, 'Si algo no funciona, abre «Diagnóstico»: dice qué falla y cómo arreglarlo.'), el('li', {}, 'En «Teléfonos y funciones» eliges qué puede usar cada teléfono.')));
   box.scrollTop = 0;
 }
 // Pregunta al PC mientras se ve el paso. Si OBS o el ATEM guardan su conexión, el editor la carga también.
@@ -681,7 +694,7 @@ function select(options, value, onchange) {
 
 function typeSelect(b, extra) {
   const types = { ...TYPES }; if (extra) delete types.nivel;
-  return select(types, b.tipo, v => { change(() => { b.tipo = v; if (v === 'nivel') { b.valor = 'volumen'; delete b.largo; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'subir'; } else if (v === 'revisar') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'carpeta') { b.valor = newFolder(b.texto); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'carpeta'; } else if (v === 'nota') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'chat') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'mando') { b.valor = PADS.disparos[1].slice(); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'juego'; } else if (v === 'video') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'play'; } else if (v === 'momento') { b.valor = '10:'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'marca'; } else if (v === 'atem') { b.valor = 'programa:1'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'panelatem') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'puesto') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'intercom') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'voz'; } else if (v === 'escaleta') { b.valor = ['60\nSaludo', '300\nContenido', '60\nDespedida']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'logo') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'ojo'; } else if (v === 'rotulos') { b.valor = ['8\n\nizq']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'inicio') { b.valor = '300\nEmpezamos en\n'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'reloj'; } else if (v === 'realizacion') { b.valor = '10:corte:atem:orden'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'girar'; } else if (v === 'presentador') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'mensaje') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'luz') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'vivo'; } else if (v === 'brillo') { b.valor = '80'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'control') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'salida') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'contador') { b.valor = Math.random().toString(36).slice(2, 10).padEnd(8, '0') + ':'; delete b.largo; } else if (v === 'audio') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'info') b.valor = 'cpu'; else if (v === 'energia') b.valor = 'suspender'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; tidy(); }); drawSide(); });
+  return select(types, b.tipo, v => { change(() => { b.tipo = v; if (v === 'nivel') { b.valor = 'volumen'; delete b.largo; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'subir'; } else if (v === 'revisar') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'carpeta') { b.valor = newFolder(b.texto); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'carpeta'; } else if (v === 'nota') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'chat') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'mando') { b.valor = PADS.disparos[1].slice(); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'juego'; } else if (v === 'video') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'play'; } else if (v === 'momento') { b.valor = '10:'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'marca'; } else if (v === 'atem') { b.valor = 'programa:1'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'panelatem') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'puesto') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'foto'; } else if (v === 'intercom') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'voz'; } else if (v === 'escaleta') { b.valor = ['60\nSaludo', '300\nContenido', '60\nDespedida']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'lista'; } else if (v === 'logo') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'ojo'; } else if (v === 'rotulos') { b.valor = ['8\n\nizq']; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'marcador') { b.valor = newScore(); if (b.icono === 'app' || b.icono === 'auto') b.icono = 'trofeo'; } else if (v === 'inicio') { b.valor = '300\nEmpezamos en\n'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'reloj'; } else if (v === 'realizacion') { b.valor = '10:corte:atem:orden'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'girar'; } else if (v === 'presentador') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'mensaje') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'chat'; } else if (v === 'luz') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'vivo'; } else if (v === 'brillo') { b.valor = '80'; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'escritorio'; } else if (v === 'control') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'mezcla'; } else if (v === 'salida') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'contador') { b.valor = Math.random().toString(36).slice(2, 10).padEnd(8, '0') + ':'; delete b.largo; } else if (v === 'audio') { b.valor = ''; if (b.icono === 'app' || b.icono === 'auto') b.icono = 'musica'; } else if (v === 'macro') b.valor = []; else if (v === 'obs') b.valor = 'grabar'; else if (v === 'info') b.valor = 'cpu'; else if (v === 'energia') b.valor = 'suspender'; else if (v === 'microfono' || v === 'bloquear') delete b.valor; else b.valor = ''; tidy(); }); drawSide(); });
 }
 // Segunda función: se guarda en b.largo con su propio nombre, tipo y valor.
 function second(b, i) {
@@ -944,6 +957,7 @@ function action(b, i) {
   }
   if (b.tipo === 'escaleta') return rundown(b, i);
   if (b.tipo === 'rotulos') return titles(b, i);
+  if (b.tipo === 'marcador') return scoreboard(b, i);
   if (b.tipo === 'inicio') return countdown(b, i);
   if (b.tipo === 'logo') return [field('Qué hace', select({ '': 'Poner o quitar', si: 'Poner', no: 'Quitar' }, b.valor || '', v => change(() => b.valor = v)), 'El logo se elige en «Aspecto de los gráficos».'), graphicStyle(), graphicSource()];
   if (b.tipo === 'realizacion') {
@@ -1147,6 +1161,23 @@ function graphicStyle(redraw) {
     field('Segundos de cada comentario', secs, 'Con 0 se queda hasta que lo quites.'));
 }
 
+// Marcador de un partido: reloj, equipos, colores y sitio.
+const newScore = () => ['sube', 45, 1, 'ai', '1T,2T', 'Local', '#1f6feb', 'Visitante', '#e0182d'].join('\n');
+const SPORTS = { futbol: ['Fútbol', 'sube', 45, 1, '1T,2T'], sala: ['Fútbol sala', 'baja', 20, 1, '1T,2T'], basket: ['Baloncesto', 'baja', 10, 3, '1C,2C,3C,4C,PR'], balonmano: ['Balonmano', 'sube', 30, 1, '1T,2T'], sets: ['Vóley o tenis, sin reloj', 'sin', 0, 1, 'Set 1,Set 2,Set 3,Set 4,Set 5'] };
+function scoreboard(b, i) {
+  if (typeof b.valor !== 'string' || b.valor.split('\n').length !== 9) b.valor = newScore();
+  const v = b.valor.split('\n'), put = (k, x, key) => { change(() => { v[k] = String(x); b.valor = v.join('\n'); }, key && key + i); };
+  const name = k => { const e = el('input', { value: v[k], maxLength: 20, oninput: () => { if (e.value.trim()) put(k, e.value.replace(/\n/g, ' '), 'msc' + k); } }), c = el('input', { type: 'color', value: v[k + 1], oninput: () => put(k + 1, c.value, 'msc' + (k + 1)) }); e.setAttribute('aria-label', 'Nombre'); c.setAttribute('aria-label', 'Color'); e.style.flex = '1'; e.style.width = 'auto'; return el('div', { className: 'row' }, e, c); };
+  const mins = el('input', { type: 'number', min: 0, max: 90, value: v[1], oninput: () => { const n = Math.round(Number(mins.value)); if (mins.value !== '' && n >= (v[0] === 'baja' ? 1 : 0) && n <= 90) put(1, n, 'mscm'); } });
+  const parts = el('input', { value: v[4].split(',').join(', '), oninput: () => { const p = parts.value.split(',').map(x => x.trim().slice(0, 10)).filter(Boolean).slice(0, 12); put(4, p.join(','), 'mscp'); } });
+  return [field('Empezar con un deporte', select({ '': 'Elige uno', ...Object.fromEntries(Object.entries(SPORTS).map(([k, x]) => [k, x[0]])) }, '', k => { if (!k) return; const [, m, n, s, p] = SPORTS[k]; change(() => { v[0] = m; v[1] = String(n); v[2] = String(s); v[4] = p; b.valor = v.join('\n'); }); drawSide(); }), 'Rellena el reloj, los tantos y las partes. Después puedes cambiarlos.'),
+    field('Equipo local', name(5)), field('Equipo visitante', name(7), 'Los nombres también se cambian desde el teléfono en cada partido.'),
+    field('Reloj', select({ sube: 'Cuenta hacia arriba', baja: 'Cuenta hacia atrás', sin: 'Sin reloj' }, v[0], x => { change(() => { v[0] = x; if (x === 'baja' && +v[1] < 1) v[1] = '10'; b.valor = v.join('\n'); }); drawSide(); })),
+    ...(v[0] === 'sin' ? [] : [field('Minutos de cada parte', mins)]), field('Partes', parts, 'Separadas por comas.'),
+    field('Tantos', select({ 1: 'De uno en uno', 3: 'De 1, 2 y 3' }, v[2], x => put(2, x))), field('Sitio en la pantalla', select({ ai: 'Arriba a la izquierda', ac: 'Arriba en el centro', ad: 'Arriba a la derecha', bc: 'Abajo en el centro' }, v[3], x => put(3, x))),
+    el('p', { className: 'hint' }, 'El partido en marcha se guarda aunque se reinicie el PC. Si cambias algo de este botón, empieza uno nuevo.'), graphicStyle(), graphicSource()];
+}
+
 // Gráficos en OBS: rótulos de nombre y cuenta atrás. Comparten la misma fuente de navegador.
 function graphicSource() {
   const note = el('p', { className: 'hint' }, 'Mirando si OBS lo tiene…'), url = el('input', { readOnly: true, onfocus: () => url.select() }), scene = select({ '': 'En todas las escenas' }, '', () => {});
@@ -1271,7 +1302,7 @@ function addTemplate(name) {
   // Un programa solo puede abrir una página: se respeta la que ya lo tenga.
   const used = new Set(cfg.paginas.flatMap(p => p.programas || []).map(x => x.toLowerCase())), free = exes.filter(x => !used.has(x.toLowerCase()));
   change(() => {
-    const p = { nombre: name.slice(0, 20), botones: list.map(s => { const [texto, icono, c, valor] = s.split('|'); const o = /^(obs|panelobs|atem|panelatem|luz|puesto|intercom|momento|presentador|mensaje|tiempo|rotulos|inicio|logo|video|mando|abrir):(.*)/.exec(valor), n = { texto, icono, color: COLORS[c], tipo: o ? o[1] : 'teclas', valor: o ? o[2] : valor }; if (n.tipo === 'rotulos') n.valor = ['8\n\nizq']; if (n.tipo === 'mando') n.valor = PADS[n.valor][1].slice(); if (n.tipo === 'inicio') n.valor += '\n' + (n.texto === 'Pausa' ? 'Volvemos en' : 'Empezamos en') + '\n'; if (n.valor === 'stream' || n.valor === 'negro') n.confirmar = true; return n; }) };
+    const p = { nombre: name.slice(0, 20), botones: list.map(s => { const [texto, icono, c, valor] = s.split('|'); const o = /^(obs|panelobs|atem|panelatem|luz|puesto|intercom|momento|presentador|mensaje|tiempo|rotulos|marcador|inicio|logo|video|mando|abrir):(.*)/.exec(valor), n = { texto, icono, color: COLORS[c], tipo: o ? o[1] : 'teclas', valor: o ? o[2] : valor }; if (n.tipo === 'rotulos') n.valor = ['8\n\nizq']; if (n.tipo === 'marcador') n.valor = newScore(); if (n.tipo === 'mando') n.valor = PADS[n.valor][1].slice(); if (n.tipo === 'inicio') n.valor += '\n' + (n.texto === 'Pausa' ? 'Volvemos en' : 'Empezamos en') + '\n'; if (n.valor === 'stream' || n.valor === 'negro') n.confirmar = true; return n; }) };
     if (free.length) p.programas = free;
     page = normalPages(); cfg.paginas.splice(page, 0, p); sel = -1;
   });
@@ -1354,7 +1385,7 @@ async function readCopy(f) { try { return JSON.parse((await f.text()).replace(/^
 $('pout').onclick = async () => {
   const top = cfg.paginas[page], list = [top], add = p => links(p).forEach(id => { const n = folderPage(id); if (n >= 0 && !list.includes(cfg.paginas[n])) { list.push(cfg.paginas[n]); add(cfg.paginas[n]); } }); add(top);
   const c = JSON.parse(JSON.stringify({ pagina: true, paginas: list })); delete c.paginas[0].carpeta;
-  if (cfg.graficos && allOf(c.paginas).some(b => /^(rotulos|inicio|chat|logo)$/.test(b.tipo))) c.graficos = JSON.parse(JSON.stringify(cfg.graficos));
+  if (cfg.graficos && allOf(c.paginas).some(b => /^(rotulos|marcador|inicio|chat|logo)$/.test(b.tipo))) c.graficos = JSON.parse(JSON.stringify(cfg.graficos));
   await pack(c); download(c, 'Página ' + (top.nombre || 'sin nombre').replace(/[\\/:*?"<>|]/g, ' ').trim());
   status('Página guardada en tus descargas. Llévala al otro PC y ábrela allí con «Añadir de un archivo».');
 };
@@ -1387,6 +1418,38 @@ async function drawChapters() {
   $('chapters').replaceChildren(pick, text, el('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(text.value); } catch { text.select(); document.execCommand('copy'); } status('Capítulos copiados'); } }, 'Copiar'), note); show();
 }
 $('chapbox').ontoggle = drawChapters;
+// Informes de cada directo o grabación.
+async function drawReports() {
+  if (!$('repbox').open) return;
+  let all; try { all = (await api('informes')).lista; } catch (e) { return status(e.message, true); }
+  if (!all.length) { $('reports').replaceChildren(el('p', { className: 'hint' }, 'Todavía no hay ninguno. Se crea solo al terminar un directo o una grabación de OBS con MiDeck abierto.')); return; }
+  const box = el('div', {}), pick = select(Object.fromEntries(all.map((c, i) => ['i' + i, c.titulo])), 'i0', () => show()), now = () => all[+pick.value.slice(1)];
+  const show = () => box.replaceChildren(...reportRows(now())); pick.setAttribute('aria-label', 'Directo o grabación');
+  $('reports').replaceChildren(pick, box, el('div', { className: 'row', style: 'margin-top:10px' }, el('button', { type: 'button', onclick: () => printReport(now()) }, 'Imprimir o guardar en PDF'),
+    el('button', { type: 'button', onclick: async () => { const t = reportText(now()); try { await navigator.clipboard.writeText(t); status('Informe copiado'); } catch { status('El navegador no ha dejado copiarlo. Usa «Imprimir o guardar en PDF».', true); } } }, 'Copiar'))); show();
+}
+const span = s => (s >= 3600 ? Math.floor(s / 3600) + ' h ' : '') + (s >= 60 ? Math.floor(s % 3600 / 60) + ' min' : s + ' s');
+// Lo mismo para la pantalla, el papel y el texto: [título, filas].
+function reportParts(r) {
+  const sum = [], total = r.escenas.reduce((a, x) => a + x.s, 0) || 1;
+  if (r.directo) sum.push(['Duración del directo', r.directo]);
+  if (r.grabacion) sum.push(['Duración de la grabación', r.grabacion]);
+  if (r.perdidos !== null) sum.push(['Imágenes perdidas en la emisión', String(r.perdidos).replace('.', ',') + ' %' + (r.perdidos < 0.5 ? ', muy bien' : r.perdidos < 2 ? ', aceptable' : ', revisa la conexión')]);
+  sum.push(['Cambios de escena', r.cambios]); if (r.marcador) sum.push(['Marcador', r.marcador]);
+  const split = x => { const k = x.indexOf('  '); return [x.slice(0, k), x.slice(k + 2)]; };
+  return [['Resumen', sum], ['Incidencias', r.avisos.length ? r.avisos.map(split) : [['Ninguna', '']]], ['Escenas', [...r.escenas].sort((a, b) => b.s - a.s).map(x => [x.nombre, span(x.s) + ' (' + Math.round(x.s * 100 / total) + ' %)'])], ['Momentos y bloques', r.momentos.map(split)]].filter(p => p[1].length);
+}
+const reportRows = r => reportParts(r).flatMap(([t, rows]) => [el('h3', {}, t), el('table', { className: 'rep' }, el('tbody', {}, ...rows.map(([a, b]) => el('tr', {}, el('td', {}, a), el('td', {}, b)))))]);
+const reportText = r => r.titulo + '\n' + reportParts(r).map(([t, rows]) => '\n' + t + '\n' + rows.map(([a, b]) => '- ' + a + (b ? ': ' + b : '')).join('\n')).join('\n');
+async function printReport(r) {
+  const w = window.open('', '_blank'); if (!w) return status('El navegador ha bloqueado la ventana. Permite las ventanas emergentes de esta página.', true);
+  const d = w.document, m = cfg.marca || {}, logo = m.logo ? await picture(m.logo) : '';
+  d.title = 'Informe. ' + r.titulo.replace(/[/:]/g, '-'); d.documentElement.lang = 'es';
+  const css = d.createElement('style'); css.textContent = '@page{margin:18mm}body{margin:32px auto;max-width:720px;padding:0 16px;font:11pt/1.5 "Segoe UI",sans-serif;color:#1b1d22}header{display:flex;align-items:center;gap:16px;border-bottom:3px solid ' + (m.color || '#1b1d22') + ';padding-bottom:14px}header img{max-height:56px;max-width:180px;background:#15171c;border-radius:6px;padding:6px}h1{font-size:20pt;line-height:1.2;margin:0}header p{margin:0;color:#5a606b}h3{font-size:13pt;margin:22px 0 4px;break-after:avoid}table{width:100%;border-collapse:collapse}td{padding:5px 12px 5px 0;border-bottom:1px solid #d5d9e0;vertical-align:top}td:first-child{width:45%}tr{break-inside:avoid}@media print{body{margin:0;padding:0}}'; d.head.append(css);
+  const top = el('header', {}, ...(logo ? [el('img', { src: logo, alt: '' })] : []), el('div', {}, el('h1', {}, r.titulo), ...(m.nombre ? [el('p', {}, m.nombre)] : [])));
+  d.body.replaceChildren(top, ...reportRows(r)); setTimeout(() => w.print(), 300);
+}
+$('repbox').ontoggle = drawReports;
 $('bsave').onclick = async () => {
   const c = JSON.parse(text()); delete c.obs.clave;
   await pack(c);

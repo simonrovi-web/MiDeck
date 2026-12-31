@@ -17,7 +17,7 @@ using System.Threading;
 
 class Pruebas
 {
-    static int Port = 8799, ObsPort = 4467;
+    static int Port = 18799, ObsPort = 4467;
     static readonly string Phone = new string('a', 32), Dir = AppDomain.CurrentDomain.BaseDirectory;
     static int good, bad;
     static string version = "";
@@ -33,7 +33,7 @@ class Pruebas
         Console.OutputEncoding = Encoding.UTF8;
         // Las del ATEM van a la vez que las demás, en otra carpeta y con otros puertos.
         bool atem = args.Length > 0 && args[0] == "--atem"; Process other = null; string said = "";
-        if (atem) { Port = 8798; ObsPort = 4468; }
+        if (atem) { Port = 18798; ObsPort = 4468; }
         else
         {
             string to = Path.Combine(Dir, "atem"); Directory.CreateDirectory(to);
@@ -69,7 +69,7 @@ class Pruebas
     static int End()
     {
         Console.WriteLine();
-        if (Port == 8798) { Console.WriteLine(good + " bien, " + bad + " mal"); return 0; }
+        if (Port == 18798) { Console.WriteLine(good + " bien, " + bad + " mal"); return 0; }
         Console.WriteLine(bad == 0 ? "Todo bien: " + good + " pruebas." : "FALLAN " + bad + " de " + (good + bad) + " pruebas.");
         return bad == 0 ? 0 : 1;
     }
@@ -95,7 +95,7 @@ class Pruebas
     static string FirstConfig; const string Other = "fedcba98765432100123456789abcdef";
     static void Prepare()
     {
-        foreach (string f in new[] { "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt", "control.log", "config.respaldo.json", "contadores.json", "capitulos.json", "falso-media.txt" }) File.Delete(Path.Combine(Dir, f));
+        foreach (string f in new[] { "obs.json", "atem.json", "usos.json", "registro.txt", "registro.anterior.txt", "control.log", "config.respaldo.json", "contadores.json", "capitulos.json", "informes.json", "marcador.json", "falso-media.txt" }) File.Delete(Path.Combine(Dir, f));
         if (Directory.Exists(Path.Combine(Dir, "copias"))) foreach (string f in Directory.GetFiles(Path.Combine(Dir, "copias"), "????-??-??.json")) File.Delete(f);
         Func<string, string> print = p => { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes(p))).Replace("-", "").ToLowerInvariant(); };
         File.WriteAllText(Path.Combine(Dir, "pin.txt"), "123456");
@@ -488,7 +488,7 @@ class Pruebas
         Test("no puede pulsar los de otra página", () => { string was = count(); int a = ask("POST", "/api/pulsar/" + one, ""), b = ask("POST", "/api/pulsar/" + one + "/largo", ""), c = ask("POST", "/api/contador", "{\"clave\":\"prueba01\",\"accion\":\"mas\"}"); return a == 400 && b == 400 && c == 400 && count() == was; });
         Test("ni leer lo que muestran", () => { var d = Ask("GET", "/api/estado", null, him).Data; return Json.Obj(d, "datos").Count == 0 && Json.Str(d, "media") == ""; });
         Test("ni el volumen, la música, YouTube o las versiones", () => ask("POST", "/api/volumen/10", "") == 400 && ask("POST", "/api/silencio", "") == 400 && ask("GET", "/api/mezcla", null) == 400 && ask("GET", "/api/media", null) == 400 && ask("GET", "/api/youtube", null) == 400 && ask("POST", "/api/version/instalar", "") == 400);
-        Test("ni ningún panel, ni una ruta desconocida", () => { foreach (string p in new[] { "obs", "atem", "control", "ventanas", "intercom", "presentador", "mensaje", "luz", "revisar", "ndi", "escaleta/x", "rotulos/x", "loquesea" }) if (ask("GET", "/api/" + p, null) != 400) return false; return ask("POST", "/api/enviar/traer", "") == 400 && ask("POST", "/api/nota", "{\"titulo\":\"x\"}") == 400 && ask("POST", "/api/chat", "{\"canal\":\"x\"}") == 400; });
+        Test("ni ningún panel, ni una ruta desconocida", () => { foreach (string p in new[] { "obs", "atem", "control", "ventanas", "intercom", "presentador", "mensaje", "luz", "revisar", "ndi", "escaleta/x", "rotulos/x", "marcador/x", "loquesea" }) if (ask("GET", "/api/" + p, null) != 400) return false; return ask("POST", "/api/enviar/traer", "") == 400 && ask("POST", "/api/nota", "{\"titulo\":\"x\"}") == 400 && ask("POST", "/api/chat", "{\"canal\":\"x\"}") == 400; });
         Test("ni el ratón, el mando, la voz, la pantalla o el vídeo", () => { foreach (string p in new[] { "raton", "mando", "midi", "obs/sonido", "puesto", "voz", "ndi/vivo" }) using (var s = new Seat(Port, "/api/" + p, "{\"pin\":\"123456\",\"telefono\":\"" + Other + "\",\"pantalla\":\"1\"}", false)) if (!Until(3, () => s["error"].Contains("no tiene permiso"))) return false; return true; });
         Test("con música permitida, sí", () => set("\"Directo\"", "Cámara 2", true) && ask("GET", "/api/media", null) == 200 && ask("GET", "/api/youtube", null) == 200 && ask("POST", "/api/pulsar/" + one, "") == 400);
         Test("con una página van sus carpetas", () => set("\"General\"", "Cámara 2", false) && names() == "General,Mas" && ask("POST", "/api/pulsar/" + deep, "") == 200 && ask("POST", "/api/contador", "{\"clave\":\"prueba01\",\"accion\":\"ver\"}") == 200 && ask("POST", "/api/pulsar/" + two, "") == 400);
@@ -498,6 +498,18 @@ class Pruebas
         Test("no se guarda sin páginas ni sin nombre", () => !set("", "Cámara 2", false) && !set("\"Directo\"", "", false));
         Test("un teléfono no puede cambiar permisos", () => Ask("GET", "/api/editor/telefonos", null, him).Code == 403 && Ask("POST", "/api/editor/telefonos", "{\"id\":\"" + id + "\",\"todo\":true,\"nombre\":\"x\"}", him).Code == 403);
         Test("se guardan en telefonos.json", () => { string f = File.ReadAllText(Path.Combine(Dir, "telefonos.json"), Encoding.UTF8); return f.Contains("No existe") && f.Contains("mara 2"); });
+        Func<string, int> job = f => Editor("POST", "telefonos", "{\"id\":\"" + id + "\",\"funcion\":\"" + f + "\"}").Code;
+        Func<string> tools = () => string.Join(",", Program.Items(Program.Items(Ask("GET", "/api/botones", null, him).Data, "paginas")[0], "botones").ConvertAll(b => Json.Str(b, "texto")).ToArray());
+        Func<string, bool> enters = p => { using (var s = new Seat(Port, "/api/" + p, "{\"pin\":\"123456\",\"telefono\":\"" + Other + "\",\"camara\":\"equipo\"}", false)) return Until(3, () => s.Now.Count > 0) && s["error"] == ""; };
+        Test("función: camarógrafo trae sus herramientas y abre su puesto, sin preparar páginas", () => { if (job("camara") != 200) return false; var d = Ask("GET", "/api/botones", null, him).Data; return names() == "Camarógrafo" && tools() == "Mi cámara,Luz de cámara" && Json.Str(d, "funcion") == "camara" && Json.Str(d, "abrir") == "puesto" && PageNames() == all; });
+        Test("función: sus botones funcionan y conservan el número de los demás", () => { var b = Program.Items(Program.Items(Ask("GET", "/api/botones", null, him).Data, "paginas")[0], "botones")[0]; return Ask("POST", "/api/pulsar/" + Json.Str(b, "id"), "", him).Body.Contains("puesto") && Post("/api/pulsar/" + Json.Str(b, "id"), "").Code == 400 && ask("POST", "/api/pulsar/" + one, "") == 400 && ask("GET", "/api/estado", null) == 200 && IdOf("General", "Cuenta 1") == one; });
+        Test("función: el camarógrafo entra en su puesto y en nada más", () => { if (!enters("puesto") || enters("voz") || enters("raton")) return false; foreach (string p in new[] { "obs", "atem", "control", "intercom", "presentador", "mensaje", "media", "youtube" }) if (ask("GET", "/api/" + p, null) != 400) return false; return ask("GET", "/api/luz", null) == 200; });
+        Test("función: dirección tiene intercom y paneles, pero no el PC", () => job("direccion") == 200 && tools() == "Intercom,OBS,ATEM,Mensaje,Comprobar" && ask("GET", "/api/intercom", null) == 200 && ask("GET", "/api/revisar", null) == 200 && enters("voz") && !enters("raton") && ask("GET", "/api/control", null) == 400 && ask("POST", "/api/volumen/10", "") == 400);
+        Test("función: presentador y sonido abren lo suyo", () => job("presentador") == 200 && ask("GET", "/api/presentador", null) == 200 && ask("GET", "/api/intercom", null) == 400 && job("equipo") == 200 && Json.Str(Ask("GET", "/api/botones", null, him).Data, "abrir") == "equipo" && enters("puesto") && ask("GET", "/api/presentador", null) == 400);
+        Test("función: se guarda, cambia la versión del panel y rechaza una inventada", () => { string v = Json.Str(Ask("GET", "/api/estado", null, him).Data, "version"); return job("jefe") == 400 && job("camara") == 200 && Json.Str(Ask("GET", "/api/estado", null, him).Data, "version") != v && File.ReadAllText(Path.Combine(Dir, "telefonos.json"), Encoding.UTF8).Contains("\"funcion\":\"camara\""); });
+        Test("función: al leer otra vez el archivo la conserva", () => { Phones.Load(); List<string> p; bool s; return Phones.RoleOf(id) != null && Phones.RoleOf(id).Id == "camara" && Phones.Limited(id, out p, out s) && p.Count == 0 && !s; });
+        Test("función: cambiar solo el nombre no la toca", () => Editor("POST", "telefonos", "{\"id\":\"" + id + "\",\"nombre\":\"Ana\"}").Code == 200 && names() == "Camarógrafo" && Editor("GET", "telefonos", null).Body.Contains("\"nombre\":\"Ana\""));
+        Test("función: se puede volver a páginas elegidas", () => set("\"Directo\"", "Ana", false) && names() == "Directo" && Json.Str(Ask("GET", "/api/botones", null, him).Data, "funcion") == "");
         Test("al quitar los límites, vuelve a verlo todo", () => set(null, "Otro", false) && names() == all && !File.ReadAllText(Path.Combine(Dir, "telefonos.json")).Contains("paginas"));
         var got = Editor("GET", "diagnostico", null).Data; Func<string, Dictionary<string, object>> row = n => Program.Items(got, "filas").Find(f => Json.Str(f, "nombre") == n);
         Test("diagnóstico: encuentra el botón que abre algo que no está", () => Json.Str(row("Botones"), "estado") == "mal" && Json.Str(row("Botones"), "texto").Contains("«Mal»") && Json.Str(row("Botones"), "arreglo") != "");
@@ -586,7 +598,7 @@ class Pruebas
         Test("intercom: sin puestos abiertos lo dice", () => Post("/api/intercom/mensaje", "{\"a\":0,\"texto\":\"Hola\"}").Body.Contains("ningún puesto"));
         using (var seat = new Seat(Port, "/api/puesto", me, false))
         {
-            Func<Dictionary<string, object>> seatRow = () => { var l = (System.Collections.IList)Get("/api/intercom").Data["puestos"]; foreach (Dictionary<string, object> p in l) if (!Json.Str(p, "nombre").StartsWith("Luis")) return p; return null; };
+            Func<Dictionary<string, object>> seatRow = () => { var l = (System.Collections.IList)Get("/api/intercom").Data["puestos"]; foreach (Dictionary<string, object> p in l) if (!Json.Str(p, "nombre").StartsWith("Luis") && Json.Str(p, "nombre") != "Equipo") return p; return null; };
             Func<int> who = () => int.Parse(Json.Str(seatRow(), "id"));
             long clock = 1; Func<bool, int, Answer> talk = (on, to) => Post("/api/intercom/voz", "{\"on\":" + (on ? "true" : "false") + ",\"a\":" + to + ",\"t\":" + (++clock) + "}");
             Test("puesto: roja al aire y apagada al cambiar de escena", () => { bool a = Until(5, () => seat["luz"] == "aire" && seat["nombre"] == "Cámara"); obs.Scene = "Juego"; bool b = Until(5, () => seat["luz"] == ""); return a && b; });
@@ -623,6 +635,24 @@ class Pruebas
                 Test("voz: se ve quién habla, y deja de verse al callar", () => { sound.Speak(12000, 5); bool a = Until(1, () => seat["voz"] == "Luis" && boss["voz"] == "Luis"); return a && sound["voz"] == "" && Until(2, () => seat["voz"] == "" && boss["voz"] == ""); });
                 Test("voz: dos personas a la vez llegan separadas", () => { seat.From.Clear(); boss.From.Clear(); var t = new Thread(() => sound.Speak(9000, 10)); t.Start(); seat.Speak(7000, 10); t.Join(); return Until(2, () => boss.From.Count == 2) && seat.From.Count == 1; });
                 Test("voz: quien dirige puede hablar solo a uno", () => { int luis = int.Parse(Json.Str(rowOf("Luis"), "id")); boss.Send("t" + luis); Thread.Sleep(200); seat.Top = sound.Top = 0; boss.Speak(12000, 8); bool a = Until(2, () => sound.Top > 11000) && seat.Top == 0; boss.Send("t0"); Thread.Sleep(200); boss.Speak(12000, 8); return a && Until(2, () => seat.Top > 11000); });
+                Test("voz: quien dirige puede hablar solo a las cámaras o solo al resto", () => { boss.Send("t-2"); Thread.Sleep(200); seat.Top = sound.Top = 0; boss.Speak(12000, 8); bool a = Until(2, () => seat.Top > 11000) && sound.Top == 0; Thread.Sleep(700); boss.Send("t-3"); Thread.Sleep(200); seat.Top = sound.Top = 0; boss.Speak(12000, 8); a = a && Until(2, () => sound.Top > 11000) && seat.Top == 0; boss.Send("t0"); return a; });
+                Test("voz: un puesto puede hablar solo con dirección", () => { sound.Send("t-4"); Thread.Sleep(900); boss.Top = seat.Top = 0; sound.Speak(12000, 8); bool a = Until(1, () => boss.Top > 11000 && boss["voz"] == "Luis") && seat.Top == 0 && seat["voz"] == ""; sound.Send("t0"); Thread.Sleep(200); sound.Speak(12000, 8); return a && Until(2, () => seat.Top > 11000); });
+                Test("voz: el teléfono sabe cuándo habla dirección, para bajar las demás voces", () => { Func<Seat, int> n = x => { var l = x.Now["jefes"] as System.Collections.ICollection; return l == null ? -1 : l.Count; }; object[] none = { n(seat), n(boss) }; boss.Speak(12000, 5); bool a = Until(1, () => n(seat) == 1 && n(sound) == 1) && n(boss) == 0; return a && (int)none[0] == 0 && Until(2, () => n(seat) == 0); });
+                Test("llamar: suena solo en los puestos elegidos, y el que ya no está da error", () => { int s0 = int.Parse(seat["llama"]), l0 = int.Parse(sound["llama"]); bool a = Post("/api/intercom/llamar", "{\"a\":-2}").Code == 200 && Until(2, () => int.Parse(seat["llama"]) == s0 + 1) && int.Parse(sound["llama"]) == l0; return a && Post("/api/intercom/llamar", "{\"a\":0}").Code == 200 && Until(2, () => int.Parse(sound["llama"]) == l0 + 1) && Post("/api/intercom/llamar", "{\"a\":9999}").Code == 400; });
+                Test("cerrar micros: se ve quién lo ha dejado abierto y se cierra desde dirección", () => { sound.Send("s211"); bool a = Until(2, () => Json.Str(rowOf("Luis"), "abierto") == "True"); int c = int.Parse(sound["calla"]); Post("/api/intercom/callar", "{\"a\":" + Json.Str(rowOf("Luis"), "id") + "}"); return a && Until(2, () => int.Parse(sound["calla"]) == c + 1) && Json.Str(rowOf("Luis"), "abierto") == "False"; });
+                Test("avisos: también a un grupo", () => { Post("/api/intercom/mensaje", "{\"a\":-3,\"texto\":\"Sonido\"}"); bool a = Until(2, () => sound["mensaje"] == "Sonido") && seat["mensaje"] == ""; Post("/api/intercom/mensaje", "{\"a\":0,\"texto\":\"\"}"); return a; });
+                Test("voz comprimida: ocupa la cuarta parte y se oye igual", () => { var pcm = new byte[1920]; for (int i = 0; i < 960; i++) BitConverter.GetBytes((short)(8000 * Math.Sin(i / 9.0) + 2000 * Math.Sin(i / 2.7))).CopyTo(pcm, i * 2); var d = Adpcm.Encode(pcm); var o = Adpcm.Decode(d); double s = 0, e = 0; for (int i = 0; i < 1920; i += 2) { double x = BitConverter.ToInt16(pcm, i), y = BitConverter.ToInt16(o, i); s += x * x; e += (x - y) * (x - y); } return d.Length == 484 && o.Length == 1920 && s / e > 300; });
+                Test("voz comprimida: llega así a quien la pide, y entera a los demás", () =>
+                {
+                    using (var tight = new Seat(Port, "/api/voz", hi + ",\"voz\":\"4\"}", false))
+                    {
+                        Thread.Sleep(400); tight.Big = seat.Big = 0; seat.Top = boss.Top = 0; sound.Speak(12000, 6);
+                        bool a = Until(2, () => tight.Big == 486 && seat.Big == 1922 && seat.Top > 11000);
+                        Thread.Sleep(700); seat.Top = 0; var pcm = new byte[1920]; for (int i = 0; i < 960; i++) BitConverter.GetBytes((short)12000).CopyTo(pcm, i * 2);
+                        for (int i = 0; i < 6; i++) tight.Raw(Adpcm.Encode(pcm)); tight.Raw(new byte[] { 1, 2, 3 });
+                        return a && Until(2, () => seat.Top > 11000 && seat.Top < 13000 && seat.Big == 1922);
+                    }
+                });
                 Test("voz: el micrófono del PC no vuelve al teléfono que lo usa", () => { boss.Top = sound.Top = 0; talk(true, 0); bool a = Until(3, () => sound.Top > 5000); talk(false, 0); return a && boss.Top == 0; });
             }
             Test("conexión cifrada: el certificado se conserva y no lleva datos del PC", () => { var c = new System.Security.Cryptography.X509Certificates.X509Certificate2(File.ReadAllBytes(Path.Combine(Dir, "seguro.pfx")), ""); return c.Subject == "CN=MiDeck" && Safe.Cert.Thumbprint == c.Thumbprint; });
@@ -635,6 +665,29 @@ class Pruebas
                     int n = obs.Pictures; Thread.Sleep(2000); n = obs.Pictures - n; return a && b && n >= 8 && n <= 18;
                 }
             });
+            Test("puesto: una imagen que no cambia no se manda una y otra vez", () => { using (var one = new Seat(Port, "/api/ndi/vivo", hi + ",\"programa\":\"si\"}", true)) { if (!Until(4, () => one.Frame == obs.Scene)) return false; int n = one.Texts; Thread.Sleep(2500); n = one.Texts - n; return n >= 1 && n <= 4; } });
+            Test("puesto: con muchos teléfonos mirando van menos imágenes por segundo", () =>
+            {
+                var all = new List<Seat>(); try
+                {
+                    for (int i = 0; i < 12; i++) all.Add(new Seat(Port, "/api/ndi/vivo", hi + ",\"programa\":\"si\"}", true));
+                    if (!Until(5, () => all.TrueForAll(x => x.Frame == obs.Scene))) return false;
+                    int n = obs.Pictures; Thread.Sleep(2000); n = obs.Pictures - n; return n >= 5 && n <= 10;
+                }
+                finally { all.ForEach(x => x.Dispose()); }
+            });
+            Test("varios teléfonos: noventa conexiones a la vez, todas atendidas enseguida", () =>
+            {
+                var all = new List<TcpClient>(); var buf = new byte[4096]; var ask = Encoding.ASCII.GetBytes("GET /api/estado HTTP/1.1\r\nHost: x\r\nX-Pin: 123456\r\nX-Telefono: " + Phone + "\r\n\r\n"); var t = System.Diagnostics.Stopwatch.StartNew();
+                try
+                {
+                    for (int i = 0; i < 90; i++) { var c = new TcpClient("127.0.0.1", Port) { ReceiveTimeout = 4000 }; all.Add(c); c.GetStream().Write(ask, 0, ask.Length); }
+                    foreach (var c in all) { int k = c.GetStream().Read(buf, 0, buf.Length); if (!Encoding.ASCII.GetString(buf, 0, k).StartsWith("HTTP/1.1 200")) return false; }
+                    return t.ElapsedMilliseconds < 4000;
+                }
+                finally { all.ForEach(c => c.Close()); }
+            });
+            Test("varios teléfonos: la respuesta compartida no esconde lo que acaba de cambiar", () => { int b = IdOf("General", "Cuenta 1"); Func<string> v = () => Json.Str(Json.Obj(Json.Obj(Get("/api/estado").Data, "datos"), b.ToString()), "v"); for (int i = 0; i < 5; i++) { string was = v(); Post("/api/pulsar/" + b, ""); if (v() == was) return false; } return true; });
             Test("puesto: sin nadie mirando, deja de pedir imágenes a OBS", () => { Thread.Sleep(3600); int n = obs.Pictures; Thread.Sleep(600); return obs.Pictures == n; });
             seat.Dispose();
             Test("intercom: un puesto que se corta se ve como desconectado", () => Until(3, () => Json.Str(seatRow(), "aqui") == "False"));
@@ -676,6 +729,26 @@ class Pruebas
         Test("aspecto: un rótulo sin color propio usa el general", () => { Change(c => { var l = new List<object>(Program.Items(((dynamic)c["paginas"])[0], "botones").ToArray()); l.Add(Json.Parse("{\"texto\":\"Gen\",\"tipo\":\"rotulos\",\"valor\":[\"0\\n\\nizq\",\"Ana\"]}")); ((dynamic)c["paginas"])[0]["botones"] = l.ToArray(); }); Press("General", "Gen"); string k = Json.Str(look(), "color"); Press("General", "Gen"); return k == "#00aa55"; });
         Test("aspecto: se rechaza lo que no vale", () => !style("{\"diseno\":\"x\"}") && !style("{\"color\":\"rojo\"}") && !style("{\"logo\":\"../pin\"}") && !style("{\"logotam\":90}") && style("{}"));
         Test("capítulos: un momento de la grabación aparece en el editor", () => { obs.Recording = true; add("Mom", "momento", "0:Gol"); bool ok = Press("General", "Mom").Code == 200; obs.Recording = false; var l = Program.Items(Editor("GET", "capitulos", null).Data, "lista"); return ok && l.Count == 1 && Json.Str(l[0], "titulo").StartsWith("Grabación del ") && Json.Str(l[0], "texto") == "0:00 Gol"; });
+        Func<Dictionary<string, object>> game = () => Json.Obj(look(), "marcador"); string board = "";
+        add("Mar", "marcador", "baja\n10\n3\nac\n1C,2C\nTigres\n#1f6feb\nLobos\n#e0182d");
+        Func<string, Answer> tell = j => Post("/api/marcador/" + board, j);
+        Test("marcador: el botón abre su panel y no se ve hasta pedirlo", () => { board = Json.Str(Press("General", "Mar").Data, "marcador"); var d = Get("/api/marcador/" + board).Data; return Json.Str(d, "a") == "Tigres" && Json.Str(d, "ms") == "600000" && Json.Str(d, "corre") == "False" && game() == null && !Lit("General", "Mar"); });
+        Test("marcador: los tantos llegan a OBS y no bajan de cero", () => { tell("{\"que\":\"punto\",\"lado\":\"a\",\"n\":3}"); tell("{\"que\":\"punto\",\"lado\":\"b\",\"n\":-1}"); return tell("{\"que\":\"ver\",\"si\":true}").Code == 200 && Json.Str(game(), "pa") == "3" && Json.Str(game(), "pb") == "0" && Json.Str(game(), "sitio") == "ac" && Lit("General", "Mar"); });
+        Test("marcador: el reloj baja, dos teléfonos no lo cambian dos veces y se ajusta", () => { tell("{\"que\":\"reloj\",\"si\":true}"); tell("{\"que\":\"reloj\",\"si\":true}"); Thread.Sleep(400); long a = long.Parse(Json.Str(game(), "ms")); tell("{\"que\":\"mueve\",\"n\":-60}"); long b = long.Parse(Json.Str(game(), "ms")); tell("{\"que\":\"reloj\",\"si\":false}"); return a < 599800 && a > 590000 && b < 539800 && b > 530000 && Json.Str(game(), "corre") == "False"; });
+        Test("marcador: al llegar a cero se para y no se puede poner en marcha", () => { tell("{\"que\":\"mueve\",\"n\":-600}"); return Json.Str(game(), "ms") == "0" && tell("{\"que\":\"reloj\",\"si\":true}").Code == 400; });
+        Test("marcador: otra parte repone el tiempo, y se cambian los nombres", () => tell("{\"que\":\"parte\",\"n\":1}").Code == 200 && Json.Str(game(), "ms") == "600000" && Json.Str(game(), "parte") == "2C" && tell("{\"que\":\"nombres\",\"a\":\"Osos\",\"b\":\"Lobos\"}").Code == 200 && Json.Str(game(), "a") == "Osos" && Json.Str(game(), "pa") == "3");
+        Test("marcador: rechaza lo que no vale", () => tell("{\"que\":\"parte\",\"n\":9}").Code == 400 && tell("{\"que\":\"punto\",\"lado\":\"c\",\"n\":1}").Code == 400 && tell("{\"que\":\"nombres\",\"a\":\"\",\"b\":\"x\"}").Code == 400 && tell("{\"que\":\"otra\"}").Code == 400 && Post("/api/marcador/NOESTA", "{\"que\":\"cero\"}").Code == 400 && !Change(c => ((dynamic)c["paginas"])[0]["botones"][0] = Json.Parse("{\"texto\":\"M\",\"tipo\":\"marcador\",\"valor\":\"baja\n0\n1\nai\n\nA\n#000000\nB\n#000000\"}")));
+        Test("informe: al terminar el directo aparece, con escenas, tiempo y marcador", () =>
+        {
+            string was = obs.Scene; int before = Program.Items(Editor("GET", "informes", null).Data, "lista").Count;
+            obs.Live = true; Thread.Sleep(2500);
+            obs.Scene = was == "Final" ? "Juego" : "Final"; Thread.Sleep(2500); tell("{\"que\":\"punto\",\"lado\":\"b\",\"n\":2}"); Press("General", "Mom"); obs.Live = false;
+            if (!Until(6, () => Program.Items(Editor("GET", "informes", null).Data, "lista").Count == before + 1)) return false;
+            var r = Program.Items(Editor("GET", "informes", null).Data, "lista")[0]; obs.Scene = was;
+            return Json.Str(r, "titulo").StartsWith("Directo del ") && Json.Str(r, "directo") == "0:00:05" && Json.Str(r, "cambios") == "1" && Program.Items(r, "escenas").Count == 2 && Json.Str(r, "marcador") == "Osos 3 - 2 Lobos" && Json.Str(r, "perdidos") == "0" && Json.Write(r["momentos"]).Contains("Gol") && Get("/api/estado").Body.Contains("Directo terminado");
+        });
+        Test("informe: solo se lee desde el editor", () => Get("/api/editor/informes").Code == 403);
+        Test("marcador: partido nuevo, y se quita de OBS", () => tell("{\"que\":\"cero\"}").Code == 200 && Json.Str(game(), "pa") == "0" && Json.Str(game(), "parte") == "1C" && tell("{\"que\":\"ver\",\"si\":false}").Code == 200 && game() == null);
         Test("capítulos: cumplen lo que pide YouTube", () =>
         {
             Func<double, string, bool, Chapters.Mark> m = (at, name, block) => new Chapters.Mark { At = at, Name = name, Block = block }; int n;
@@ -859,7 +932,8 @@ class FakeAtem
 class Seat : IDisposable
 {
     readonly ClientWebSocket w = new ClientWebSocket();
-    public volatile Dictionary<string, object> Now = new Dictionary<string, object>(); public volatile int Bytes, Top; public volatile string Frame = "";
+    public volatile Dictionary<string, object> Now = new Dictionary<string, object>(); public volatile int Bytes, Top, Big, Texts;
+    public void Raw(byte[] b) { lock (w) w.SendAsync(new ArraySegment<byte>(b), WebSocketMessageType.Binary, true, CancellationToken.None).Wait(3000); } public volatile string Frame = "";
     public readonly HashSet<int> From = new HashSet<int>();
     // Voz: trozos de 40 milisegundos, como los del teléfono.
     public void Speak(short v, int blocks) { var b = new byte[1920]; for (int i = 0; i < b.Length; i += 2) BitConverter.GetBytes(v).CopyTo(b, i); while (blocks-- > 0) { lock (w) w.SendAsync(new ArraySegment<byte>(b), WebSocketMessageType.Binary, true, CancellationToken.None).Wait(3000); Thread.Sleep(40); } }
@@ -881,7 +955,7 @@ class Seat : IDisposable
                     do { r = w.ReceiveAsync(new ArraySegment<byte>(buf, n, buf.Length - n), CancellationToken.None).Result; n += r.Count; } while (!r.EndOfMessage);
                     if (r.MessageType == WebSocketMessageType.Close) return;
                     if (r.MessageType == WebSocketMessageType.Text) Now = Json.Parse(Encoding.UTF8.GetString(buf, 0, n));
-                    else { Bytes += n; if (!ack && n > 1) lock (From) From.Add(BitConverter.ToInt16(buf, 0)); Frame = Encoding.UTF8.GetString(buf, 0, Math.Min(n, 100)); for (int i = 2; i + 1 < n; i += 2) Top = Math.Max(Top, Math.Abs((int)BitConverter.ToInt16(buf, i))); }
+                    else { Bytes += n; Big = n; Texts++; if (!ack && n > 1) lock (From) From.Add(BitConverter.ToInt16(buf, 0)); Frame = Encoding.UTF8.GetString(buf, 0, Math.Min(n, 100)); for (int i = 2; i + 1 < n; i += 2) Top = Math.Max(Top, Math.Abs((int)BitConverter.ToInt16(buf, i))); }
                     if (ack) Send("k");
                 }
             }
